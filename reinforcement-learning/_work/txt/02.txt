@@ -1,0 +1,1569 @@
+[00:05] Hi, everybody.
+[00:06] Welcome back.
+[00:06] This is lecture 2 from Reinforcement Learning.
+[00:10] We're going to start with a Refresh Your Understanding.
+[00:12] Again, these are just a sort of a quick way
+[00:14] to check your conceptual understanding from the most
+[00:17] recent lectures, or occasionally we'll go back a little bit.
+[00:20] To do this, you just need to log into Ed.
+[00:22] Everybody should be added to Ed.
+[00:24] If you're not, just send us an email to our mailing list.
+[00:27] So if you go to Ed, please follow
+[00:29] the steps given to log in first before you click the links.
+[00:31] So if you follow those steps and then you're
+[00:33] logged in with your SUN ID, then when
+[00:35] you click on the poll links, it should just
+[00:37] take you right there, and it will just
+[00:39] log all your responses.
+[00:40] If you're curious about how we use these for participation
+[00:43] points, you can just go to the website
+[00:45] to see how we calculate it.
+[00:46] I think we use just a percentage of these.
+[00:49] If you do a sufficient percentage,
+[00:51] then you get full participation points.
+[00:53] It's optional.
+[00:56] All right.
+[00:57] So we're going to start with this today.
+[00:58] The question is, in Markov decision processes,
+[01:00] a large discount factor gamma means
+[01:02] that short-term rewards are much more influential
+[01:04] than long-term rewards?
+[01:06] And then a second question to start thinking about is,
+[01:09] in general--
+[01:10] so last time we started talking about sequential decision making
+[01:13] under uncertainty, and one of the things we often
+[01:15] would like in real-world systems is monotonic improvement,
+[01:19] meaning that if we get more data or we get more computation,
+[01:22] we know that the system is going to be better, make, in our case,
+[01:25] better decisions than it could if it had
+[01:28] less computation or less data.
+[01:30] And so the question that I'm posing to you now
+[01:33] and that we're going to discuss today
+[01:35] is, is it possible to construct algorithms
+[01:37] for computing decision policies so that we can guarantee
+[01:40] with additional computation--
+[01:42] we can also think of often as iteration--
+[01:45] that we're going to monotonically improve
+[01:47] the decision policy?
+[01:48] And you can start to think about if you're already
+[01:50] aware of any algorithms that might have that property, if you
+[01:53] think it's impossible, or if you think-- if it's true,
+[01:56] do you think that all algorithms would satisfy that?
+[01:59] That's not for the poll.
+[02:00] That's just to start thinking about,
+[02:02] and we'll come back to it later.
+[02:05] All right.
+[02:06] So I'll just give you another minute or two
+[02:07] to do this Refresh Your Understanding.
+[02:09] It's just a quick one, and then we'll go.
+[02:25] And again, these are not assessment questions,
+[02:26] so you're welcome to look back on lecture slides
+[02:28] from last time.
+[02:29] You're also welcome to talk to anybody right next to you.
+[03:07] All right.
+[03:08] It looks like we actually have maybe a 2/3-1/3 split on this
+[03:13] question.
+[03:14] The correct answer is false.
+[03:16] Does somebody want to say why it's false?
+[03:21] Yeah?
+[03:21] And remind me your name.
+[03:23] Yeah, I think because you multiply the longer-term rewards
+[03:26] by the gamma.
+[03:28] So a large gamma means that the long-term rewards are
+[03:30] weighted decently [INAUDIBLE].
+[03:32] That's right.
+[03:32] So if you have-- exactly what [AUDIO OUT] said.
+[03:34] So if gamma was 1, you would care
+[03:35] about short-term rewards exactly the same as long-term rewards.
+[03:39] In general, if gamma was 0, you would not
+[03:41] care about long term rewards at all.
+[03:42] You'd be entirely myopic.
+[03:44] But as gamma gets closer to 1, it's
+[03:46] sort of a relatively weighting more of longer rewards
+[03:49] than you would otherwise.
+[03:52] Great.
+[03:55] All right.
+[03:55] And yes, as I said, we'll get more
+[03:57] into the conceptual question later.
+[03:59] The other thing that I wanted to clarify--
+[04:01] I saw there was some questions on this last time
+[04:03] as well as after class as well as on Ed--
+[04:05] is I had mentioned when I was making distinguishments
+[04:09] between reinforcement learning and other forms of AI machine
+[04:12] learning this notion of optimization.
+[04:14] But I think that that was a little bit--
+[04:17] I think it was more confusing than it was helpful,
+[04:19] and depending on how you think of it,
+[04:22] in machine learning or AI, we always
+[04:24] have some form of metric or optimization.
+[04:26] So you can think of a loss as also
+[04:28] being-- we're trying to minimize the loss,
+[04:30] and so that also sounds like an optimization problem.
+[04:33] So you can just ignore that distinction for now.
+[04:35] I do think in general, when we're
+[04:37] thinking about decision-making, it's
+[04:39] going to be very important what we think of as that metric.
+[04:42] And so it won't necessarily just be loss functions.
+[04:44] We can have lots of different scalar values or even
+[04:47] multiple objectives.
+[04:48] But the distinction of whether or not supervised learning
+[04:51] is using optimization is perhaps not so helpful.
+[04:57] OK, great.
+[04:57] So let's go ahead and get started.
+[04:59] So I do also just want to highlight that for some of you--
+[05:03] and I got a question about this.
+[05:05] We've also got a couple of questions about this.
+[05:07] This first week or two will overlap a little bit
+[05:09] with some of the other classes you might have taken.
+[05:11] So particularly if you've taken 238 with Mykel Kochenderfer,
+[05:14] the beginning may overlap.
+[05:16] The things that will probably still
+[05:17] be different in the first couple of weeks
+[05:19] is I expect there's going to be a higher level of theory
+[05:22] in the first week or two about the properties of some
+[05:25] of these algorithms and what sort of guarantees we have.
+[05:28] And then afterwards, I suspect after that,
+[05:30] most of the content in the rest of the class
+[05:32] will be quite different.
+[05:34] If you have any questions about how this compares
+[05:36] to a lot of the other decision-making classes
+[05:38] that are offered at Stanford, don't
+[05:39] hesitate to reach out to me in office hours on Ed
+[05:42] or after class.
+[05:44] All right.
+[05:45] Now, why do we do this?
+[05:46] Because also, you might be thinking,
+[05:47] we want to get to AlphaGo, or I want
+[05:49] to get to controlling robots, or I
+[05:50] want to get to optimizing LLMs.
+[05:52] Why are we starting with systems like the seven-state Mars rover
+[05:56] that we're going to look at.
+[05:57] And the reason is because actually a lot
+[05:59] of the ideas that enabled people to solve AlphaGo and do things
+[06:04] like RLHF, or reinforcement learning from human feedback,
+[06:07] really builds on this fundamental notion of decision
+[06:10] processes.
+[06:11] And I think it's much easier to really cleanly see
+[06:14] how these ideas come up when you can actually see
+[06:17] these in the world as tabular.
+[06:19] You can just write down all the states.
+[06:20] So that's why I think it's helpful,
+[06:22] but even today we're going to start to see where
+[06:24] those ideas might be applied.
+[06:26] So we're going to start to do things like policy search, which
+[06:28] is the foundations towards things
+[06:30] like policy gradients, which are extremely widely used.
+[06:33] So you can think of all of these as just being building blocks
+[06:35] that we're going to use to build up to get to the point where
+[06:37] we're later going to be-- and very soon,
+[06:39] within a couple of weeks--
+[06:40] tackling things that are state-of-the-art algorithms.
+[06:43] All right.
+[06:44] So what we're going to be doing today
+[06:45] is really focusing on making good decisions given a Markov
+[06:48] decision process, and so that means
+[06:50] both being able to understand how good a particular decision
+[06:53] policy is as well as what is an optimal decision policy.
+[06:58] And when I say we're given a model of the world, what I mean
+[07:02] is that we are given that dynamics model, which tells us
+[07:06] how the world evolves when we make decisions,
+[07:12] and we are given a reward model, which tells us
+[07:14] how good decisions are.
+[07:17] And last time we talked about Markov processes,
+[07:20] and we were starting to talk about Markov reward processes
+[07:23] because they can end up being really useful when we're
+[07:26] trying to evaluate how good a particular decision policy is.
+[07:30] And we'll see a lot of the same ideas
+[07:32] from Markov reward processes to MDPs.
+[07:37] All right.
+[07:37] So let's just refresh our memory.
+[07:38] So this is the question that we had before of,
+[07:41] how do we think of the influence of discount factors?
+[07:45] As was said, what happens is we multiply the next reward
+[07:48] by the discount factor two rewards away by the discount
+[07:51] factor squared, et cetera.
+[07:53] And so as you can see there, if the horizon is really long
+[07:57] or as it goes to infinity, rewards
+[07:58] will have 0 value eventually because gamma is less than 1.
+[08:03] So the idea of the value function was to say--
+[08:06] remember, this is a Markov reward process.
+[08:07] We don't have decisions yet.
+[08:08] It just says, how much is the expected discounted
+[08:12] sum of rewards we will get starting in this state
+[08:14] and acting, most of the time today, forever?
+[08:17] So most of the time we'll think of today
+[08:19] of just getting to act forever and how much reward would
+[08:22] you get.
+[08:22] And because this gamma-- as long as the gamma is less than 1
+[08:25] here, that will be a finite number.
+[08:29] So we're just starting to talk about how could we compute this.
+[08:32] So again, remember, the return is
+[08:34] going to be a particular series of rewards
+[08:36] you might get if you start in this state and act forever,
+[08:39] and V is going to be, on average,
+[08:41] how much reward would you get if you start in this state
+[08:43] and act forever?
+[08:46] All right.
+[08:47] So one of the key ideas here is that computing
+[08:49] the value of an infinite horizon Markov reward process
+[08:54] leverages the Markov property, which
+[08:56] was this idea that the future is independent of the past given
+[08:59] the present.
+[09:00] So given your current state, you don't
+[09:02] have to think more about the history.
+[09:04] So what that implies when we try to compute
+[09:07] what the expected reward is, future reward is from a state is
+[09:09] we can think of, well, what is the immediate reward we get
+[09:12] in that state plus all the different states
+[09:15] we could get to next under our dynamics model
+[09:17] and then the value of their reward?
+[09:20] How much do we weigh each of those?
+[09:22] Well, we weigh each of those just
+[09:23] according to what is the probability I could get
+[09:25] to each of those next states.
+[09:28] And if you're familiar with things like tree search,
+[09:30] you can think of it as just, I'm in my starting state.
+[09:32] I think of all the next states I could go to.
+[09:34] Each of them have some weight, depending on the probability
+[09:36] I get there, and then I sum all of those
+[09:38] up according to their values.
+[09:43] And this is going to be the basis
+[09:44] of the Bellman equation, which we're going to see lots about.
+[09:48] So if we wanted to think about how we could solve this,
+[09:52] one way we could think of it as if we have a tabular world,
+[09:55] meaning that we can maintain a scalar value for every single
+[10:01] state separately-- so this is like our Mars rover case--
+[10:04] then we could just express the value function
+[10:06] in a matrix equation.
+[10:07] So we say the value of each of the states
+[10:09] is exactly equal to the immediate reward
+[10:11] plus gamma times the transition probability
+[10:15] to all the next states.
+[10:18] And so that's nice because now we can just directly
+[10:21] solve for what the value is.
+[10:23] So we know that this has to halt,
+[10:26] so now what we're going to do is just invert that to solve
+[10:28] for V. So what we would say in this case
+[10:32] is we would say v minus gamma times P of V-- this is P.
+[10:38] And again, I'll apologize that in the different things
+[10:42] you see online or the textbook, et cetera people sometimes
+[10:44] use T for transition matrix.
+[10:46] They sometimes use P for probabilities,
+[10:48] going to the next state.
+[10:49] If it's ever confusing what notation is being used,
+[10:52] don't hesitate to reach out.
+[10:54] OK, so we just rewrite it like this, as equal to R, and then
+[10:58] we move this.
+[10:58] So we have V of I minus gamma P is
+[11:02] equal to RI equals the identity matrix, which
+[11:10] means V is equal to I minus gamma P inverse times R.
+[11:19] So why do I show this?
+[11:20] I show this because if you know how the world works,
+[11:23] you have the dynamics model, you know what the reward
+[11:25] function is, and the world is small enough,
+[11:27] you can just directly solve for this.
+[11:29] This isn't for decision yet.
+[11:31] This is just showing us what the value
+[11:34] would be of each of the states.
+[11:36] So this is one way to solve it.
+[11:38] We would call this the analytic solution.
+[11:42] And one thing to note here is this requires a matrix inverse,
+[11:46] and so there are faster algorithms than N cubed,
+[11:48] N being the number of states.
+[11:50] But in general, matrix inverses are fairly expensive.
+[11:53] So this is being done once, but this is a fairly--
+[11:56] if your state space, the number of states you have N, is large,
+[11:59] this can be expensive.
+[12:01] And it also requires that the identity matrix
+[12:04] minus gamma times the dynamics, the dynamics model
+[12:08] is invertible.
+[12:09] OK, so this is one way we could solve this.
+[12:11] Yeah?
+[12:12] And remind me your name.
+[12:14] In practice, what usually happens?
+[12:17] Do people just go ahead and take the matrix inverse?
+[12:21] Let me reword the question.
+[12:22] In practice, do you usually find that these kinds of matrices
+[12:25] are invertible?
+[12:27] And if yes, do people just go ahead and take the matrix
+[12:29] inverse, or do they [INAUDIBLE] something?
+[12:31] It's a good question.
+[12:32] So in practice, is it invertible,
+[12:34] and what do people do?
+[12:35] In practice, normally, we're dealing
+[12:36] with state spaces that are far too large, so we can't do this.
+[12:39] Yeah, good question.
+[12:42] There might be cases where it's small enough, but in general,
+[12:44] no.
+[12:45] So that's a great motivation for a second approach, which
+[12:48] is instead of doing it directly analytically,
+[12:50] we're going to use dynamic programming,
+[12:51] and we're going to design an iterative algorithm.
+[12:54] And this is going to be very, very similar to what we're going
+[12:56] to see for decision processes.
+[12:58] So the idea in this case is we're not
+[13:00] going to do this in one step, but we're
+[13:01] going to avoid that matrix inverse, which
+[13:03] might be pretty expensive.
+[13:04] So we're going to initialize the value of a state to 0 for all s,
+[13:08] and you can think about whether or not it actually
+[13:11] matters what we initialize to.
+[13:12] But just imagine we do that.
+[13:14] And then for a series of iterations,
+[13:16] k is our iteration variable.
+[13:17] For all the states in s, what we do is we say--
+[13:20] we're going to make a new copy of our value function,
+[13:23] and we say Vk of s is equal to R of s
+[13:26] plus gamma sum over s prime probability of going
+[13:29] to s prime given s times the value
+[13:32] that we already have for k minus 1 of s prime.
+[13:36] And we just do this over and over and over again
+[13:38] until our value function stops changing,
+[13:42] and we'll talk soon about whether it will stop changing.
+[13:45] The nice thing about this is that it's only
+[13:47] s squared for each iteration, so this
+[13:50] would be an iteration, instead of a matrix inverse.
+[14:00] All right.
+[14:00] So this is how you could compute the value of an MRP.
+[14:03] Now we're going to see how we could do that for an MDP.
+[14:06] So a Markov decision process is very similar to a Markov reward
+[14:09] process, but now we get to add in actions.
+[14:11] So now we're actually going to be starting to make decisions.
+[14:14] And the idea now is that the dynamics transition
+[14:17] model will probably depend on the action you take.
+[14:20] So you're going to get to different distributions
+[14:22] of next states.
+[14:24] And so it could be something like you think of,
+[14:26] depending on the ad you show a customer,
+[14:28] they might do different things.
+[14:30] Depending on the controls of your robot,
+[14:31] it's going to move or manipulate its hand in a different way.
+[14:34] Generally, these dynamics are going
+[14:35] to be a function of the action, and we are going to,
+[14:38] for right now, assume the reward is
+[14:41] a function of the state and the action you take.
+[14:44] So you often say that an MDP is defined by a tuple--
+[14:46] S, A, dynamics model, reward model, and gamma.
+[14:51] So we could think of that for here.
+[14:53] So now we have our same little Mars rover,
+[14:55] but now we actually have two different dynamics models,
+[14:58] one for if we take a1 and one if we take a2.
+[15:02] This is just an example.
+[15:03] In these cases, these are deterministic.
+[15:05] In general, we can have them be stochastic.
+[15:07] And we would also need to specify what the reward is,
+[15:10] so maybe we have 0 reward in all of these states
+[15:13] and plus 1 here and plus 10 at the end.
+[15:16] And this would just define.
+[15:17] So once you've defined the state space, the action space,
+[15:20] the reward function, the dynamics model, and the gamma,
+[15:23] then you've defined your MDP.
+[15:27] All right.
+[15:28] So now we actually get to start to think about policies, which
+[15:31] is what we'll be talking about throughout the course, which is,
+[15:34] how do we make decisions depending on the state we're in?
+[15:37] And the policy is going to specify the action to take,
+[15:42] which can be deterministic or stochastic,
+[15:44] and often we're going to think of it as being stochastic.
+[15:49] And we'll talk about the properties of stochastic
+[15:51] versus deterministic ones and why
+[15:53] you might want one or the other quite a bit in the class,
+[15:56] but we can generally do everything
+[15:58] we're doing in each case.
+[16:00] All right.
+[16:01] So an MDP plus a policy is just a Markov reward process.
+[16:06] Why is that?
+[16:07] Because once you specify how you're going to act,
+[16:10] you've removed the policy part, and so
+[16:12] if you want to know how good that policy is--
+[16:15] so let's say someone says-- again, your boss says, hey,
+[16:17] how good is this thing at advertising to customers,
+[16:20] for example?
+[16:21] Then once you've decided what the policy is,
+[16:24] we can think of the reward as just
+[16:26] being a weighted sum over the probability that's
+[16:28] taking that action in that state times the reward for that state
+[16:31] in action and then your dynamics model, which
+[16:34] is a little more subtle, which is now you're
+[16:36] taking a weighted sum over all of the transition dynamics
+[16:40] according to the action you take weighted by the probability you
+[16:43] take that action.
+[16:47] So it just defines a Markov process
+[16:51] because now you just have this transformed dynamics model where
+[16:54] you've merged in the policy.
+[16:58] So why is this helpful?
+[16:59] And this is something that you may or may not
+[17:00] have seen in previous classes.
+[17:02] One of the reasons why this is helpful
+[17:03] is because now we can just say, oh,
+[17:04] any techniques we have for Markov reward processes we could
+[17:07] also apply to evaluating the value of a particular policy
+[17:11] in a Markov decision process because we've just
+[17:14] reduced an MDP and policy evaluation back to an MRP.
+[17:22] All right, so if we think about doing policy evaluation
+[17:26] with an MDP, we can just plug in the actual policy
+[17:32] that we would be using.
+[17:34] So what we have in this case is that instead of-- now we
+[17:39] actually get to make decisions, and so then we get to say,
+[17:42] what is the probability of picking
+[17:43] the action in this state times the expected discounted
+[17:46] sum of rewards at that point?
+[17:50] So this looks very similar to an MRP,
+[17:52] except for we're saying, based on the probability
+[17:54] for each action, what would we get next?
+[17:57] And we call this a Bellman backup for a particular policy
+[18:03] because this is going to specify what is our expected discounted
+[18:06] sum of future rewards if we start in this state
+[18:10] and follow the policy?
+[18:12] And just notice that if the policy is actually
+[18:14] deterministic, we can reduce it back to a case
+[18:18] where we've sort of averaged over these rewards.
+[18:22] So remember, this was just going to be
+[18:26] if you have a particular action, then
+[18:28] you're just going to index into what the reward is
+[18:31] for that particular action.
+[18:32] So we can see that here.
+[18:35] And just raise your hand if you've seen this before,
+[18:38] if you've seen the [INAUDIBLE].
+[18:39] OK, good, so probably at least 2/3 of people.
+[18:43] All right.
+[18:47] OK.
+[18:47] So if you want to check your answers, if some of this
+[18:50] is new for you, then one thing to do
+[18:52] is to try to check that you can do this sort of value iteration
+[18:56] or this policy evaluation for the Mars rover example.
+[18:59] We won't go through it in class, but you can check the answers.
+[19:01] I'll release them at the end of the slide just
+[19:03] to check that you know how to apply this.
+[19:06] All right.
+[19:07] So of course, shortly we're going
+[19:08] to be interested in not just evaluating
+[19:10] the value of a single policy but finding an optimal policy.
+[19:13] So one question is, how many policies are there?
+[19:16] And is the optimal policy value unique?
+[19:21] So we'll just take a second.
+[19:22] You can go to the polls and enter in your answer.
+[19:35] OK, great.
+[19:36] So it looks like most people got--
+[19:37] the vast majority of people got the right answer
+[19:39] for the first one, which is it's 2 to the 7.
+[19:42] In general, the number of policies we have
+[19:44] is going to be A to the S because for every single state
+[19:50] we could choose any of the actions.
+[19:52] And also, most people got the next one right, which is great,
+[19:55] which is the optimal policy, the one with the highest value,
+[19:58] is not always unique.
+[20:01] It can be unique-- it depends on the problem--
+[20:03] but it's not going to be unique whenever
+[20:06] more than one action has the same identical value,
+[20:09] so when you have ties.
+[20:10] Yeah?
+[20:13] How do we generally deal with invalid actions?
+[20:16] Because for example, if we're in S1 and we choose left,
+[20:21] I would imagine-- to me, that's an invalid action.
+[20:24] I'm not sure how we really deal with that.
+[20:26] Yeah, so the question was if we have invalid actions.
+[20:29] So in general, you can have a different action space
+[20:32] be possible in every state.
+[20:34] That's also very common in recommendation engines
+[20:36] that you'd only-- it's only a subset of articles
+[20:39] you might show to some people based on their state.
+[20:41] In this particular example, we're
+[20:43] going to assume that it's not actually go left.
+[20:45] It's try left.
+[20:46] And so if you try to go left and there's
+[20:47] nothing in the rest of the world,
+[20:48] you just fail, and you stay in the same place.
+[20:50] But in general, most of the time in the class,
+[20:52] we're going to assume the action space is
+[20:53] the same for all states, but in some cases,
+[20:55] it might be different.
+[20:56] Good question.
+[21:01] OK.
+[21:01] So in MDP control, we're going to want
+[21:03] to not just have the policy--
+[21:06] evaluate a particular policy, but we're going
+[21:08] to compute the optimal policy.
+[21:09] So we want to take the arg max over the policy space, which
+[21:12] in general is that A to the S space,
+[21:16] and there is going to exist a unique optimal value function.
+[21:20] And the optimal policy inside of a tabular MDP
+[21:24] in an infinite horizon is unique and deterministic.
+[21:28] So those are two properties that are good to be familiar with.
+[21:32] So now we're going to think about how
+[21:34] do we actually compute this and what its other properties are.
+[21:38] So one is that it's stationary.
+[21:40] What I mean by that here is that in infinite horizon problem,
+[21:44] you always have an infinite number of additional time steps,
+[21:47] and so the optimal thing to do just depends on your state.
+[21:52] It doesn't depend on the time step.
+[21:54] We'll think more about what happens when you only
+[21:57] have a finite number, like where H is finite
+[21:59] and what might happen there, but for most of today,
+[22:02] we're just going to focus on the infinite horizon problem.
+[22:05] And as I said--
+[22:06] and most of you guys already knew that this, in general,
+[22:09] is not unique.
+[22:12] So one option is policy search, and this
+[22:15] is where we are going to get into-- oh,
+[22:17] yeah, and remind me your name.
+[22:20] Is the optimality conditioned on the initial state?
+[22:23] It's the optimality conditional on the--
+[22:26] what do you mean by that?
+[22:27] The state of the [INAUDIBLE].
+[22:30] Yes, the optimality, yes, it will be per state.
+[22:34] Yeah, so the optimal policy will be defined per state.
+[22:37] The idea is that you can take a different action in every state,
+[22:40] and you want to know what the optimal thing is
+[22:41] to do to maximize your expected discounted
+[22:43] sum of rewards from every state individually, like pointwise.
+[22:47] Good question.
+[22:47] Yeah?
+[22:48] Yeah, two interconnected questions--
+[22:50] why is there a unique optimal value function?
+[22:53] And second is, can you remind me again
+[22:57] of what was the reason why it may not necessarily be unique?
+[23:00] You mentioned a specific case related to this.
+[23:03] So the optimal policy is not necessarily unique
+[23:05] because there could be more than one action with the same value,
+[23:08] and the optimal value function is
+[23:10] unique for reasons we'll see later in this class,
+[23:12] like later today.
+[23:14] We'll prove it.
+[23:16] OK.
+[23:17] So one of the things-- and this is going to go back
+[23:19] to the conceptual question I put at the beginning of class--
+[23:22] is we would like to ideally have methods and algorithms that
+[23:25] have monotonic improvement capabilities,
+[23:29] and so policy search is going to be one of those.
+[23:31] So what we're going to do here is
+[23:33] we're going to try to search to compute the optimal policy.
+[23:36] There's A to the S deterministic policies.
+[23:38] In general, you could imagine just enumerating all of them
+[23:41] and evaluating them all, but we can often do better than that.
+[23:45] And when I say, "better," what I mean here is we can reduce
+[23:47] the computation needed to try to identify the optimal policy,
+[23:51] so we shouldn't have to iterate through all eight of the S
+[23:54] policies.
+[23:57] So how does policy iteration work?
+[23:59] The idea is that we're going to alternate
+[24:00] between having a candidate decision
+[24:02] policy that might be optimal.
+[24:04] We're going to evaluate it, and then we're
+[24:05] going to see if we can improve it.
+[24:07] And then if we can improve it, we will, and otherwise, we're
+[24:10] going to halt.
+[24:11] So what we do-- how we do this is
+[24:13] we're just going to initialize it randomly, which just means
+[24:15] we're going to start off, and we're going to say,
+[24:17] for every single state, we're going to pick an action.
+[24:20] And then while our policy is still changing-- so
+[24:23] this is the L1 norm.
+[24:25] It measures if the policy changed for any state just as
+[24:27] a refresher.
+[24:28] What we're going to first do is we're
+[24:30] going to evaluate the policy, and then we're
+[24:32] going to try to improve it.
+[24:38] So in order to do that sort of policy improvement step,
+[24:41] it's going to be helpful to define the Q-function.
+[24:44] Again, I know for many of you, this is probably a review.
+[24:46] The Q-function of a particular policy
+[24:48] is just, what is the reward of the immediate state and action
+[24:52] plus the discounted sum of future rewards
+[24:54] if we were to, after that action,
+[24:57] act according to the policy?
+[24:59] So it's sort of like saying, OK, first,
+[25:01] when you're in this state, you're
+[25:02] going to take this action, and then from then on, you're
+[25:04] going to follow whatever your policy tells you to do.
+[25:08] And for any of you who've seen Q-learning,
+[25:10] you've seen this sort of idea lot.
+[25:13] So what we're going to try to do in this case--
+[25:15] why would we want a Q-function?
+[25:16] It turns out it's going to make the policy improvement
+[25:19] step really easy.
+[25:19] So what we're going to first do is we're going to say,
+[25:22] I'm going to take my particular policy.
+[25:23] I'm going to compute the Q-value for that particular policy, pi
+[25:27] i, because we're going to be iterating.
+[25:29] And then after that, we're going to compute
+[25:31] a new policy, pi i plus 1, by just taking the arg max of Q.
+[25:35] So for our Q-function, we're just going to say,
+[25:38] according to this Q-function, which says,
+[25:40] What is the expected discounted sum of rewards?
+[25:43] if I start in this state, take this action
+[25:44] that follows pi, which of those actions is the best?
+[25:49] And we can define that per state.
+[25:53] Yeah?
+[25:53] Is there any relationship between the Q-function
+[25:55] and the value function?
+[25:57] Because it kind of looks similar.
+[25:58] Yeah, yeah.
+[25:59] So we often call it the Q-function
+[26:00] the state-action value function.
+[26:06] All right.
+[26:07] So this is sort of just what we do now.
+[26:10] Now we're going to have this Q-function.
+[26:11] We're generally going to do this by having this Q.
+[26:14] And then we will do pi i plus 1 of s
+[26:18] is equal to arg max over of a of Q of s, a per state.
+[26:26] And then we just repeat this over and over again.
+[26:30] OK, so there's a number of questions
+[26:31] you might have about this.
+[26:33] You might say, OK, this seems like a vaguely reasonable thing
+[26:35] to do, but does it have any formal properties?
+[26:37] Are we guaranteed to improve?
+[26:39] What can we say about this?
+[26:41] So to do that, I think it's useful to delve
+[26:43] into what the policy improvement step is actually doing.
+[26:48] So what the policy improvement--
+[26:50] when we compute the Q-function, this
+[26:53] is the equation for the Q-function.
+[26:55] So we take our old policy pi i, and then
+[26:58] we compute the Q-function of this.
+[27:01] And we can do this iteratively.
+[27:04] And now what we want to do in this case
+[27:07] is think about what is the performance going to be
+[27:10] of the new policy we extract.
+[27:14] All right.
+[27:14] So what the Q-function says is we're
+[27:19] going to be able to show that the Q-function-- the best
+[27:22] thing of the Q-function is better
+[27:24] than the value of the old policy.
+[27:28] So what does this say?
+[27:29] So the first thing is just how we've compute it.
+[27:32] This is just the policy evaluation step.
+[27:38] And we know that if we have a Q-function over s and a,
+[27:43] for a particular s max over a of Q pi of s, a,
+[27:47] has to be at least as good as the Q-function for any
+[27:51] of the actions.
+[27:53] So we know that this has to be--
+[27:55] this thing is always greater than or equal to Q pi i of s, a
+[28:00] for all a.
+[28:04] And then this is just that equation.
+[28:06] This is just what exactly is Q pi i of s,
+[28:09] a, just the definition, almost, except for it's particularly
+[28:15] for the actions that-- this is for specifically if we were
+[28:24] to follow the previous policy.
+[28:27] So remember, this is the equation for Q pi i of s, a.
+[28:31] Think about one of those actions that you could have done
+[28:34] is exactly what the old policy would have told you to do.
+[28:37] That is what this equation is.
+[28:38] You just take a here, and you plug in pi i of a.
+[28:52] So that's just exactly what this is,
+[28:54] and that is just the definition of V pi i of s.
+[28:59] OK, so what is this saying?
+[29:01] What this is saying is if you were to take your new policy,
+[29:06] pi i plus 1-- so remember, pi i plus 1
+[29:09] is defined as the arg max of this Q-function.
+[29:12] It's whatever maximizes your new Q-function.
+[29:14] So what this says is if you were to take pi i plus 1 of s
+[29:17] for one action and then follow pi i forever--
+[29:21] so that's what the Q-function represents--
+[29:24] then our expected sum of rewards is at least as good
+[29:26] as if we'd always followed pi i.
+[29:30] So that's what this equation is telling us.
+[29:32] It's like, if I get to make one decision differently and then
+[29:34] from then on, I follow my old policy, the value I can expect
+[29:38] is at least as good as the value I could expect if I had always
+[29:41] followed the old policy.
+[29:45] Does anybody have any questions about that?
+[29:47] Because then the next step is going to build on that.
+[29:53] Yeah?
+[29:54] Can you go back to the algorithm [INAUDIBLE]?
+[29:56] Sure.
+[29:56] For the policy improvement?
+[29:57] Yeah, yeah.
+[30:02] The next slide, actually, on [INAUDIBLE].
+[30:06] So the step that we are talking about
+[30:08] is this one, right, the policy improvements?
+[30:10] Yeah.
+[30:11] We're trying to see, when we do the policy improvement step
+[30:15] and we extract out, instead of max here,
+[30:17] arg max to get out the new policy,
+[30:19] how does the value of that relate
+[30:20] to the value of the thing you could have done
+[30:22] before in that state?
+[30:25] And so this is just trying to say, what really is Q pi i of s,
+[30:29] a?
+[30:29] It is the value you get if you first take a
+[30:32] and then you follow pi i from then onwards?
+[30:35] So it's saying if you were to do that, then this new action
+[30:38] you've computed, this arg max policy,
+[30:41] is actually better than what you would have gotten before
+[30:45] or at least as good.
+[30:46] But the thing that should seem slightly strange to you
+[30:49] is I am not creating this sort of hybrid policy
+[30:52] where I take one new action and then I follow pi i forever.
+[30:56] I'm creating an entirely new policy
+[30:58] where I'm not just going to follow pi i plus 1 for one step.
+[31:01] I'm going to follow it for all remaining steps.
+[31:04] So this should not yet convince you that doing that
+[31:08] is actually any better than my old policy.
+[31:10] This would say, if you take one new action
+[31:12] and then follow your old policy, it's
+[31:14] going to be better than your old policy.
+[31:16] So that's why we have to do additional work to show
+[31:18] that we're actually going to get a monotonic improvement if we
+[31:21] just follow this new policy.
+[31:22] always.
+[31:24] All right.
+[31:24] So let's go through that.
+[31:27] So what we're going to prove is we're going
+[31:29] to say, actually, that's true.
+[31:30] The new policy we construct through this policy improvement
+[31:33] step is somewhat remarkably going
+[31:36] to be strictly a monotonic improvement compared
+[31:39] to the old policy unless it's identical.
+[31:42] So that means at every step of policy improvement
+[31:45] we're going to get a better and better policy for every state.
+[31:52] And the only time we're not is if we've already converged.
+[31:56] So let's go through that.
+[31:59] So this is going to prove to us that the value of the old policy
+[32:04] is less than or equal to the value of the new policy,
+[32:06] meaning we're going to get this monotonic improvement.
+[32:09] So what we're going to do in this case
+[32:12] is we are going to first write out--
+[32:14] so this is just the definition.
+[32:16] This is the definition of max over a over Q pi i.
+[32:26] All right.
+[32:27] So let's just write out what this is.
+[32:28] This is going to be equal to--
+[32:31] and it will be written out more neatly on the next page too.
+[32:51] OK, so what did I do here?
+[32:53] I noticed that the definition of pi i plus 1
+[32:57] is exactly the arg max of this expression instead of max.
+[33:01] So when we did the policy improvement,
+[33:03] the way we did the policy improvement was we
+[33:05] took the arg max of the Q-function.
+[33:07] So instead of having this max out here,
+[33:10] I'm just going to plug in pi i plus 1
+[33:12] because that's going to give me something
+[33:13] that's exactly equal to the max a for that whole expression.
+[33:19] All right.
+[33:20] And so this is exactly equal to that, but what we can show next
+[33:24] or what we can do next is that we can just add the same terms
+[33:28] and notice that this is the same.
+[33:31] This is less than or equal to Q pi i of s prime,
+[33:35] a prime because the value of pi i for s prime,
+[33:41] so following a particular policy,
+[33:43] always has to be less than or equal to taking
+[33:46] the max over the Q-function for that policy.
+[33:50] Why is that true?
+[33:51] Because either the max is the same as the pi i action
+[33:55] or there's a better action.
+[34:02] All right, so that's the less than or equals.
+[34:04] And then we can just expand this expression out,
+[34:06] and this is going to start to get a little bit messy, which
+[34:09] is why it'll be nice to have it on the next slide too.
+[34:11] But what will happen here is you can see how the expansion works.
+[34:20] And why is this important?
+[34:21] This is important because this is
+[34:23] going to allow us to think about not if we just
+[34:25] take this new action on the first step
+[34:27] but on all future steps.
+[34:28] So what we had here is we had this thing which
+[34:31] was max a over Q pi i of s prime, a prime.
+[34:34] We're going to expand out what that expression is.
+[34:37] Because notice, this thing here is
+[34:42] exactly equal to this thing, which we know is here.
+[34:45] So we're just going to substitute it.
+[34:48] So we can put that in here.
+[34:50] So this is R of s prime, pi i plus 1 of s prime plus gamma sum
+[34:58] over s double prime, meaning s double prime here
+[35:01] I'm just using to be two time steps away.
+[35:12] Why was that useful?
+[35:13] Well, what we've just said is that the value of pi of s
+[35:17] is less than or equal to taking this new, better
+[35:20] action for one time step and then following the old policy.
+[35:24] I've now done that recursively, so I've said,
+[35:26] well, now that's also less than or equal to
+[35:27] if I take that new action once and then I take it again
+[35:31] and then I follow the old policy.
+[35:34] And then you just repeat this.
+[35:36] So you just keep nesting this.
+[35:38] And what you can see here is that you
+[35:39] have these less than or equal that
+[35:41] happen when instead of plugging in the value of the old policy
+[35:45] you allow yourself to take a max over that Q-function.
+[35:49] And what happens if you do this all the way out?
+[35:51] This will exactly become equal to V of pi i plus 1 of s,
+[35:56] so dot, dot, dot, dot.
+[36:00] So I have that here.
+[36:02] So what this has shown here is that the value
+[36:04] you had under the old policy of the state
+[36:07] is less than or equal to the value of that state
+[36:09] under the new policy, so this proves
+[36:12] the monotonic improvement, which is super cool.
+[36:15] So this now says if we do policy evaluation where you just
+[36:18] keep computing the Q-function and taking a max,
+[36:21] you will always monotonically improve
+[36:23] unless you stay the same.
+[36:30] All right, so now let's do our next Check Your Understanding,
+[36:33] which is, given everything I've just said,
+[36:35] if the policy doesn't change, can it ever change again?
+[36:39] And is there a maximum number of iterations of policy iteration?
+[36:45] Yeah?
+[36:47] On the previous slide, is the dot, dot, dot
+[36:48] supposed to represent just algebraic manipulation or--
+[36:52] Yeah, you just keep expanding this all the way out, yeah.
+[36:56] Good question.
+[37:00] All right, let's take a second and do the poll.
+[38:07] Yeah?
+[38:08] What's your name?
+[38:12] At what point did we show that this is actually
+[38:14] leading to an improvement?
+[38:16] Can we just like stay in the same value level?
+[38:21] Because the inequality was greater than or equal to,
+[38:24] so is it possible that you're always
+[38:26] equal to where you started?
+[38:28] Yeah, it's a great question, and, in fact,
+[38:30] that really-- so I've just shown less than or equal to.
+[38:36] What we can-- well, I guess we can discuss this in a second,
+[38:40] but it will be a monotonic improvement unless you're
+[38:43] the optimal policy.
+[38:46] So if there's any state at which you can improve,
+[38:48] you will, and if you stay the same--
+[38:50] we'll, actually, we'll talk about this now
+[38:52] because it's nicely split between the answers for both
+[38:55] of these questions.
+[38:56] So maybe everybody turn to somebody nearby you, and discuss
+[39:01] whether you think the policy can ever change
+[39:03] if it didn't change initially.
+[39:05] And is there a maximum number of iterations?
+[39:08] Because it's pretty evenly split amongst people who voted.
+[39:12] [INTERPOSING VOICES]
+[40:03] I think that's the maximum--
+[40:04] [INTERPOSING VOICES]
+[40:28] I guess in this example, there's only one option--
+[40:31] [INTERPOSING VOICES]
+[40:50] Yeah, I agree, totally.
+[40:51] [INTERPOSING VOICES]
+[40:52] I don't see how people saying that--
+[40:55] I want to make sure to clarify something
+[40:56] because that came up in a good conversation, which
+[40:58] is let's assume for the moment there are no ties.
+[41:01] I know I said that, in general, the optimistic policies can
+[41:04] have ties, and that's true.
+[41:05] But for the point of view of this question,
+[41:07] it is easiest to think about if there is only
+[41:09] a single unique optimal policy.
+[41:12] So why don't we do that?
+[41:14] Again, none of these are for assessment.
+[41:16] They're only for your learning.
+[41:17] But just in terms of what you're thinking through,
+[41:20] my intention was to think about the simpler case where there
+[41:22] is a single optimal policy and then under that case,
+[41:26] whether the policy can ever change
+[41:28] once it hasn't changed once.
+[41:30] What I mean by the policy doesn't
+[41:32] change-- meaning when we have had a policy
+[41:34] and we do policy improvement and our new, improved policy
+[41:37] is the same as the old policy.
+[41:41] So under the case that I just said,
+[41:43] which is that it's deterministic and that there
+[41:45] is a single optimal policy, raise your hand
+[41:49] if you said the policy, once it doesn't change,
+[41:52] it can never change again?
+[41:53] That's the correct answer.
+[41:54] Does somebody want to explain why?
+[42:01] You're all correct.
+[42:03] Yeah?
+[42:04] Remind me your name.
+[42:07] It kind of intuitively made sense in the sense of you're
+[42:10] doing the expected value.
+[42:11] So you're summing over all--
+[42:13] or you're summing over all of the actions.
+[42:16] Even if there's stochasticity on the system,
+[42:18] you're still taking the average value.
+[42:21] So like if it didn't change before, it won't change change.
+[42:24] Yeah, you are taking those and so definitely along those lines.
+[42:27] So if we look at what was the definition of the policy
+[42:31] improvement step-- let me just go a couple of slides back.
+[42:33] So what we said is we computed the Q-function,
+[42:37] and then we extracted a new policy.
+[42:40] If pi i plus 1 is the same as pi i,
+[42:45] is Q of pi i plus 1 equal to Q of pi i plus 1?
+[42:50] All right.
+[42:50] I probably said that wrong.
+[42:51] There's too many i's.
+[42:52] Let me just write it out.
+[42:53] So the question is, if pi i is equal to pi i plus 1,
+[42:59] is Q pi i equal to Q pi i plus 1?
+[43:08] So if it's the same policy, do they have the same Q-function?
+[43:11] Yeah, I'm seeing a bunch of nods.
+[43:12] OK, so if your policy hasn't changed,
+[43:15] meaning that your old policy is the same as your new policy,
+[43:18] then Q pi i is equal to Q pi i plus 1,
+[43:21] which means that when you do this for Q pi i plus 1
+[43:24] and then try to extract a policy,
+[43:26] it'll be exactly the same.
+[43:27] So once you're stuck there, it'll be stuck forever.
+[43:30] Now, if you have ties, it's more complicated.
+[43:33] So if you have multiple actions that
+[43:35] can achieve the same Q-function, it depends how you break them.
+[43:38] If you break them deterministically,
+[43:39] you'll stay in the same place.
+[43:41] If not, you may oscillate between all the policies
+[43:43] which are optimal, otherwise known as all the policies
+[43:46] for which they have the same Q pi i.
+[43:50] But in the simpler case that I mentioned,
+[43:52] once you've got to that single policy, you won't ever change.
+[43:56] And what that means is, given that we also only have a finite
+[44:01] number of policies if it's deterministic--
+[44:03] so we're assuming if we stick to--
+[44:06] so I'll just say, no if pi star is unique for all s.
+[44:15] So that means for every state there's a unique optimal action.
+[44:18] Is there a maximum number of iterations for policy iteration?
+[44:21] If you have deterministic policies,
+[44:23] there's only A to the S policies,
+[44:24] as everyone was saying before, which is great,
+[44:27] and so since the policy improvement step either
+[44:30] improves the value of your policy or halts, that
+[44:33] means you only go through each policy once, at most once.
+[44:39] There might be some never bother to go through.
+[44:41] And so that means that policy iteration will halt,
+[44:44] and it will take, at most, A to the S policies.
+[44:46] If it takes A to the S, that means that you
+[44:48] evaluated every single policy.
+[44:50] In general, you won't.
+[44:54] So this is what shows that we actually do
+[44:57] get this monotonic improvement.
+[44:58] This is really nice.
+[44:59] With every single-- because you could imagine in cases
+[45:01] where there's a-- oh, question?
+[45:04] Yeah, sure.
+[45:06] [INAUDIBLE] that we're going to do better than random, right?
+[45:11] We haven't guaranteed that whatever we converge to
+[45:14] is better than random.
+[45:17] We've proven that we're going to get to the optimal policy.
+[45:20] And the optimal policy may be just random, right?
+[45:24] Because depending on the environment, you might just--
+[45:27] there is no-- you can't do better than random.
+[45:30] You mean in terms of how you design actions?
+[45:32] Yeah, so for example, if it is the case
+[45:35] that all of your actions have exactly the same reward,
+[45:37] it doesn't matter whether you act randomly
+[45:39] or you follow a policy.
+[45:41] The value you would get would be exactly the same as random.
+[45:43] Whether or not you can do better than random
+[45:45] will depend on the domain.
+[45:47] The hope is, in general, we can do a lot better.
+[45:52] OK, so we've shown now that here is an algorithm where,
+[45:55] as we do more and more computation,
+[45:57] we get better and better policies.
+[45:58] And this is great because you may not actually want to go--
+[46:01] particularly if the state space is very large,
+[46:03] you may not want to go until where your policy entirely
+[46:06] stops changing.
+[46:07] So if you have an energy time requirement,
+[46:10] you can still guarantee that, hey,
+[46:11] I'm getting better and better, and maybe I stop after 100
+[46:13] iterations or 1,000 iterations and just use that policy.
+[46:18] So this is one which has that nice monotonicity guarantee.
+[46:22] Sorry.
+[46:22] Can you say what that is, for example?
+[46:24] Oh, sure, yes.
+[46:25] And what's your name?
+[46:28] Yeah, so A here is the number of actions,
+[46:30] and S here is the number of states.
+[46:31] So the decision policy space is for every state,
+[46:35] you could pick one of the actions,
+[46:36] so you multiply all of those.
+[46:44] So this also shows here about how,
+[46:46] yeah, exactly what I said on the previous one,
+[46:48] that if your policy doesn't change,
+[46:50] it'll never change again, again, assuming pi star
+[46:58] is unique per S.
+[47:04] OK, so that's one way to go.
+[47:06] One way is that we can do policy iteration.
+[47:08] And the interesting thing about policy iteration
+[47:10] is that every time point you have an explicit policy,
+[47:13] and what that policy tells you is how to act forever
+[47:17] using that policy.
+[47:19] And when you compute the Q-value,
+[47:20] it says, how much reward do you get if you
+[47:22] take this action in this state?
+[47:24] And then follow that other policy forever.
+[47:26] So again, remember, today we're in the infinite horizon case
+[47:30] unless I specify otherwise.
+[47:34] But along the way, a lot of those actions and the decisions
+[47:37] we make may not be very good.
+[47:38] So your early policies might be pretty bad.
+[47:40] We know we're monotonically improving,
+[47:42] but the early policies might be bad.
+[47:44] Value iteration is different.
+[47:46] The idea is that at every iteration,
+[47:49] we're going to maintain the optimal value of starting
+[47:51] in a state but as if we only get to make
+[47:53] a finite number of decisions.
+[47:55] So remember, in policy iteration,
+[47:57] we always have a policy, and we have the value of acting in it
+[48:01] forever.
+[48:02] It just might not be very good.
+[48:03] Value iteration is, what is the optimal thing for me
+[48:06] to do if I can just make one decision, I can take one step?
+[48:10] OK, I'm going to figure out what the optimal thing is
+[48:12] to do for one step.
+[48:13] Now I'm going to imagine I get to take two steps,
+[48:15] and I'm going to build on what I know I can do for one step.
+[48:18] And so now I'll build the optimal thing
+[48:20] to do for two steps.
+[48:21] So the interesting thing with value iteration
+[48:23] is you always have an optimal value but for the wrong horizon.
+[48:27] So one has a value for the infinite horizon.
+[48:32] It might be a bad policy.
+[48:33] The other one has the optimal value and thing
+[48:36] to do but for the wrong horizon.
+[48:40] And the idea in value iteration is
+[48:41] you just keep going to longer and longer and longer episodes,
+[48:44] thinking of getting to do H plus 1 steps or H plus 2 steps,
+[48:47] and then you build upon your previous solutions
+[48:49] using dynamic programming.
+[48:51] So let's see how to do that.
+[48:53] OK, so this is where we get into the Bellman equation.
+[48:57] This is the seminal work of Richard Bellman.
+[49:00] And the idea here is, as we've said,
+[49:02] is that for a particular policy, we satisfy the Bellman equation,
+[49:06] and we can turn that into an algorithm.
+[49:10] So in particular, there's a thing called the Bellman backup
+[49:13] operator, and what it says is if you give me
+[49:16] a value function, which right now we can think
+[49:18] of as just being a vector--
+[49:19] later we'll get into function approximation--
+[49:22] and we do a Bellman backup, essentially, it's
+[49:24] like saying, I had a value function,
+[49:26] and I want to think about, what should I
+[49:28] do if I get to do the best thing that maximizes
+[49:30] my immediate reward plus my expected future reward given
+[49:34] that value function?
+[49:35] So it says, I'm going to figure out,
+[49:38] if I take a max over all the actions, what's
+[49:40] the reward of that state in the action
+[49:42] plus the discounted sum of rewards using the value
+[49:45] function you've given me?
+[49:48] And what that does is it yields a new vector
+[49:51] of values over all your states.
+[49:54] So this is being done per state, and this
+[49:57] is called the Bellman operator.
+[49:59] It comes up all the time.
+[50:03] All right.
+[50:04] So how do we do value iteration?
+[50:06] Well, we're just going to do this recursively,
+[50:09] so we're just going to loop until we hit convergence.
+[50:13] Just as a refresher, this is the L-infinity norm,
+[50:18] and what that means is that it is
+[50:20] equal to the max over S V of s.
+[50:25] Maybe I'll write it out more carefully, equal to max over
+[50:34] S Vk plus 1 of s minus Vk of s.
+[50:40] What that just means is that if you have two vectors,
+[50:43] you look for every single entry, and you
+[50:45] find the entry in which those two vectors are most different.
+[50:49] And that's the L-infinity norm just as
+[50:51] a refresher for some of you who might not have seen it
+[50:53] or not seen it recently.
+[50:54] So what value iteration does is we're just going to have a loop.
+[50:58] It's going to look very similar to what we saw for the Markov
+[51:00] reward process.
+[51:02] We're going to initialize our value function,
+[51:04] and then for each state, we're just
+[51:05] going to do this Bellman backup.
+[51:08] And so it's like we took our previous value function.
+[51:10] We do our Bellman backup, and we get a new value function.
+[51:13] And we do this over and over and over again until our value
+[51:16] function stops changing.
+[51:18] So for policy iteration, we kept going until our policy stops
+[51:22] changing.
+[51:22] Here we keep going until our value function stops changing.
+[51:26] And what that condition means is it says,
+[51:29] I keep going until the difference
+[51:31] between my old value of estate and my new value of estate
+[51:34] is really small for all the states.
+[51:36] Yeah?
+[51:37] And remind me your name.
+[51:40] I have a question on how to connect this value
+[51:42] iteration to--
+[51:44] you just said it works with finite horizon
+[51:48] and why policy iteration works if it's infinite.
+[51:50] Yeah, good question.
+[51:51] So what you could think of this as-- so great question.
+[51:54] At the beginning, you don't get to make any decisions.
+[51:57] The expected discounted sum of rewards you get from many states
+[51:59] is 0.
+[52:00] You don't get to make any decisions.
+[52:02] You never got any reward.
+[52:03] The first round of this, it's like you're saying, OK,
+[52:07] I get 0 reward if I don't make any decisions.
+[52:12] k would be 1 here for the next round, so we'd say,
+[52:15] if I get to make one decision, then
+[52:18] I would take a max over a, my reward, times discount
+[52:21] factor times 0.
+[52:23] So it's now saying, what is the best
+[52:26] thing I can get to do if I get to make one decision?
+[52:30] So what this will be is on the first round,
+[52:33] this will just be equal to-- so if V is equal to 0 for all s,
+[52:38] then what we would get when we do this backup--
+[52:41] we'd get Vk plus 1 is just equal to--
+[52:45] let me put it over s--
+[52:46] is equal to max over a r of s, a because this part
+[52:53] will be 0 if your value is 0.
+[52:56] So now this is like saying, OK, before I get no reward because I
+[52:59] make no decisions.
+[53:00] Now what's the best thing I should do
+[53:01] if I get to make one decision?
+[53:03] The next round, I'll say, what if I
+[53:05] get to make one decision now and then plus this will get
+[53:09] plugged in as your value?
+[53:11] Yeah?
+[53:14] So the expression that we're plugging into the max function,
+[53:17] is that the same as Q of s, a?
+[53:20] How does that [INAUDIBLE]?
+[53:21] Good question.
+[53:21] So in general, that's going to be max over a Q of s, a,
+[53:27] yeah, because here we're requiring ourselves
+[53:30] to take the max over the actions we're taking.
+[53:33] Yeah, great question.
+[53:34] Yeah?
+[53:35] In policy iteration, we were also
+[53:37] initializing the values of V.
+[53:40] In the policy iteration, we were just randomly initializing
+[53:43] our policy.
+[53:44] So we're saying, in this state, you go left, and in this state,
+[53:46] you go right, et cetera.
+[53:47] And then we were evaluating the value of that.
+[53:50] We could when we do that evaluation-- yes, in that part,
+[53:53] we were setting V equal to 0 and then doing this iteratively.
+[53:58] If we [INAUDIBLE] policy iteration, then we
+[54:03] would be able to detect cycles.
+[54:06] If we had done this in-- well, we can do--
+[54:08] we can do this as part of the policy evaluation for policy
+[54:11] iteration, but what do you mean we
+[54:13] would be able to detect cycles?
+[54:14] So states having [INAUDIBLE].
+[54:17] So there we are comparing successive policies,
+[54:21] and so for that, we are comparing successive value
+[54:24] functions.
+[54:25] [INAUDIBLE]
+[54:27] That's right.
+[54:27] So it's a good point to say, inside of the policy iteration
+[54:30] one, instead of just halting when your policy has stopped
+[54:33] changing, you could also halt if your value function has stopped
+[54:36] changing, very few functions.
+[54:39] Yeah, [INAUDIBLE].
+[54:40] Yeah?
+[54:41] And what's your name?
+[54:43] Do you have any guarantees on [INAUDIBLE], based
+[54:47] on value iteration and policy iteration, which one
+[54:49] converges faster [INAUDIBLE]?
+[54:52] Yeah, it's a great question.
+[54:55] I'll look it up for next week.
+[54:57] To my knowledge, there isn't over that in one that would not
+[55:00] be instance-dependent.
+[55:03] In practice, policy search is very, very popular.
+[55:08] Clearly there's a good reason why we [INAUDIBLE]
+[55:11] policy search [INAUDIBLE].
+[55:15] I think part of it may be--
+[55:16] I think part of it is probably that it also often
+[55:22] has this nice monotonic improvement,
+[55:25] so value iteration does not necessarily
+[55:27] have a monotonic improvement requirement here.
+[55:30] So it is always the optimal thing
+[55:32] to do for the wrong horizon, whereas the other one says,
+[55:35] it may not be optimal for ages, but it will always
+[55:38] be monotonically improving.
+[55:42] Great questions.
+[55:43] OK, let's see what the properties are
+[55:45] for value iteration because these are really useful,
+[55:48] great questions, and we'll see why this whole thing ends up
+[55:50] working.
+[55:51] So just I want to highlight here,
+[55:52] you could think of policy iteration
+[55:54] also as Bellman operations, and I
+[55:55] think this gets to what your question was about too.
+[55:58] So the Bellman backup operator for a particular policy pi
+[56:01] is defined as follows.
+[56:02] You see you don't see the max anymore.
+[56:04] You just are committing to doing a particular policy.
+[56:07] And then policy evaluations amounts
+[56:08] to computing the fixed point, and I'll define that more
+[56:11] formally in a second.
+[56:13] And so to do policy evaluation, you just
+[56:15] repeatedly apply this operator until v stops changing.
+[56:18] That was the iterative algorithm we saw before, just
+[56:21] with different notation.
+[56:24] All right.
+[56:24] Let's start to talk soon in a second about fixed point.
+[56:28] And then what we'd say here is when we do policy--
+[56:31] another way to do policy improvement
+[56:32] is to explicitly do another backup
+[56:34] but take the arg max instead of the max.
+[56:37] So that's the only difference.
+[56:38] This is the same as what we're doing for the Q-function,
+[56:41] so this is Q pi k of s, a.
+[56:48] I'm just showing you different notations for the same thing
+[56:51] and also how people sometimes talk about the Bellman backup
+[56:53] for a particular policy.
+[56:55] But normally, when people say, "Bellman backups,"
+[56:57] they mean for the optimal.
+[56:58] All right.
+[56:58] So let's just go back to value iteration
+[57:00] because while I've told you how to compute a value function,
+[57:03] I haven't told you how to get out a policy from it.
+[57:06] So the standard way to do this would be you
+[57:08] would go through this process, and then you
+[57:10] would do it, say, one more time and extract
+[57:12] the arg max instead of the max to actually get your policy.
+[57:16] So normally in this case, you don't
+[57:18] bother to compute a policy along the way.
+[57:19] You just do value iteration a bunch
+[57:21] of times, and then at some point you extract a policy.
+[57:26] All right, let's see about some properties of this.
+[57:29] So why this is a good thing--
+[57:30] I've already told-- we've already
+[57:31] seen that policy iteration is guaranteed
+[57:33] to converge because there's only a finite number of policies.
+[57:36] You never repeat a policy, and so either you're
+[57:38] at the optimal policy already or you keep improving.
+[57:41] For value iteration, it may not be clear yet
+[57:43] that this should converge.
+[57:46] So I'm first going to define a contraction operator.
+[57:48] So let's let O be an operator, like the Bellman backup,
+[57:52] so you can just think of it as an algebraic equation
+[57:54] if this is something-- if you haven't seen operators before,
+[57:56] which is totally fine, and then this is just
+[57:58] going to denote any norm, so like the L-infinity norm
+[58:02] or others.
+[58:03] If when you apply the operator to two different, say,
+[58:08] value functions-- we can just think of these here as vectors--
+[58:11] and that distance after you apply the operator
+[58:14] is smaller than the distance before, then it's a contraction.
+[58:17] So just give it a bit of intuition
+[58:19] for this in case the contraction operator isn't something
+[58:22] you've seen before.
+[58:23] If you think about having two value functions and then
+[58:26] there's some states on which they really differ
+[58:28] in their value, what this says is that if you then apply
+[58:31] an operator to them-- and we're going to prove that the Bellman
+[58:33] operator is one of them--
+[58:35] that afterwards they get closer together.
+[58:37] So that max difference between the states
+[58:38] is smaller afterwards.
+[58:40] Yeah?
+[58:42] Yeah, is this like a iff or just if?
+[58:47] Can there be contraction operators
+[58:49] that don't satisfy this--
+[58:51] We're going to look at this specifically--
+[58:55] you mean are there other--
+[58:56] so I'd have to check.
+[58:58] I'm not an expert in all of contraction operators,
+[59:00] so I'll hesitate.
+[59:01] What I will show is that the Bellman operator satisfies
+[59:03] this statement, and therefore, then we
+[59:05] can show that we are going to converge to a fixed point.
+[59:11] All right.
+[59:12] So particularly under a couple minor assumptions, your discount
+[59:16] factor being less than 1, or you end up in a terminal
+[59:18] state with probability 1, essentially, both of these
+[59:21] make sure that your expected sum of discounted rewards
+[59:23] is bounded.
+[59:24] Then the Bellman backup where you do this max
+[59:28] is a contraction, which means that your distance is
+[59:32] going to shrink and shrink between two value functions.
+[59:35] So your Vk plus 1 versus its difference to Vk,
+[59:39] that distance in terms of the max difference
+[59:41] in any of the states is going to get smaller.
+[59:44] And we'll go through that now.
+[59:47] So this is proving that we end up getting the--
+[59:51] this is a contraction, so the Bellman backup
+[59:54] is a contraction operator on V for gamma less than 1.
+[59:58] Let me just make this large.
+[60:00] So we're going to use the infinity norm, which, again,
+[60:02] is just saying where is the max difference in the values
+[60:05] for any two states, and what I'm defining here
+[60:07] is two different value functions.
+[60:09] So this could be anything.
+[60:11] And what I'm going to try to show
+[60:12] is that after you do the Bellman operator, that
+[60:14] can be no larger than the max difference
+[60:16] before you did the Bellman backup.
+[60:20] All right.
+[60:21] So what we have here, this is the first inequality,
+[60:24] so this is important.
+[60:25] What I'm going to say is right now,
+[60:27] so this is just the definition of the Bellman backup operator.
+[60:30] What you can see here is I have two different maxes because I'm
+[60:35] going to do the max over a for the first value function
+[60:37] and a max over a prime for the other value function.
+[60:41] What I'm going to say now is if you
+[60:42] do that, instead, this has to be less than or equal to if you
+[60:47] pulled the max a out and you required both of them
+[60:51] to use the same action.
+[61:00] And why is this true?
+[61:01] Because essentially, what we're allowing here is
+[61:03] we're allowing us--
+[61:05] before, we could pick different actions
+[61:08] for both Bellman backups, and now we can pick one.
+[61:22] So that means that instead of getting
+[61:24] to maximize the second thing separately,
+[61:26] we're just going to try to maximize the difference.
+[61:27] So that's the first place this less than or equal
+[61:30] is going to come in.
+[61:31] Once we do that, now everything's
+[61:32] taking the same action on the same time step,
+[61:34] so we can get rid of these because they're identical.
+[61:42] So we can just say this is just exactly equal to max a.
+[61:45] I'm going to pull out the discount factor of sum
+[61:49] over s prime probability of s prime given s,
+[61:52] a of Vk of s prime minus Vj of s prime.
+[62:00] Now, again, what I'm going to do is I'm going to bound this,
+[62:03] and I'm going to say, the difference between the two value
+[62:06] functions that any state is always less than
+[62:08] or equal to their max difference across all the states.
+[62:13] So this is less than or equal to max over a gamma
+[62:17] sum over s prime probability of s prime given s, a Vk minus Vj
+[62:28] because the difference between any particular states
+[62:31] is always less than the max difference between any
+[62:33] of the states, so I upper-bounded it
+[62:35] using this expression.
+[62:37] But now this term now does not depend on states,
+[62:42] and so I can take it out of the sum.
+[62:44] This is just some constant.
+[62:45] It's, like, 7.
+[62:47] So this is equal to max over a gamma.
+[63:03] But this is just a transition model,
+[63:05] and the probability that we go to some state
+[63:07] has to sum up to 1 if we sum over all next states
+[63:11] because for any state in action you're in,
+[63:12] you always have to go to some next state.
+[63:14] So this is just equal to 1.
+[63:17] So we get that this is just equal to max over a.
+[63:22] And now there's no more dependence on a,
+[63:24] so it just disappears.
+[63:28] So what that said is that the distance, the max
+[63:32] difference between the Bellman backup value functions we get
+[63:37] from starting with two different value functions,
+[63:39] has to be no larger than the max difference between the value
+[63:44] functions before times gamma.
+[63:50] And if your gamma is less than 1,
+[63:51] that means you're strictly contracting
+[63:54] because it means that that max difference has to be smaller
+[63:57] than it was before.
+[63:58] It would be, like, 0.9 times whatever the distance-- at most,
+[64:00] 0.9 times whatever the distance was before.
+[64:03] So that's really cool because that means now
+[64:07] that if we apply value iteration where we're repeatedly
+[64:09] doing the Bellman backup, we're shrinking the distance--
+[64:12] so if you think of having a series of value functions,
+[64:14] so you've got, like, V0 and V1 and V2
+[64:18] and V3 and V4, dot, dot, dot, you can
+[64:21] think of what this distance is.
+[64:24] And what this is saying is that these distances are going
+[64:28] to be shrinking over time.
+[64:32] And I've told you before that the value function is unique,
+[64:35] so that means as you shrink and shrink and shrink and shrink,
+[64:38] this is eventually going to become a unique value
+[64:41] function because if there were-- you can think about it too.
+[64:46] If there were two different value functions,
+[64:48] you can think about what would happen after you do a Bellman
+[64:50] backup operator.
+[64:53] They are different.
+[64:56] So this proves it's a contraction,
+[65:00] and just to note this here, even if all the inequalities are
+[65:03] equalities, this is still a contraction
+[65:04] if gamma is less than 1.
+[65:06] It's still making progress.
+[65:08] All right.
+[65:09] So here's some thoughts in case you
+[65:10] want to think about this more.
+[65:11] To prove the value iteration converges to a unique solution
+[65:14] for discrete state action spaces,
+[65:16] whether initialization matters at all,
+[65:18] and is the value of the policy extracted from value iteration
+[65:22] at each round guaranteed to monotonically improve?
+[65:26] So these are all great things to think about.
+[65:30] So let's go back to more practically.
+[65:32] This is then value iteration for finite-- well, actually,
+[65:35] I'll pause here in case anybody has a question about the proof.
+[65:38] Yes?
+[65:38] And remind me your name.
+[65:40] Can you go back to the proof?
+[65:42] Yeah.
+[65:43] I understand all the steps except the first one,
+[65:46] where we take the max out of the norm and max over as an action.
+[65:50] Why is that greater than [INAUDIBLE]
+[65:53] having a separate max on the inside?
+[65:55] Yeah, good question.
+[65:56] So what this is saying here is we
+[65:59] have-- you can think of this as a Q-function.
+[66:01] So we get to pick a max over that Q-function
+[66:04] and then we subtract off the max over another Q-function.
+[66:09] And you could imagine that you could
+[66:10] think of there being lots of different pairs of actions
+[66:13] in this case, and either this max is the same as this one,
+[66:18] so it's actually-- so let's say in particular,
+[66:20] concretely, that this gives you a1.
+[66:23] That's this one.
+[66:24] So this one is either a1 or another a.
+[66:29] If it's another a, that's just because this is actually
+[66:33] larger than what Q s of--
+[66:36] so let me just write this out just in case.
+[66:38] So we can think of there as either
+[66:40] being Q s, a1 under this or Qj of s, a
+[66:49] where a is not equal to a1.
+[66:52] So either this max is exactly the same
+[66:55] as this one, in which case this is equal, or this is different,
+[66:58] and the only time it would be different
+[67:00] is if that value was actually larger
+[67:02] than the value of Q s, a1.
+[67:04] And if this was larger, this difference
+[67:06] would be smaller because you'd be subtracting off
+[67:09] a larger value.
+[67:12] So that's why we can turn this into an inequality.
+[67:15] It's either the same if they happen to have both picked
+[67:18] the same action, or it would have
+[67:19] picked another action, for which that whole difference would
+[67:22] have been smaller.
+[67:23] Good question.
+[67:27] Yeah?
+[67:27] Can you go back to the questions you were posing?
+[67:31] Yeah.
+[67:33] Is the value of--
+[67:34] the third question out there that, is the value of the policy
+[67:38] extracted from value iteration [INAUDIBLE]?
+[67:42] Isn't that implicit within value iteration that with each--
+[67:48] each new value function is better than the previous one
+[67:51] and therefore the policy will also be better?
+[67:53] That's a good question, yeah, the question of whether it
+[67:57] has guaranteed that.
+[67:58] We have not proven anything about that yet.
+[68:00] We prove that for policy iteration,
+[68:02] but this is just to think about it in this case.
+[68:05] OK, so let's go now--
+[68:07] anybody else have a question on the proof?
+[68:12] All right.
+[68:13] So one thing I just want to mention briefly
+[68:14] and it'll come up on the homework
+[68:15] is thinking about this for finite horizons.
+[68:18] So most of today, almost all of today,
+[68:19] we've assumed that we get to act forever,
+[68:21] so we have an infinite horizon.
+[68:23] But there will certainly be cases
+[68:24] where there's a finite horizon.
+[68:26] And in this case, this goes back to the thinking
+[68:30] of value iteration as just computing the optimal value
+[68:33] for each horizon.
+[68:35] So if we have k equals 1 to H, H being the max horizon you want
+[68:40] to compute for, then for each state at each round
+[68:43] you would have a value function, k plus 1, which tells you
+[68:46] how many decisions you make, what your horizon is,
+[68:50] and we would just do this backup.
+[68:52] So this looks exactly the same as what we saw before,
+[68:54] but now you could also get a policy here--
+[68:57] so this would be the policy associated
+[68:58] with that value function--
+[69:00] of what is the arg max action.
+[69:03] So it would compute a series of policies, one for each step.
+[69:13] One other thing I want to mention here--
+[69:15] and we'll talk about this on the homework too.
+[69:18] One of the other thing I want to mention here
+[69:20] is that you can also just simulate
+[69:22] the value of a particular policy.
+[69:27] So this is also really popular once we
+[69:28] start to get into really big state spaces.
+[69:31] So if we think of the fact that in a lot of these algorithms
+[69:33] we're doing some sort of policy evaluation,
+[69:35] one thing you could do is you just take your policy.
+[69:38] And you know what your dynamics model is,
+[69:40] and you know what your reward is.
+[69:41] And you just roll it out.
+[69:42] So if you're in a state, you simulate
+[69:44] what the next state might be.
+[69:46] Then you get a reward.
+[69:48] So you can just generate a really large number of episodes
+[69:51] and then just average them.
+[69:53] So I'm just like, oh, how good is this policy?
+[69:55] If your boss asks you, you just run it on 100 people.
+[69:58] You average their rewards, and then you're done.
+[70:00] And this is something that becomes really popular when
+[70:03] it starts to be, say, hard to write down
+[70:05] what that dynamics model is explicitly
+[70:07] or do that sum over s prime.
+[70:09] But it's really easy to sample.
+[70:11] And I'll note for that you can use concentration inequalities,
+[70:15] like Hoeffding inequality and Bernstein, for those of you
+[70:19] familiar with them, to bound how much data
+[70:22] do you need for this estimate to be close to the true one.
+[70:26] And the great thing is that it's not that many,
+[70:29] so if you have an enormous state space, like, I don't know,
+[70:32] your Amazon or something like that,
+[70:33] or you've got patient data, and it's incredibly high
+[70:35] dimensional, you don't have to do that huge sum over S prime.
+[70:39] You can just sample, and your accuracy generally
+[70:43] improves by 1 over square root n, the number
+[70:44] of samples you're doing.
+[70:46] And the nice thing is that this also
+[70:47] requires no assumption about the Markov structure.
+[70:50] So you might have a partially observable scenario, which
+[70:52] also comes up a lot in things like healthcare,
+[70:54] and then you can just roll out your policy
+[70:56] and just see how well it works.
+[70:58] Well, in healthcare, you probably
+[70:59] wouldn't just randomly roll out any policy,
+[71:01] but pricing might be.
+[71:03] Yeah?
+[71:04] Remind me your name.
+[71:06] [INAUDIBLE]
+[71:16] That's right.
+[71:16] So here this is just the policy evaluation stage, exactly,
+[71:19] and you could either do it to compute the value of a policy
+[71:22] or, as you just suggested, do it for the Q-value.
+[71:25] So you start off in a state for each of the different actions.
+[71:28] Then you roll out the policy until the end.
+[71:30] And this is just a really popular other technique,
+[71:33] and it'll come up in other places.
+[71:35] So I wanted to start saying, we can do that here too.
+[71:38] So you can also think about doing all of these
+[71:41] in the case of the Mars rover.
+[71:43] And I won't go through it now, but you
+[71:45] can use these as examples to step
+[71:47] through these different algorithms
+[71:49] and think about how you would compute these type of policies.
+[71:54] All right.
+[71:56] So I will-- maybe I'll get to the end of this,
+[72:00] but I'll leave you with two things.
+[72:02] One is a thought question, which is,
+[72:04] is the optimal policy stationary?
+[72:06] What that means is independent of time steps
+[72:08] in the finite horizon tasks.
+[72:10] And we'll explore this issue, too, on the homework.
+[72:14] And I also just want to refresh some terminology.
+[72:19] So in the context of Markov decision processes
+[72:21] and reinforcement learning, when we say, "models,"
+[72:23] what we normally mean is a mathematical model
+[72:25] of the dynamics and reward.
+[72:27] Policy is a function mapping from states
+[72:29] to actions that can be deterministic or stochastic,
+[72:32] and the value function is this expected discounted
+[72:34] sum of rewards from starting in a state and following a policy.
+[72:38] The things that should be clear to you is you should be able
+[72:41] to understand what a Markov process is--
+[72:42] a Markov reward process is an MDP--
+[72:45] the Bellman operator, contraction, model, Q-value,
+[72:48] and policy.
+[72:48] And you should be able to implement both value iteration
+[72:51] and policy iteration, and you'll have practice
+[72:52] doing that on the homework.
+[72:53] You should also understand some of the strengths and weaknesses
+[72:55] in terms of what we've discussed in terms
+[72:57] of the computational complexity of some
+[72:59] of these different operations and be
+[73:01] able to prove contraction properties about these
+[73:04] as well as understand which of these are really leveraging
+[73:07] the Markov assumption versus which
+[73:09] of them don't require that.
+[73:11] So next week we'll continue to talk about this,
+[73:13] and we'll start to talk about function approximation
+[73:16] and how we can also learn when we don't
+[73:17] know what these models are.
+[73:19] I'll see you then.
+[73:20] Thanks

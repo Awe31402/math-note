@@ -1,0 +1,569 @@
+    Lecture 7: Policy Gradients and Imitation learning
+    Emma Brunskill
+    CS234 Reinforcement Learning.
+    Spring 2024
+    Monotonic improvement slides and several PPO slides from Joshua Achiam
+  Refresh Your Understanding L7N1
+   Which of the following are true about REINFORCE? In the following options, PG stands
+   for policy gradient.
+    (a)   Adding a baseline term can help to reduce the variance of the PG updates
+    (b)   It will converge to a global optima
+    (c)   It can be initialized with a sub-optimal, deterministic policy and still converge to a
+    local optima, given the appropriate step sizes
+    (d)   If we take one step of PG, it is possible that the resulting policy gets worse (in terms
+    of achieved returns) than our initial policy
+  Refresh Your Understanding L7N1
+   Which of the following are true about REINFORCE? In the following options, PG stands
+   for policy gradient.
+    (a)   Adding a baseline term can help to reduce the variance of the PG updates
+    (b)   It will converge to a global optima
+    (c)   It can be initialized with a sub-optimal, deterministic policy and still converge to a
+    local optima, given the appropriate step sizes
+    (d)   If we take one step of PG, it is possible that the resulting policy gets worse (in terms
+    of achieved returns) than our initial policy
+  Class Structure
+    Last time: Advanced Policy Search
+    This time: Policy search continued and Imitation Learning
+  Today
+    Proximal policy optimization (PPO) (will implement in homework)
+    Generalized Advantage Estimation (GAE)
+    Theory: Monotonic Improvement Theory
+    Imitation Learning
+    Behavior cloning
+    DAGGER
+    Max entropy inverse RL
+  Recall Problems with Policy Gradients
+   Policy gradient algorithms try to solve the optimization problem
+    "∞         #
+    .       X t
+    max J(πθ ) = E          γ rt
+    θ                   τ ∼πθ
+    t=0
+   by taking stochastic gradient ascent on the policy parameters θ, using the policy gradient
+    "∞                                    #
+    X t                       πθ
+    g = ∇θ J(πθ ) = E           γ ∇θ log πθ (at |st )A (st , at ) .
+    τ ∼πθ
+    t=0
+   Limitations of policy gradients:
+    Sample efficiency is poor
+    Distance in parameter space ̸= distance in policy space!
+    What is policy space? For tabular case, set of matrices
+    (                                         )
+    X
+    |S|×|A|
+    Π= π : π∈R               ,    πsa = 1, πsa ≥ 0
+    a
+    Policy gradients take steps in parameter space
+    Step size is hard to get right as a result
+  Recall Proximal Policy Optimization
+   Proximal Policy Optimization (PPO) is a family of methods that approximately enforce
+   KL constraint Two variants:
+       Adaptive KL Penalty
+    Policy update solves unconstrained optimization problem
+    θk+1 = arg max Lθk (θ) − βk D̄KL (θ||θk )
+    θ
+    Penalty coefficient βk changes between iterations to approximately enforce
+    KL-divergence constraint
+    Clipped Objective
+    New objective function: let rt (θ) = πθ (at |st )/πθk (at |st ). Then
+    " T                                                            #
+    Xh                  π                                 π
+    i
+    LCLIP
+    θk (θ) = τ ∼πE           min(rt (θ)Ât k , clip (rt (θ), 1 − ϵ, 1 + ϵ) Ât k )
+    k
+    t=0
+    where ϵ is a hyperparameter (maybe ϵ = 0.2)
+    Policy update is θk+1 = arg maxθ LCLIP
+    θ    (θ)
+    k
+  Recall Proximal Policy Optimization
+   Proximal Policy Optimization (PPO) is a family of methods that approximately enforce
+   KL constraint without computing natural gradients. Two variants:
+       Adaptive KL Penalty
+    Policy update solves unconstrained optimization problem
+    θk+1 = arg max Lθk (θ) − βk D̄KL (θ||θk )
+    θ
+    Penalty coefficient βk changes between iterations to approximately enforce
+    KL-divergence constraint
+    Clipped Objective
+    New objective function: let rt (θ) = πθ (at |st )/πθk (at |st ). Then
+    " T                                                        #
+    Xh                  πk                              πk
+    i
+    CLIP
+    Lθk (θ) = τ ∼πE           min(rt (θ)Ât , clip (rt (θ), 1 − ϵ, 1 + ϵ) Ât )
+    k
+    t=0
+    where ϵ is a hyperparameter (maybe ϵ = 0.2)
+    Policy update is θk+1 = arg maxθ LCLIP
+    θ    (θ)
+    k
+    How do we estimate the advantage function inside the policy update?
+  Recall N-step estimators
+    m T
+    X X −1
+    ∇θ V (θ)         ≈       (1/m)                   Ati ∇θ log πθ (ati |sti )
+    i=1 t=0
+    Recall the N-step advantage estimators
+    (1)
+    Ât = rt + γV (st+1 )−V (st )
+    (2)
+    Ât = rt + γrt+1 + γV (st+1 )−V (st )
+    (inf)
+    Ât         = rt + γrt+1 + γ 2 rt+1 + · · · −V (st )
+    Define δtV = rt + γV (st+1 ) − V (st ). Then
+    (1)
+    Ât = δtV                                         =rt + γV (st+1 ) − V (st )
+    (2)
+    Ât = δtV + γδt+1
+    V
+    =rt + γrt+1 + γ 2 V (st+2 ) − V (st )
+    k−1
+    X                                        k−1
+    X
+    (k)
+    Ât      =         γ l δt+l
+    V
+    =         γ l rt+l + γ k V (st+k ) − V (st )
+    l=0                                      l=0
+    Note the above is an instance of a telescoping sum
+  Generalized Advantage Estimator (GAE)
+    k−1
+    X
+    (k)
+    Ât     =           γ l rt+l + γ k V (st+k ) − V (st )                     (1)
+    l=0
+    GAE is an exponentially-weighted average of k-step estimators
+    GAE (γ,λ)                              (1)           (2)            (3)
+    Ât               =      (1 − λ)(Ât + λÂt + λ2 Ât + . . .)
+    =      (1 − λ)(δtV + λ(δtV + γδt+1
+    V
+    ) + λ2 (δtV + γδt+1
+    V
+    + γ 2 δt+2
+    V
+    ) + . . .)
+  Generalized Advantage Estimator (GAE)
+    k−1
+    X
+    (k)
+    Ât     =           γ l rt+l + γ k V (st+k ) − V (st )                     (2)
+    l=0
+    GAE is an exponentially-weighted average of k-step estimators
+    GAE (γ,λ)                              (1)           (2)            (3)
+    Ât               =      (1 − λ)(Ât + λÂt + λ2 Ât + . . .)
+    =      (1 − λ)(δtV + λ(δtV + γδt+1 V
+    ) + λ2 (δtV + γδt+1
+    V
+    + γ 2 δt+2
+    V
+    ) + . . .)
+    V             2             V         2
+    =      (1 − λ)(δt (1 + λ + λ + . . .) + γδt+1 (λ + λ + . . . )
+    +γ 2 δt+2
+    V
+    (λ2 + λ3 + . . .) + . . .)
+    1            1                 1
+    =      (1 − γ)(δtV                 V
+    + γλδt+1     + γ 2 λ2 δt+2
+    V
+    + . . .)
+    1−λ          1−λ               1−λ
+    ∞
+    X
+    =        (γλ)l δt+l
+    V
+    l=0
+    Introduced in ”High-Dimensional Continuous Control Using Generalized Advantage
+    Estimation” ICLR 2016 by Schulman et al.
+    Our derivation follows the derivation presented in the paper
+  Check Your Understanding L7N2: Generalized Advantage Estimator (GAE)
+    k−1
+    X
+    (k)
+    Ât     =           γ l rt+l + γ k V (st+k ) − V (st )                     (3)
+    l=0
+    GAE is an exponentially-weighted average of k-step estimators
+    GAE (γ,λ)                              (1)           (2)            (3)
+    Ât               =      (1 − λ)(Ât + λÂt + λ2 Ât + . . .)
+    =      (1 − λ)(δtV + λ(δtV + γδt+1
+    V
+    ) + λ2 (δtV + γδt+1
+    V
+    + γ 2 δt+2
+    V
+    ) + . . .)
+    =      (1 − λ)(δtV (1 + λ + λ2 + . . .) + γδt+1
+    V
+    (λ + λ2 + . . . )
+    +γ 2 δt+2
+    V
+    (λ2 + λ3 + . . .) + . . .)
+    ∞
+    X
+    =         (γλ)l δt+l
+    V
+    l=0
+    What are the properties of GAE(γ,0) and GAE(γ,1)? (select all)
+    (a) GAE(γ,1) is the advantage function using a TD(0) return
+    (b) GAE(γ,0) is the advantage function using a TD(0) return
+    (c) The variance of GAE(γ,0) is likely to be larger than GAE(γ,1)
+    (d) The bias of GAE(γ,0) is likely to be larger than GAE(γ,1)
+    (e) Not sure
+  Check Your Understanding L7N2: GAE Solution
+    k−1
+    X
+    (k)
+    Ât     =           γ l rt+l + γ k V (st+k ) − V (st )                     (4)
+    l=0
+    GAE is an exponentially-weighted average of k-step estimators
+    GAE (γ,λ)                              (1)           (2)            (3)
+    Ât               =      (1 − λ)(Ât + λÂt + λ2 Ât + . . .)
+    =      (1 − λ)(δtV + λ(δtV + γδt+1 V
+    ) + λ2 (δtV + γδt+1
+    V
+    + γ 2 δt+2
+    V
+    ) + . . .)
+    V             2             V         2
+    =      (1 − λ)(δt (1 + λ + λ + . . .) + γδt+1 (λ + λ + . . . )
+    +γ 2 δt+2
+    V
+    (λ2 + λ3 + . . .) + . . .)
+    X∞
+    =         (γλ)l δt+l
+    V
+    l=0
+       What are the properties of GAE(γ,0) and GAE(γ,1)? (select all)
+       (a) GAE(γ,1) is the advantage function using a TD(0) return
+       (b) GAE(γ,0) is the advantage function using a TD(0) return
+       (c) The variance of GAE(γ,0) is likely to be larger than GAE(γ,1)
+       (d) The bias of GAE(γ,0) is likely to be larger than GAE(γ,1)
+       (e) Not sure
+   b and d are true
+  Generalized Advantage Estimator (GAE) Balance
+    k−1
+    X
+    (k)
+    Ât     =           γ l rt+l + γ k V (st+k ) − V (st )                     (5)
+    l=0
+    GAE is an exponentially-weighted average of k-step estimators
+    GAE (γ,λ)                              (1)           (2)            (3)
+    Ât               =      (1 − λ)(Ât + λÂt + λ2 Ât + . . .)
+    =      (1 − λ)(δtV + λ(δtV + γδt+1 V
+    ) + λ2 (δtV + γδt+1
+    V
+    + γ 2 δt+2
+    V
+    ) + . . .)
+    V             2             V         2
+    =      (1 − λ)(δt (1 + λ + λ + . . .) + γδt+1 (λ + λ + . . . )
+    +γ 2 δt+2
+    V
+    (λ2 + λ3 + . . .) + . . .)
+    1            1                 1
+    =      (1 − γ)(δtV                 V
+    + γλδt+1     + γ 2 λ2 δt+2
+    V
+    + . . .)
+    1−λ          1−λ               1−λ
+    ∞
+    X
+    =        (γλ)l δt+l
+    V
+    l=0
+    Introduced in ”High-Dimensional Continuous Control Using Generalized Advantage
+    Estimation” ICLR 2016 by Schulman et al.
+    In general will prefer λ ∈ (0, 1) to balance bias and variance
+  Generalized Advantage Estimator (GAE) in PPO
+    GAE is an exponentially-weighted average of k-step estimators
+    k−1
+    X
+    (k)
+    Ât         =               γ l rt+l + γ k V (st+k ) − V (st )
+    l=0
+    δtV       =         rt + γV (st+1 ) − V (st )
+    GAE (γ,λ)                                 (1)           (2)        (3)
+    Ât                 =         (1 − λ)(Ât + λÂt + λ2 Ât + . . .)
+    X∞
+    =            (γλ)l δt+l
+    V
+    l=0
+    PPO uses a truncated version of a GAE
+    −t−1
+    TX
+    Ât      =                (γλ)l δt+l
+    V
+    l=0
+    Benefits: Only have to run policy in environment for T timesteps before updating,
+    improved estimate of gradient
+                                          Monotonic Improvement Theory
+  Return to Approximation Bound for Difference Between Two Policies
+    ′
+   In last lecture used d π as approximation of d π (Why?)
+     ′              
+    1           π (a|s) π
+    J(π ′ ) − J(π) ≈           Eπ         A (s, a)
+    1 − γ s∼d     π(a|s)
+    a∼π
+    .
+    = Lπ (π ′ )
+   This approximation is good when π ′ and π are close in KL-divergence
+   Relative policy performance bounds: 1
+    J(π ′ ) − J(π) + Lπ (π ′ ) ≤ C
+        q
+    E π [DKL (π ′ ||π)[s]]                               (6)
+    s∼d
+       1
+    Achiam, Held, Tamar, Abbeel, 2017
+  Monotonic Improvement Theory
+   From the bound on the previous slide, we get
+    J(π ′ ) − J(π) ≥ Lπ (π ′ ) − C
+    q
+    E [DKL (π ′ ||π)[s]].
+    s∼d π
+    If we maximize the right hand side (RHS) with respect to π ′ , we are guaranteed to
+    improve over π .
+    This is a majorize-maximize algorithm w.r.t. the true objective, the LHS.
+    And Lπ (π ′ ) & the KL-divergence term can both be estimated with samples from π!
+  Monotonic Improvement Theory
+   Proof of improvement guarantee: Suppose πk+1 and πk are related by
+    Lπk (π ′ ) − C
+    q
+    πk+1 = arg max
+    ′
+    Eπ [DKL (π ′ ||πk )[s]].
+    π                             s∼d k
+  Monotonic Improvement Theory
+   Proof of improvement guarantee: Suppose πk+1 and πk are related by
+    Lπk (π ′ ) − C
+    q
+    πk+1 = arg max
+    ′
+    Eπ [DKL (π ′ ||πk )[s]].
+    π                             s∼d k
+    πk is a feasible point, and the objective at πk is equal to 0.
+    Lπk (πk ) ∝            E         [Aπk (s, a)] = 0
+    s,a∼d πk ,πk
+    DKL (πk ||πk )[s] = 0
+    =⇒ optimal value ≥ 0
+    =⇒ by the performance bound, J(πk+1 ) − J(πk ) ≥ 0
+   This proof works even if we restrict the domain of optimization to an arbitrary class of
+   parametrized policies Πθ , as long as πk ∈ Πθ .
+  Approximate Monotonic Improvement
+    Lπk (π ′ ) − C
+    q
+    πk+1 = arg max                                        E [DKL (π ′ ||πk )[s]].             (7)
+    ′       π                             s∼d πk
+   Problem:
+    C provided by theory is quite high when γ is near 1
+    =⇒ steps from Equation (7) are too small.
+   Potential Solution:
+    Tune the KL penalty (=⇒ PPO)
+    Use KL constraint (called trust region).
+  PPO Summary
+    Improves data efficiency: can take several gradient steps before gathering more data
+    from new policy
+    Uses clipping (or KL constraint) to help increase likelihood of monotonic
+    improvement
+    Conservative policy updating is an influential idea in RL, stemming at least from early
+    2000s
+    Converges to local optima
+    Very popular method, easy to implement, used in ChatGPT tuning
+  Policy Gradient Summary
+    Extremely popular and useful algorithms, many beyond this class
+    Can be used when the reward function is not differentiable
+    Often used in conjunction with model-free value methods: actor-critic methods
+  Today
+    Proximal policy optimization (PPO) (will implement in homework)
+    Generalized Advantage Estimation (GAE)
+    Theory: Monotonic Improvement Theory
+    Imitation Learning2
+    Behavior cloning
+    DAGGER
+    Max entropy inverse RL
+       2
+    With slides from Katerina Fragkiadaki and slides from Pieter Abbeel
+  Learning from Past Decisions and Outcomes
+   In some settings there exist very good decision policies and we would like to automate
+   them
+    One idea: humans provide reward signal when RL algorithm makes decisions
+    Good: simple, cheap form of supervision
+    Bad: High sample complexity
+   Alternative: imitation learning
+  Reward Shaping
+   Rewards that are dense in time closely guide the agent. How can we supply these
+   rewards?
+    Manually design them: often brittle
+    Implicitly specify them through demonstrations
+       Learning from Demonstration for Autonomous Navigation in Complex Unstructured Terrain, Silver et al.
+   2010
+  Examples
+    Simulated highway driving [ Abbeel and Ng, ICML 2004; Syed and Schapire, NIPS
+    2007; Majumdar et al., RSS 2017 ]
+    Parking lot navigation [Abbeel, Dolgov, Ng, and Thrun, IROS 2008]
+  Learning from Demonstrations
+    Expert provides a set of demonstration trajectories: sequences of states and
+    actions
+    Imitation learning is useful when it is easier for the expert to demonstrate the
+    desired behavior rather than:
+    Specifying a reward that would generate such behavior,
+    Specifying the desired policy directly
+  Problem Setup
+    Input:
+    State space, action space
+    Transition model P(s ′ | s, a)
+    No reward function R
+    Set of one or more teacher’s demonstrations (s0 , a0 , s1 , s0 , . . .)
+    (actions drawn from teacher’s policy π ∗ )
+    Behavioral Cloning:
+    Can we directly learn the teacher’s policy using supervised learning?
+    Inverse RL:
+    Can we recover R?
+    Apprenticeship learning via Inverse RL:
+    Can we use R to generate a good policy?
+                                                        Behavioral Cloning
+  Behavioral Cloning
+    Reduce problem to a standard supervised machine learning problem:
+    Fix a policy class (e.g. neural network, decision tree, etc.)
+    Estimate a policy from training examples (s0 , a0 ), (s1 , a1 ), (s2 , a2 ), . . .
+    Two early notable success stories:
+    Pomerleau, NIPS 1989: ALVINN
+    Summut et al., ICML 1992: Learning to fly in flight simulator
+  ALVINN
+  Behavioral cloning
+    Often behavior cloning in practice can work very well, especially if use BCRNN
+    See What Matters in Learning from Offline Human Demonstrations for Robot
+    Manipulation. Mandlekar et al. CORL 2021
+    Extensively used in practice
+                                                                 DAGGER
+  Potential Problem with Behavior Cloning: Compounding Errors
+   Supervised learning assumes iid. (s, a) pairs and ignores temporal structure
+   Independent in time errors:
+   Error at time t with probability ≤ ϵ
+   E[Total errors] ≤ ϵT
+  Problem: Compounding Errors
+    Modified after class, deleted incorrect image
+   Data distribution mismatch!
+   In supervised learning, (x, y ) ∼ D during train and test. In MDPs:
+    Text
+    Train: st ∼ Dπ∗
+    Test: st ∼ Dπθ
+       A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning, Ross et al.
+   2011
+  Problem: Compounding Errors
+    Modified after class, deleted incorrect image
+    Error at time t with probability ϵ
+    Approximate intuition: E[Total errors] ≤ ϵ(T + (T − 1) + (T − 2) . . . + 1) ∝ ϵT 2
+    Real result requires more formality. See Theorem 2.1 in http://www.cs.cmu.
+    edu/˜sross1/publications/Ross-AIStats10-paper.pdf with proof in
+    supplement: http:
+    //www.cs.cmu.edu/˜sross1/publications/Ross-AIStats10-sup.pdf
+       A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning, Ross et al.
+   2011
+  DAGGER: Dataset Aggregation
+    Idea: Get more labels of the expert action along the path taken by the policy
+    computed by behavior cloning
+    Obtains a stationary deterministic policy with good performance under its induced
+    state distribution
+    Key limitation?
+                                                          Reward Learning
+  Feature Based Reward Function
+    Given state space, action space, transition model P(s ′ | s, a)
+    No reward function R
+    Set of one or more expert’s demonstrations (s0 , a0 , s1 , s0 , . . .)
+    (actions drawn from teacher’s policy π ∗ )
+    Goal: infer the reward function R
+    Assume that the teacher’s policy is optimal. What can be inferred about R?
+  Check Your Understanding L7N3: Feature Based Reward Function
+    Given state space, action space, transition model P(s ′ | s, a)
+    No reward function R
+    Set of one or more teacher’s demonstrations (s0 , a0 , s1 , s0 , . . .)
+    (actions drawn from teacher’s policy π ∗ )
+    Goal: infer the reward function R
+    Assume that the teacher’s policy is optimal.
+      1   There is a single unique R that makes teacher’s policy optimal
+      2   There are many possible R that makes teacher’s policy optimal
+      3   It depends on the MDP
+      4   Not sure
+  Check Your Understanding L7N3: Feature Based Reward Function
+    Given state space, action space, transition model P(s ′ | s, a)
+    No reward function R
+    Set of one or more teacher’s demonstrations (s0 , a0 , s1 , s0 , . . .)
+    (actions drawn from teacher’s policy π ∗ )
+    Goal: infer the reward function R
+    Assume that the teacher’s policy is optimal.
+      1   There is a single unique R that makes teacher’s policy optimal
+      2   There are many possible R that makes teacher’s policy optimal
+      3   It depends on the MDP
+      4   Not sure
+   Answer: There are an infinite set of R .
+  Linear Feature Reward Inverse RL
+    Recall linear value function approximation
+    Similarly, here consider when reward is linear over features
+    R(s) = w T x(s) where w ∈ Rn , x : S → Rn
+    Goal: identify the weight vector w given a set of demonstrations
+    The resulting value function for a policy π can be expressed as
+    X∞
+    V π (s0 ) = Es∼π [   γ t R(st )|s0 ]
+    t=0
+  Linear Feature Reward Inverse RL
+    Recall linear value function approximation
+    Similarly, here consider when reward is linear over features
+    R(s) = w T x(s) where w ∈ Rn , x : S → Rn
+    Goal: identify the weight vector w given a set of demonstrations
+    The resulting value function for a policy π can be expressed as
+    ∞
+    X                                           P∞
+    V π (s0 ) = Es∼π [              γ t R(st ) | s0 ]       = Es∼π [                t T
+    t=0 γ w x(st ) | s0 ]
+    t=0
+    = w T Es∼π [ ∞    t
+    P
+    t=0 γ x(st ) | s0 ]
+    = w T µ(π)
+    where µ(π)(s) is defined as the discounted weighted frequency of state features
+    under policy π, starting in state s0 .
+  Relating Frequencies to Optimality
+    Assume R(s) = w T x(s) where w ∈ Rn , x : S → Rn
+    Goal: identify the weight vector w given a set of demonstrations
+    V π = Es∼π [ ∞      t ∗              T
+    P
+    t=0 γ R (st ) | π] = w µ(π) where
+    µ(π)(s) = discounted weighted frequency of state s under policy π.
+    V∗ ≥ Vπ
+  Relating Frequencies to Optimality
+    Recall linear value function approximation
+    Similarly, here consider when reward is linear over features
+    R(s) = w T x(s) where w ∈ Rn , x : S → Rn
+    Goal: identify the weight vector w given a set of demonstrations
+    The resulting value function for a policy π can be expressed as
+    V π = w T µ(π)
+    µ(π)(s) = discounted weighted frequency of state s under policy π.
+    X∞                                           X∞
+    Es∼π∗ [   γ t R ∗ (st ) | π ∗ ] = V ∗ ≥ V π = Es∼π [   γ t R ∗ (st ) | π]                        ∀π
+    t=0                                                               t=0
+    Therefore if the expert’s demonstrations are from the optimal policy, to identify w it
+    is sufficient to find w ∗ such that
+    w ∗T µ(π ∗ ) ≥ w ∗T µ(π), ∀π ̸= π ∗
+  Feature Matching
+    Want to find a reward function such that the expert policy outperforms other
+    policies.
+    For a policy π to be guaranteed to perform as well as the expert policy π ∗ , sufficient
+    if its discounted summed feature expectations match the expert’s policy [Abbeel &
+    Ng, 2004].
+    More precisely, if
+    ∥µ(π) − µ(π ∗ )∥1 ≤ ϵ
+    then for all w with ∥w ∥∞ ≤ 1 (uses Holder’s inequality):
+    |w T µ(π) − w T µ(π ∗ )| ≤ ϵ
+  Ambiguity
+    There is an infinite number of reward functions with the same optimal policy.
+    There are infinitely many stochastic policies that can match feature counts
+    Which one should be chosen?
+  Learning from Demonstration / Imitation Learning Pointers
+    Many different approaches
+    Two of the key papers are:
+    Maximumum Entropy Inverse Reinforcement Learning (Ziebart et al. AAAI 2008)
+    Generative adversarial imitation learning (Ho and Ermon, NeurIPS 2016)

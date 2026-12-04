@@ -1,0 +1,5667 @@
+WEBVTT
+Kind: captions
+Language: en-US
+
+00:00:05.485 --> 00:00:06.110
+Hey, everybody.
+
+00:00:06.110 --> 00:00:06.710
+Welcome back.
+
+00:00:06.710 --> 00:00:09.250
+We're going to be talking more
+about policy gradient methods
+
+00:00:09.250 --> 00:00:11.450
+today, and then starting to
+talk about imitation learning.
+
+00:00:11.450 --> 00:00:13.825
+But we'll do a quick refresh
+your understanding to start.
+
+00:01:03.470 --> 00:01:06.050
+I think everyone agrees
+that it will not necessarily
+
+00:01:06.050 --> 00:01:07.320
+converge to a global optima.
+
+00:01:07.320 --> 00:01:08.420
+So that's great.
+
+00:01:08.420 --> 00:01:11.190
+There's some differing opinions
+about some of the other ones.
+
+00:01:11.190 --> 00:01:12.740
+So maybe turn to a
+neighbor and talk
+
+00:01:12.740 --> 00:01:15.380
+about whether a baseline term
+can help to reduce the variance
+
+00:01:15.380 --> 00:01:18.420
+and whether or not after
+one step of policy gradient,
+
+00:01:18.420 --> 00:01:19.990
+the resulting policy
+can get worse.
+
+00:01:25.330 --> 00:01:28.823
+[SIDE CONVERSATIONS]
+
+00:03:19.905 --> 00:03:21.210
+OK, great.
+
+00:03:21.210 --> 00:03:24.545
+All right, so I think a lot of
+people remembered from last time
+
+00:03:24.545 --> 00:03:25.920
+that, in general,
+a baseline term
+
+00:03:25.920 --> 00:03:27.130
+does help with the variance.
+
+00:03:27.130 --> 00:03:32.010
+And that's one of the
+reasons we are adding it.
+
+00:03:32.010 --> 00:03:34.305
+You can initialize it with--
+
+00:03:34.305 --> 00:03:36.760
+you can't initialize it
+with a deterministic policy.
+
+00:03:36.760 --> 00:03:39.040
+Does somebody want to say why?
+
+00:03:39.040 --> 00:03:42.278
+What's the problem with
+deterministic policies?
+
+00:03:42.278 --> 00:03:43.040
+[INAUDIBLE]
+
+00:03:43.040 --> 00:03:43.540
+Yes.
+
+00:03:43.540 --> 00:03:44.713
+And remind me of your name.
+
+00:03:44.713 --> 00:03:45.540
+[MUTED]
+
+00:03:45.540 --> 00:03:48.370
+Potentially, there's an action
+that the policy will never take.
+
+00:03:48.370 --> 00:03:52.110
+So it's not able to reach
+a local minima or optima.
+
+00:03:52.110 --> 00:03:53.146
+Yeah, so if you're.
+
+00:03:53.146 --> 00:03:54.150
+It's like [MUTED] said.
+
+00:03:54.150 --> 00:03:56.328
+So if you are only taking
+actions deterministically,
+
+00:03:56.328 --> 00:03:58.620
+you're never going to know
+about what other actions are
+
+00:03:58.620 --> 00:03:59.380
+in that state.
+
+00:03:59.380 --> 00:04:01.690
+So if your current
+policy is suboptimal,
+
+00:04:01.690 --> 00:04:03.360
+you won't get to
+the optimal state.
+
+00:04:03.360 --> 00:04:04.710
+And then, the last
+one is something we're
+
+00:04:04.710 --> 00:04:06.120
+going to talk more about today.
+
+00:04:06.120 --> 00:04:08.250
+So in general, it can get worse.
+
+00:04:08.250 --> 00:04:11.075
+This is true.
+
+00:04:11.075 --> 00:04:13.700
+In general, we're not guaranteed
+to have monotonic improvement.
+
+00:04:13.700 --> 00:04:15.680
+We would like to have
+monotonic improvement.
+
+00:04:15.680 --> 00:04:18.800
+But in general, policy gradient
+doesn't guarantee that.
+
+00:04:18.800 --> 00:04:20.755
+But last term with
+PPO, we saw things
+
+00:04:20.755 --> 00:04:22.630
+that are trying to get
+more towards that kind
+
+00:04:22.630 --> 00:04:25.150
+of monotonic improvement.
+
+00:04:25.150 --> 00:04:26.680
+OK, great.
+
+00:04:26.680 --> 00:04:29.620
+So what we're going
+to be doing today
+
+00:04:29.620 --> 00:04:32.530
+is we're going to talk a
+little bit more about PPO
+
+00:04:32.530 --> 00:04:34.822
+and some of the theoretical
+underpinnings of it,
+
+00:04:34.822 --> 00:04:36.280
+as well as another
+feature about it
+
+00:04:36.280 --> 00:04:37.880
+that we didn't talk
+about last time.
+
+00:04:37.880 --> 00:04:39.130
+And then, we're going
+to start talking
+
+00:04:39.130 --> 00:04:40.172
+about imitation learning.
+
+00:04:43.500 --> 00:04:46.320
+So first, and all
+of you guys are
+
+00:04:46.320 --> 00:04:48.570
+going to be implementing PPO
+as part of your homework,
+
+00:04:48.570 --> 00:04:49.630
+as well as reinforce.
+
+00:04:49.630 --> 00:04:52.002
+So you'll get a chance
+to practice with this.
+
+00:04:52.002 --> 00:04:54.210
+We're first going to talk
+about Generalized Advantage
+
+00:04:54.210 --> 00:04:56.070
+Estimation.
+
+00:04:56.070 --> 00:05:00.120
+So first, let's just refresh our
+memory of some of the challenges
+
+00:05:00.120 --> 00:05:02.160
+with policy gradients
+that motivated
+
+00:05:02.160 --> 00:05:04.410
+PPO and a whole bunch
+of other research
+
+00:05:04.410 --> 00:05:08.760
+on better policy gradient
+methods beyond reinforce.
+
+00:05:08.760 --> 00:05:11.100
+So in general, remember,
+we're using theta
+
+00:05:11.100 --> 00:05:12.480
+to parameterize
+the policy space.
+
+00:05:12.480 --> 00:05:14.730
+And we're just going to do
+stochastic gradient descent
+
+00:05:14.730 --> 00:05:20.250
+to try to get to a good value,
+a policy with a good value.
+
+00:05:20.250 --> 00:05:22.800
+The challenge is that, in
+general, when we did reinforce,
+
+00:05:22.800 --> 00:05:24.610
+the sample efficiency was poor.
+
+00:05:24.610 --> 00:05:27.820
+We had to run, get
+data from one policy,
+
+00:05:27.820 --> 00:05:29.790
+take a single gradient
+step, and then get
+
+00:05:29.790 --> 00:05:31.960
+more data from the new policy.
+
+00:05:31.960 --> 00:05:33.780
+And as we were
+just discussing, I
+
+00:05:33.780 --> 00:05:36.120
+think [MUTED] was mentioning
+this or maybe [MUTED]
+
+00:05:36.120 --> 00:05:37.950
+that the distance in
+the parameter space
+
+00:05:37.950 --> 00:05:41.710
+is generally not equal to the
+distance in the action space,
+
+00:05:41.710 --> 00:05:43.390
+so sort of the policy space.
+
+00:05:43.390 --> 00:05:45.490
+So when you make a small
+change in the parameters,
+
+00:05:45.490 --> 00:05:47.795
+it might really change the
+type of actions you take.
+
+00:05:51.910 --> 00:05:54.320
+So in proximal
+policy optimization,
+
+00:05:54.320 --> 00:05:56.530
+we saw two different
+ways to try to make it
+
+00:05:56.530 --> 00:05:59.410
+so that we could
+essentially take bigger
+
+00:05:59.410 --> 00:06:04.210
+steps in between each run
+of when we execute a policy,
+
+00:06:04.210 --> 00:06:07.090
+but do so in a way that
+would try to encourage
+
+00:06:07.090 --> 00:06:08.740
+monotonic improvement.
+
+00:06:08.740 --> 00:06:10.993
+And so we saw this
+bound, and we're
+
+00:06:10.993 --> 00:06:12.910
+going to come back to
+that very shortly, which
+
+00:06:12.910 --> 00:06:16.360
+looked at how we could try to
+approximate the performance
+
+00:06:16.360 --> 00:06:18.550
+of a new policy under--
+
+00:06:18.550 --> 00:06:20.480
+only using the data
+that we have right now.
+
+00:06:20.480 --> 00:06:24.010
+So that's an instance of
+off-policy estimation.
+
+00:06:24.010 --> 00:06:26.740
+And the bound showed
+that this relates
+
+00:06:26.740 --> 00:06:29.890
+to the KL divergence between
+the actual actions taken
+
+00:06:29.890 --> 00:06:32.500
+under the new policy
+versus the old policy.
+
+00:06:32.500 --> 00:06:37.060
+And in PPO, you could either do
+this adaptive KL penalty, which
+
+00:06:37.060 --> 00:06:39.820
+says don't go too far from
+your previous policy in terms
+
+00:06:39.820 --> 00:06:44.170
+of the actual actions it takes,
+or a clipped objective, which is
+
+00:06:44.170 --> 00:06:45.420
+going to do something similar.
+
+00:06:49.390 --> 00:06:51.098
+All right, so one
+thing that you probably
+
+00:06:51.098 --> 00:06:53.473
+noticed, and particular, if
+you started implementing this
+
+00:06:53.473 --> 00:06:55.400
+already, is that we
+talked last time a lot
+
+00:06:55.400 --> 00:06:57.150
+about using the
+advantage function.
+
+00:06:57.150 --> 00:06:59.305
+So we talked about how
+we are going to be doing
+
+00:06:59.305 --> 00:07:01.800
+and, in general, for
+sort of policy gradient,
+
+00:07:01.800 --> 00:07:03.800
+we're often going to want
+an advantage function.
+
+00:07:03.800 --> 00:07:06.322
+And you might wonder what we're
+going to plug in for that.
+
+00:07:06.322 --> 00:07:08.780
+There are a lot of different
+choices for what the advantage
+
+00:07:08.780 --> 00:07:09.825
+function could be.
+
+00:07:09.825 --> 00:07:11.450
+So what we're going
+to talk about today
+
+00:07:11.450 --> 00:07:14.360
+is a particular choice
+that was used in PPO
+
+00:07:14.360 --> 00:07:16.960
+and that can be pretty powerful.
+
+00:07:16.960 --> 00:07:19.900
+So let's go back to last
+lecture before we introduce PPO
+
+00:07:19.900 --> 00:07:22.310
+and talk about the
+N-step estimators.
+
+00:07:22.310 --> 00:07:24.560
+So in general, in
+class, since the first--
+
+00:07:24.560 --> 00:07:27.160
+probably since the second
+lecture or so, we've been
+
+00:07:27.160 --> 00:07:28.048
+talking--
+
+00:07:28.048 --> 00:07:29.090
+second or third, I guess.
+
+00:07:29.090 --> 00:07:30.410
+Probably third, lecture 3.
+
+00:07:30.410 --> 00:07:31.930
+We were talking
+about this trade-off
+
+00:07:31.930 --> 00:07:36.350
+between methods that bootstrap
+and use the Markov property,
+
+00:07:36.350 --> 00:07:38.818
+such as temporal difference
+learning, and methods
+
+00:07:38.818 --> 00:07:41.110
+that don't leverage anything
+about the Markov property,
+
+00:07:41.110 --> 00:07:42.370
+like Monte Carlo.
+
+00:07:42.370 --> 00:07:45.250
+So in particular, we've
+talked about cases
+
+00:07:45.250 --> 00:07:47.805
+where this is a temporal
+difference estimate,
+
+00:07:47.805 --> 00:07:49.930
+where you just have the
+immediate reward plus gamma
+
+00:07:49.930 --> 00:07:52.100
+times the-- you
+immediately bootstrap,
+
+00:07:52.100 --> 00:07:53.740
+you plug in your
+estimate of the value
+
+00:07:53.740 --> 00:07:57.610
+of the next state versus
+ones like A infinity
+
+00:07:57.610 --> 00:08:00.348
+here, where basically we
+have a Monte Carlo estimate.
+
+00:08:00.348 --> 00:08:02.390
+Obviously, you can't
+actually go out to infinity.
+
+00:08:02.390 --> 00:08:04.700
+You'd have to have
+episodic cases.
+
+00:08:04.700 --> 00:08:07.970
+But we, generally, have been
+focusing on episodic cases
+
+00:08:07.970 --> 00:08:09.160
+so far in the class.
+
+00:08:09.160 --> 00:08:10.770
+Minus the value.
+
+00:08:10.770 --> 00:08:13.270
+So the blue there is
+just us subtracting off
+
+00:08:13.270 --> 00:08:14.090
+our current value.
+
+00:08:14.090 --> 00:08:16.910
+So we have this
+advantage estimate.
+
+00:08:16.910 --> 00:08:19.760
+So we talked before
+about the trade-offs
+
+00:08:19.760 --> 00:08:22.010
+between these different
+estimates and how some of them
+
+00:08:22.010 --> 00:08:23.635
+would have higher
+bias and some of them
+
+00:08:23.635 --> 00:08:25.610
+would have higher variance.
+
+00:08:25.610 --> 00:08:27.530
+And what I'm going
+to talk about now
+
+00:08:27.530 --> 00:08:29.960
+is sort of a way
+to use these to try
+
+00:08:29.960 --> 00:08:32.700
+to get to a new form of
+advantage estimation.
+
+00:08:32.700 --> 00:08:34.280
+And it also involves
+a technique that
+
+00:08:34.280 --> 00:08:36.147
+comes up a lot in
+reinforcement learning.
+
+00:08:36.147 --> 00:08:37.730
+So it's a useful
+thing to be aware of.
+
+00:08:37.730 --> 00:08:39.147
+So what we're going
+to do is we're
+
+00:08:39.147 --> 00:08:41.770
+going to define something
+called delta Vt.
+
+00:08:41.770 --> 00:08:44.390
+Let me just highlight this.
+
+00:08:44.390 --> 00:08:49.890
+And what this is is it's just
+essentially here, the TD backup.
+
+00:08:49.890 --> 00:08:52.370
+So this is just what
+we've often seen
+
+00:08:52.370 --> 00:08:54.470
+where we have our
+immediate reward plus gamma
+
+00:08:54.470 --> 00:08:56.300
+times V of the next state.
+
+00:08:56.300 --> 00:08:59.090
+So notice here that
+we've got a time step t.
+
+00:08:59.090 --> 00:09:01.760
+So that's going to be important.
+
+00:09:01.760 --> 00:09:05.150
+And then, this is just the
+value, our current estimate
+
+00:09:05.150 --> 00:09:07.160
+of the value of the state.
+
+00:09:07.160 --> 00:09:08.970
+So this should look like normal.
+
+00:09:08.970 --> 00:09:13.170
+This is the same
+advantage as up here.
+
+00:09:13.170 --> 00:09:18.110
+But note, I could plug
+in different ts here.
+
+00:09:18.110 --> 00:09:20.130
+So we've defined this
+new thing called delta.
+
+00:09:20.130 --> 00:09:22.470
+So when we use this
+new delta, then we
+
+00:09:22.470 --> 00:09:26.785
+would say that our
+advantage with--
+
+00:09:26.785 --> 00:09:28.160
+the advantage
+function we've seen
+
+00:09:28.160 --> 00:09:30.020
+before where we use
+a TD estimate is just
+
+00:09:30.020 --> 00:09:32.750
+exactly equal to delta Vt.
+
+00:09:32.750 --> 00:09:33.840
+Why is it V?
+
+00:09:33.840 --> 00:09:37.370
+Well, V is specifying
+here what value function
+
+00:09:37.370 --> 00:09:38.810
+we're going to plug in.
+
+00:09:38.810 --> 00:09:40.950
+And this is just
+exactly equal to this.
+
+00:09:40.950 --> 00:09:43.430
+So same as what we saw before.
+
+00:09:43.430 --> 00:09:45.020
+Now, the next thing
+that we can say
+
+00:09:45.020 --> 00:09:48.320
+is, well, actually, what
+is the advantage for if we
+
+00:09:48.320 --> 00:09:50.900
+use this two-step estimate.
+
+00:09:50.900 --> 00:09:52.250
+That is this.
+
+00:09:52.250 --> 00:09:55.650
+So we've got this expression.
+
+00:09:55.650 --> 00:10:02.210
+And that is exactly equal to
+delta Vt plus delta Vt plus 1.
+
+00:10:02.210 --> 00:10:03.710
+So I'm just going
+to write that out,
+
+00:10:03.710 --> 00:10:06.420
+so we can see it for one
+second for why that's true.
+
+00:10:06.420 --> 00:10:13.940
+So we had rt plus gamma
+V st plus 1 minus V
+
+00:10:13.940 --> 00:10:17.660
+of st. That's this term.
+
+00:10:17.660 --> 00:10:21.120
+Plus gamma r of t plus 1.
+
+00:10:21.120 --> 00:10:27.440
+Because notice here,
+this is t plus 1.
+
+00:10:27.440 --> 00:10:33.910
+Plus gamma V of st plus
+2 minus V of st plus 1.
+
+00:10:38.648 --> 00:10:43.040
+So when we do in this way,
+what will end up canceling here
+
+00:10:43.040 --> 00:10:45.500
+is the V of st plus 1.
+
+00:10:45.500 --> 00:10:49.360
+Let me just-- so now, we have
+a gamma here in the front.
+
+00:10:49.360 --> 00:10:51.870
+So we have this term
+cancels with this term.
+
+00:10:51.870 --> 00:10:53.152
+Oops, sorry.
+
+00:10:53.152 --> 00:10:54.450
+Let me do that.
+
+00:10:54.450 --> 00:10:55.820
+This term cancels this term.
+
+00:10:59.730 --> 00:11:03.250
+Let me just be a
+little careful here.
+
+00:11:03.250 --> 00:11:07.650
+We're going to have this
+term cancels with this term.
+
+00:11:07.650 --> 00:11:08.410
+Good.
+
+00:11:08.410 --> 00:11:12.020
+We're going to get the two
+rewards, rt and rt plus 1.
+
+00:11:12.020 --> 00:11:14.140
+The second one, so
+that's here and here.
+
+00:11:14.140 --> 00:11:19.970
+And then, we have gamma
+squared times V of st plus 2.
+
+00:11:19.970 --> 00:11:22.450
+So I just wrote out exactly
+what the definition was
+
+00:11:22.450 --> 00:11:24.230
+of delta and delta t plus 1.
+
+00:11:24.230 --> 00:11:26.230
+And essentially, the
+important thing to see here
+
+00:11:26.230 --> 00:11:29.198
+is that one of the
+terms canceled.
+
+00:11:29.198 --> 00:11:30.740
+And so that's why
+we ended up getting
+
+00:11:30.740 --> 00:11:36.800
+exactly the same expression
+for a 2 as we had before.
+
+00:11:36.800 --> 00:11:40.250
+And you can repeat this.
+
+00:11:40.250 --> 00:11:44.340
+And what will happen is all
+of those intermediate terms,
+
+00:11:44.340 --> 00:11:47.990
+these things where
+you were bootstrapping
+
+00:11:47.990 --> 00:11:50.120
+will cancel along the way.
+
+00:11:50.120 --> 00:11:52.400
+So this is why it's
+called a telescoping sum.
+
+00:11:52.400 --> 00:11:57.350
+Because here, we're adding
+something that at the next round
+
+00:11:57.350 --> 00:11:59.400
+we're going to
+subtract from this--
+
+00:11:59.400 --> 00:12:00.150
+the next one.
+
+00:12:00.150 --> 00:12:01.525
+And so those are
+going to cancel,
+
+00:12:01.525 --> 00:12:04.070
+and so you just end up
+getting all the discounted sum
+
+00:12:04.070 --> 00:12:07.960
+of rewards plus the last term.
+
+00:12:07.960 --> 00:12:10.892
+Who's seen telescoping
+sums before?
+
+00:12:10.892 --> 00:12:13.187
+OK, so maybe about
+half of people here.
+
+00:12:13.187 --> 00:12:15.020
+So for some of you,
+this is really familiar.
+
+00:12:15.020 --> 00:12:16.478
+For some of you,
+this might be new.
+
+00:12:16.478 --> 00:12:18.430
+It's a useful technique
+to know about,
+
+00:12:18.430 --> 00:12:20.860
+because it comes up in a lot
+of the reinforcement learning
+
+00:12:20.860 --> 00:12:22.090
+proofs.
+
+00:12:22.090 --> 00:12:23.100
+Yeah.
+
+00:12:23.100 --> 00:12:29.110
+Can I ask, just in comparing
+this to the equation for a hat
+
+00:12:29.110 --> 00:12:30.980
+sub t 2 above--
+
+00:12:30.980 --> 00:12:31.480
+Yeah.
+
+00:12:31.480 --> 00:12:35.560
+--are we basically saying
+that gamma squared V st plus 2
+
+00:12:35.560 --> 00:12:36.680
+is equal to gamma.
+
+00:12:36.680 --> 00:12:38.482
+V st plus 1?
+
+00:12:38.482 --> 00:12:40.690
+No, we're just saying--
+we're just actually literally
+
+00:12:40.690 --> 00:12:41.347
+canceling it.
+
+00:12:41.347 --> 00:12:41.930
+Good question.
+
+00:12:41.930 --> 00:12:44.630
+So when we write
+out this expression,
+
+00:12:44.630 --> 00:12:46.310
+there's a gamma in front.
+
+00:12:46.310 --> 00:12:48.260
+And because there's
+a t plus 1 here,
+
+00:12:48.260 --> 00:12:50.600
+this will become s of t plus 2.
+
+00:12:50.600 --> 00:12:52.610
+This will become s of t plus 1.
+
+00:12:52.610 --> 00:12:53.450
+And there's a gamma.
+
+00:12:53.450 --> 00:12:57.830
+So this will be a gamma, gamma
+times a minus V of st plus 1.
+
+00:12:57.830 --> 00:13:00.820
+And that will cancel
+with the V of st plus 1
+
+00:13:00.820 --> 00:13:01.970
+in the previous one.
+
+00:13:01.970 --> 00:13:04.530
+OK, got it.
+
+00:13:04.530 --> 00:13:05.040
+Yeah.
+
+00:13:05.040 --> 00:13:05.540
+Yeah.
+
+00:13:05.540 --> 00:13:09.943
+So they had 2t on top
+and on the bottom.
+
+00:13:09.943 --> 00:13:11.110
+Are they equivalent, though?
+
+00:13:11.110 --> 00:13:12.010
+They're identical.
+
+00:13:12.010 --> 00:13:12.510
+Identical?
+
+00:13:12.510 --> 00:13:12.720
+OK.
+
+00:13:12.720 --> 00:13:13.220
+Yeah.
+
+00:13:13.220 --> 00:13:14.650
+Yeah, that was a good question.
+
+00:13:14.650 --> 00:13:16.830
+So yeah, I've written
+in this notation
+
+00:13:16.830 --> 00:13:19.050
+now with the delta
+notation, but this
+
+00:13:19.050 --> 00:13:21.670
+is exactly equal to
+this, which is the same.
+
+00:13:21.670 --> 00:13:24.230
+So these are identical.
+
+00:13:24.230 --> 00:13:26.580
+Ooh!
+
+00:13:26.580 --> 00:13:27.420
+Yeah, so thanks.
+
+00:13:27.420 --> 00:13:28.420
+So there's a typo there.
+
+00:13:28.420 --> 00:13:30.605
+That might be the
+question, yeah.
+
+00:13:30.605 --> 00:13:31.730
+Let me just highlight that.
+
+00:13:31.730 --> 00:13:32.914
+So this should be t.
+
+00:13:41.320 --> 00:13:43.390
+Yeah, in general, we're
+always bootstrapping
+
+00:13:43.390 --> 00:13:44.820
+with the final time step.
+
+00:13:44.820 --> 00:13:47.755
+Thanks for catching that.
+
+00:13:47.755 --> 00:13:49.880
+Yeah, so these all end up
+being exactly equivalent.
+
+00:13:49.880 --> 00:13:52.400
+And we've just rewritten it in
+terms of this delta notation
+
+00:13:52.400 --> 00:13:54.390
+using a telescoping sum.
+
+00:13:54.390 --> 00:13:56.850
+So these are just different
+end step estimators.
+
+00:13:56.850 --> 00:13:59.040
+We haven't done anything
+new yet in terms--
+
+00:13:59.040 --> 00:14:00.920
+I mean, we've rewritten things,
+but we haven't introduced
+
+00:14:00.920 --> 00:14:02.100
+any new type of estimator.
+
+00:14:02.100 --> 00:14:03.975
+These are just different
+advantage functions.
+
+00:14:03.975 --> 00:14:05.960
+And as you might
+imagine, the first one
+
+00:14:05.960 --> 00:14:09.240
+is going to be low
+variance, high bias.
+
+00:14:09.240 --> 00:14:14.170
+The last one is going to
+be low bias, high variance.
+
+00:14:14.170 --> 00:14:16.900
+So Generalized
+Advantage Estimation
+
+00:14:16.900 --> 00:14:19.780
+involves taking a
+weighted combination
+
+00:14:19.780 --> 00:14:22.660
+of k-step estimators.
+
+00:14:22.660 --> 00:14:27.577
+So we had here, this was just
+lots of different estimators.
+
+00:14:27.577 --> 00:14:29.660
+And you might say, well,
+how do I pick among them?
+
+00:14:29.660 --> 00:14:31.577
+I'm not sure how I'm
+going to pick among them.
+
+00:14:31.577 --> 00:14:33.910
+I'm just going to take a
+weighted combination of all
+
+00:14:33.910 --> 00:14:35.145
+of them.
+
+00:14:35.145 --> 00:14:36.520
+And in particular,
+you could just
+
+00:14:36.520 --> 00:14:39.370
+take an average
+weighted combination.
+
+00:14:39.370 --> 00:14:41.650
+So let's just step
+through this a little bit,
+
+00:14:41.650 --> 00:14:43.010
+just to see how we do this.
+
+00:14:43.010 --> 00:14:49.180
+So what this is saying here is
+I'm going to take the 1-step
+
+00:14:49.180 --> 00:14:51.565
+advantage estimator
+plus lambda--
+
+00:14:51.565 --> 00:14:53.440
+I've introduced a new
+parameter here, lambda.
+
+00:14:53.440 --> 00:14:56.245
+Times the 2-step 1 times lambda
+squared plus the 3-step 1.
+
+00:14:56.245 --> 00:14:58.120
+I'm just saying like,
+OK, well, why don't you
+
+00:14:58.120 --> 00:14:59.162
+use all of my estimators?
+
+00:14:59.162 --> 00:15:02.380
+And I'm going to weigh
+my different estimators.
+
+00:15:02.380 --> 00:15:04.900
+So now, what I'm going
+to do is I'm going to--
+
+00:15:04.900 --> 00:15:07.330
+I've next just written
+this in the delta notation
+
+00:15:07.330 --> 00:15:10.615
+that we saw on the
+previous slide.
+
+00:15:10.615 --> 00:15:13.450
+And now, what I'm going to see
+is that some of these terms
+
+00:15:13.450 --> 00:15:14.570
+appear a lot of times.
+
+00:15:14.570 --> 00:15:15.640
+So there's this.
+
+00:15:15.640 --> 00:15:21.400
+This term appears in all of the
+terms, in all of the advantages.
+
+00:15:21.400 --> 00:15:25.580
+The second one only appears in
+the second to the last one, et
+
+00:15:25.580 --> 00:15:26.700
+cetera.
+
+00:15:26.700 --> 00:15:29.370
+So I'm going to collect terms.
+
+00:15:29.370 --> 00:15:31.040
+So I'm going to write
+this as follows.
+
+00:15:35.840 --> 00:15:39.630
+And this was introduced in
+a previous paper to PPO,
+
+00:15:39.630 --> 00:15:40.870
+and then PPO builds on it.
+
+00:15:47.730 --> 00:15:49.290
+And just notice what
+I've done there.
+
+00:15:49.290 --> 00:15:52.065
+I've noticed that
+I had this term.
+
+00:15:59.857 --> 00:16:01.440
+So I'm just taking
+all of those terms,
+
+00:16:01.440 --> 00:16:03.830
+and I'm noticing how many
+lambdas I had in front of them.
+
+00:16:06.526 --> 00:16:11.960
+And then, I'm going to
+have delta t plus 1 V
+
+00:16:11.960 --> 00:16:18.080
+times lambda times 1 plus--
+
+00:16:18.080 --> 00:16:19.020
+squared.
+
+00:16:19.020 --> 00:16:20.740
+Or I'll write it differently.
+
+00:16:25.860 --> 00:16:31.270
+So this term is going to start
+with lambda plus lambda squared,
+
+00:16:31.270 --> 00:16:34.390
+because it's in the
+second through all
+
+00:16:34.390 --> 00:16:35.950
+the rest of the terms.
+
+00:16:35.950 --> 00:16:45.090
+Plus-- OK.
+
+00:16:45.090 --> 00:16:47.278
+All right, so I'm just
+rearranging the sums.
+
+00:16:47.278 --> 00:16:49.320
+And now, when I look at
+this, I realize that I've
+
+00:16:49.320 --> 00:16:51.420
+got a geometric series.
+
+00:16:51.420 --> 00:16:53.820
+So this is just going
+to be equal to 1
+
+00:16:53.820 --> 00:17:01.940
+minus lambda times lambda t V
+divided by 1 minus lambda plus--
+
+00:17:01.940 --> 00:17:03.920
+let me just make
+sure I've got it.
+
+00:17:03.920 --> 00:17:08.530
+There was-- I'll put it
+on the next page just
+
+00:17:08.530 --> 00:17:11.510
+to make sure I made a-- there
+should have been a gamma here.
+
+00:17:11.510 --> 00:17:13.900
+Let me just put gamma.
+
+00:17:21.990 --> 00:17:23.710
+I'll write out cleanly
+in the next slide,
+
+00:17:23.710 --> 00:17:25.119
+so this will be clear.
+
+00:17:25.119 --> 00:17:30.240
+So we also had a gamma
+here from before.
+
+00:17:30.240 --> 00:17:31.992
+So gamma squared.
+
+00:17:31.992 --> 00:17:33.450
+And then what you
+do is you realize
+
+00:17:33.450 --> 00:17:38.310
+this is a geometric series that
+goes to 1 over 1 minus lambda.
+
+00:17:38.310 --> 00:17:41.750
+And then, this is gamma times
+lambda 1 over 1 minus lambda.
+
+00:17:41.750 --> 00:17:44.010
+And this is gamma squared
+times lambda squared.
+
+00:17:44.010 --> 00:17:46.690
+I'm just using the fact that
+this is a geometric series.
+
+00:17:46.690 --> 00:17:48.220
+It's fine if you
+haven't seen this.
+
+00:17:48.220 --> 00:17:52.140
+If you've done real analysis,
+you've seen this before.
+
+00:17:52.140 --> 00:17:54.060
+And that means that
+the term below just
+
+00:17:54.060 --> 00:17:57.330
+looks like the following.
+
+00:17:57.330 --> 00:17:59.830
+And this was introduced
+by a previous paper.
+
+00:17:59.830 --> 00:18:01.327
+And the idea there
+is to say, well,
+
+00:18:01.327 --> 00:18:03.660
+why don't we just take kind
+of a weighted average of all
+
+00:18:03.660 --> 00:18:06.750
+these different terms that have
+different biases and variances,
+
+00:18:06.750 --> 00:18:09.348
+and then we can
+re-express it compactly.
+
+00:18:09.348 --> 00:18:11.640
+We don't actually have to
+compute all of the advantages
+
+00:18:11.640 --> 00:18:13.120
+separately and track them.
+
+00:18:13.120 --> 00:18:15.540
+We just are going to keep
+track of these deltas.
+
+00:18:15.540 --> 00:18:18.570
+And these deltas are pretty easy
+to keep track of, because those
+
+00:18:18.570 --> 00:18:21.190
+are just like these one-step
+differences between--
+
+00:18:21.190 --> 00:18:24.507
+so just remind ourselves
+what the deltas look like.
+
+00:18:24.507 --> 00:18:26.340
+The deltas are pretty
+easy to keep track of,
+
+00:18:26.340 --> 00:18:27.798
+because they're
+just the difference
+
+00:18:27.798 --> 00:18:30.610
+between your previous
+estimate and your new reward
+
+00:18:30.610 --> 00:18:33.000
+plus gamma V of st plus 1.
+
+00:18:33.000 --> 00:18:36.180
+So you can just keep
+track of those over time,
+
+00:18:36.180 --> 00:18:39.130
+and then you're
+just weighing them.
+
+00:18:39.130 --> 00:18:41.263
+And our derivation
+just followed it.
+
+00:18:41.263 --> 00:18:42.680
+And so then you
+just sum these up,
+
+00:18:42.680 --> 00:18:44.472
+and you essentially
+have different weights.
+
+00:18:46.830 --> 00:18:48.330
+All right, so let's
+think about what
+
+00:18:48.330 --> 00:18:51.940
+this means in terms
+of bias and variance,
+
+00:18:51.940 --> 00:18:54.672
+as we often like to in terms
+of the estimators we're using.
+
+00:18:54.672 --> 00:18:56.880
+So this is trying to be an
+estimate of the advantage.
+
+00:18:56.880 --> 00:18:59.310
+And we'll do a trickier
+understanding now about
+
+00:18:59.310 --> 00:19:01.660
+how different choices--
+
+00:19:01.660 --> 00:19:05.350
+so this is a discount vector.
+
+00:19:05.350 --> 00:19:09.413
+So this is the discount factor,
+comma, your choice of lambda,
+
+00:19:09.413 --> 00:19:10.830
+which is how much
+you're weighting
+
+00:19:10.830 --> 00:19:12.790
+earlier ones versus later ones.
+
+00:19:12.790 --> 00:19:17.070
+So GAE is generally a function
+of these two hyperparameters.
+
+00:19:17.070 --> 00:19:19.620
+And let's think for
+a second about what
+
+00:19:19.620 --> 00:19:22.330
+this does for bias and variance
+and how it relates to t.
+
+00:20:20.980 --> 00:20:24.960
+Can you select multiple or no?
+
+00:20:24.960 --> 00:20:25.460
+You can?
+
+00:20:25.460 --> 00:20:26.130
+OK, good.
+
+00:20:26.130 --> 00:20:28.630
+I was going to say, otherwise,
+TA that's helping make these,
+
+00:20:28.630 --> 00:20:29.755
+I can just check with them.
+
+00:20:41.546 --> 00:20:43.400
+And feel free to go
+to the previous slide
+
+00:20:43.400 --> 00:20:44.970
+to look at the definitions.
+
+00:20:53.885 --> 00:20:55.760
+And the reason these
+all are really important
+
+00:20:55.760 --> 00:20:57.750
+is because if you get better
+estimates of the advantage,
+
+00:20:57.750 --> 00:20:59.340
+you're going to get better
+estimates of the gradient.
+
+00:20:59.340 --> 00:21:00.840
+If you get better
+estimates of the gradient,
+
+00:21:00.840 --> 00:21:02.510
+you can hopefully
+use less data to get
+
+00:21:02.510 --> 00:21:05.450
+to that really good policy.
+
+00:21:05.450 --> 00:21:08.330
+So that's why people spend quite
+a lot of effort thinking about--
+
+00:21:08.330 --> 00:21:11.840
+with using deep neural networks,
+both either for the advantage
+
+00:21:11.840 --> 00:21:13.550
+or for the policy,
+how can we really
+
+00:21:13.550 --> 00:21:16.130
+quickly get good estimates?
+
+00:21:16.130 --> 00:21:19.640
+Is [INAUDIBLE] comma
+0 even defined?
+
+00:21:19.640 --> 00:21:22.760
+[INAUDIBLE] 0 to 0.
+
+00:21:22.760 --> 00:21:25.220
+There's a 0-- is this defined?
+
+00:21:25.220 --> 00:21:27.020
+Yeah, because in the
+first term, there
+
+00:21:27.020 --> 00:21:29.760
+will be 0 to 0 for the x term.
+
+00:21:29.760 --> 00:21:30.810
+0 to 0.
+
+00:21:30.810 --> 00:21:32.700
+There shouldn't be to the x--
+
+00:21:32.700 --> 00:21:33.470
+oh, you mean here?
+
+00:21:37.730 --> 00:21:40.760
+In that case, you
+would just plug 0 in
+
+00:21:40.760 --> 00:21:43.452
+up here, and then
+that would disappear.
+
+00:21:43.452 --> 00:21:44.910
+And you would just
+get this number.
+
+00:21:56.813 --> 00:21:58.730
+All right, why don't you
+turn to your neighbor
+
+00:21:58.730 --> 00:22:00.188
+and see if you got
+the same answer?
+
+00:22:03.770 --> 00:22:07.520
+Because the definition
+of 0 to 0 is 1.
+
+00:22:07.520 --> 00:22:11.915
+Yeah, it's easier just
+to look at this one.
+
+00:22:11.915 --> 00:22:15.296
+[SIDE CONVERSATIONS]
+
+00:24:13.830 --> 00:24:16.300
+OK, so thanks for
+the good question.
+
+00:24:16.300 --> 00:24:19.270
+I'll make sure to
+clarify the notation.
+
+00:24:19.270 --> 00:24:21.340
+If lambda is equal to--
+
+00:24:21.340 --> 00:24:23.280
+whoopsie.
+
+00:24:23.280 --> 00:24:26.020
+I'll make sure to clarify that--
+
+00:24:26.020 --> 00:24:33.545
+let's just say if lambda is
+equal to 0, look at first line.
+
+00:24:36.298 --> 00:24:36.798
+OK.
+
+00:24:39.745 --> 00:24:42.720
+And I'll make sure to clarify
+that in next year's slides.
+
+00:24:42.720 --> 00:24:46.170
+So in that case,
+everything drops off.
+
+00:24:46.170 --> 00:24:49.950
+So if lambda is equal to 0, all
+the other estimators go away.
+
+00:24:49.950 --> 00:24:54.920
+Basically, you have no weight on
+all of the advantage estimators
+
+00:24:54.920 --> 00:24:56.100
+that are 2 or more.
+
+00:24:56.100 --> 00:24:58.380
+And so it just becomes
+the first term.
+
+00:24:58.380 --> 00:25:00.240
+And the first term
+is the TD estimator.
+
+00:25:00.240 --> 00:25:01.444
+Yes?
+
+00:25:01.444 --> 00:25:04.190
+When lambda is equal to 1,
+shouldn't the entire thing
+
+00:25:04.190 --> 00:25:06.686
+becomes 0?
+
+00:25:06.686 --> 00:25:07.460
+If what?
+
+00:25:07.460 --> 00:25:09.170
+If lambda is 1.
+
+00:25:09.170 --> 00:25:10.440
+If lambda is 1.
+
+00:25:10.440 --> 00:25:13.070
+Yeah, so if the lambda is
+1, well, then you're also--
+
+00:25:13.070 --> 00:25:16.370
+you're summing from an
+infinite number of terms, too.
+
+00:25:16.370 --> 00:25:21.150
+But yes-- well, so this is true.
+
+00:25:21.150 --> 00:25:22.520
+So b is true.
+
+00:25:22.520 --> 00:25:25.700
+And the second one, we'll
+see on the next slide.
+
+00:25:25.700 --> 00:25:29.180
+It's a little weird to write
+down in this fractional infinite
+
+00:25:29.180 --> 00:25:32.060
+horizon, because you
+can't ever do Monte Carlo
+
+00:25:32.060 --> 00:25:33.720
+returns with infinite horizon.
+
+00:25:33.720 --> 00:25:36.210
+But it's a good-- you
+guys have good questions.
+
+00:25:36.210 --> 00:25:40.380
+I'll make sure to clarify
+why what happens in the age
+
+00:25:40.380 --> 00:25:44.280
+equals infinity [INAUDIBLE]
+and lambda equals 0 cases.
+
+00:25:44.280 --> 00:25:48.210
+Just so that the
+infinities are clear.
+
+00:25:48.210 --> 00:25:50.493
+But this is certainly false,
+because this is not TD 0,
+
+00:25:50.493 --> 00:25:52.410
+because we'd have a whole
+bunch of terms here.
+
+00:25:52.410 --> 00:25:55.450
+And there'd be this weird
+waiting in that case.
+
+00:25:55.450 --> 00:25:59.802
+And then, this-- because then
+you have to weigh how much
+
+00:25:59.802 --> 00:26:02.010
+is this term versus the
+infinity of the other-- like,
+
+00:26:02.010 --> 00:26:04.000
+the 0 versus the infinity
+of the other term.
+
+00:26:04.000 --> 00:26:06.480
+So I'll make sure
+to clarify that.
+
+00:26:06.480 --> 00:26:09.610
+D is also true, because
+once this is a TD estimate,
+
+00:26:09.610 --> 00:26:12.390
+then we generally
+know TD estimates have
+
+00:26:12.390 --> 00:26:15.120
+higher bias and lower variance.
+
+00:26:15.120 --> 00:26:19.780
+So sort of true.
+
+00:26:19.780 --> 00:26:21.530
+Now, note in general,
+you would think,
+
+00:26:21.530 --> 00:26:25.800
+therefore, you want to put
+lambda somewhere in the middle.
+
+00:26:25.800 --> 00:26:29.460
+Because it will be balancing
+between bias and variance.
+
+00:26:29.460 --> 00:26:31.758
+But what they do in PPO
+is a little bit different,
+
+00:26:31.758 --> 00:26:32.800
+but it's related to this.
+
+00:26:32.800 --> 00:26:36.530
+So this is what the Generalized
+Advantage Estimation is.
+
+00:26:36.530 --> 00:26:38.670
+You do this like
+exponential weighting
+
+00:26:38.670 --> 00:26:40.542
+over lots of different
+advantage estimators,
+
+00:26:40.542 --> 00:26:42.000
+but without actually
+having to have
+
+00:26:42.000 --> 00:26:45.460
+separate copies and memory of
+all the advantage estimators.
+
+00:26:45.460 --> 00:26:48.090
+So that's why this is nice.
+
+00:26:48.090 --> 00:26:52.830
+So what we're going to do now
+is see what we actually-- what
+
+00:26:52.830 --> 00:26:53.950
+they actually did in PPO.
+
+00:26:53.950 --> 00:26:57.550
+Which is instead of
+doing all of these,
+
+00:26:57.550 --> 00:26:59.830
+we're just going to
+do a finite number.
+
+00:26:59.830 --> 00:27:04.870
+So what they're going to
+do is a truncated version,
+
+00:27:04.870 --> 00:27:10.150
+where they use this, but they
+only go up to a certain point.
+
+00:27:10.150 --> 00:27:13.060
+So they're not going to
+go out for to forever.
+
+00:27:13.060 --> 00:27:14.813
+There's multiple
+benefits to this,
+
+00:27:14.813 --> 00:27:17.480
+including the fact that they're
+going to be in episodic domains.
+
+00:27:17.480 --> 00:27:19.120
+And what this means
+is that, let's say,
+
+00:27:19.120 --> 00:27:22.000
+your horizon is very
+long, but not infinity.
+
+00:27:22.000 --> 00:27:24.340
+So your horizon might be
+something like 2,000 steps
+
+00:27:24.340 --> 00:27:27.190
+for your Mont Car or
+something like that.
+
+00:27:27.190 --> 00:27:29.780
+You might pick t
+equal to be 200.
+
+00:27:29.780 --> 00:27:32.300
+And what that would mean is--
+so remember the benefit--
+
+00:27:32.300 --> 00:27:34.270
+one of the benefits of temporal
+difference learning compared
+
+00:27:34.270 --> 00:27:35.950
+to Monte Carlo is
+that you can update
+
+00:27:35.950 --> 00:27:38.950
+your estimate after every step.
+
+00:27:38.950 --> 00:27:41.890
+The problem with the advantage
+estimator that is defined here
+
+00:27:41.890 --> 00:27:46.270
+is you still have to wait
+till the very end to update
+
+00:27:46.270 --> 00:27:50.038
+your estimator, because you need
+your advantage near infinity,
+
+00:27:50.038 --> 00:27:51.830
+and then you're going
+to weigh all of them.
+
+00:27:51.830 --> 00:27:53.913
+So you don't actually want
+to do that in practice.
+
+00:27:53.913 --> 00:27:56.902
+So one thing that PPO
+proposes is to say, well,
+
+00:27:56.902 --> 00:27:58.610
+why don't we just do
+a truncated version?
+
+00:27:58.610 --> 00:28:01.640
+And that means every
+T-steps, like big T-steps.
+
+00:28:01.640 --> 00:28:02.830
+So let's say t is 200.
+
+00:28:02.830 --> 00:28:06.700
+Every 200 time steps,
+you can compute this.
+
+00:28:06.700 --> 00:28:11.440
+You compute your new sort
+of weighted average--
+
+00:28:11.440 --> 00:28:15.140
+advantage estimator,
+and then update.
+
+00:28:15.140 --> 00:28:18.230
+So you can think of
+the big T here is
+
+00:28:18.230 --> 00:28:20.570
+determining how
+long you have to go
+
+00:28:20.570 --> 00:28:23.300
+before you can make an update.
+
+00:28:23.300 --> 00:28:25.350
+So that's what they do in PPO.
+
+00:28:25.350 --> 00:28:28.040
+They use this truncated
+Generalized Advantage
+
+00:28:28.040 --> 00:28:33.860
+Estimation in order to
+get better estimators.
+
+00:28:33.860 --> 00:28:34.360
+OK.
+
+00:28:34.360 --> 00:28:37.390
+Anybody have any questions about
+that before we move on to--
+
+00:28:37.390 --> 00:28:40.070
+going back to this question
+of monotonic improvement?
+
+00:28:45.200 --> 00:28:47.660
+OK, so now, let's go on to
+another important feature
+
+00:28:47.660 --> 00:28:50.660
+of PPO, which is it's
+really sort of in some ways
+
+00:28:50.660 --> 00:28:51.542
+going backwards.
+
+00:28:51.542 --> 00:28:53.750
+But I wanted to make sure
+to go through the algorithm
+
+00:28:53.750 --> 00:28:55.670
+for a last time, so that
+you guys could start
+
+00:28:55.670 --> 00:28:57.360
+working on implementation.
+
+00:28:57.360 --> 00:29:00.410
+But I think, and
+as in many papers,
+
+00:29:00.410 --> 00:29:01.910
+the theory is a
+little bit decoupled
+
+00:29:01.910 --> 00:29:06.360
+from what's actually done, but
+it sort of serves as motivation.
+
+00:29:06.360 --> 00:29:08.000
+So I think it's
+useful to go back
+
+00:29:08.000 --> 00:29:09.632
+to the bound that
+was proposed there
+
+00:29:09.632 --> 00:29:11.090
+that helped inspire
+their algorithm
+
+00:29:11.090 --> 00:29:14.720
+and think about what it
+actually implies about what
+
+00:29:14.720 --> 00:29:16.760
+happens when we do updates.
+
+00:29:16.760 --> 00:29:20.030
+So remember that-- and as
+you are proving right now
+
+00:29:20.030 --> 00:29:24.320
+for Homework 2, remember
+that what we do in--
+
+00:29:24.320 --> 00:29:27.110
+what they were thinking
+of doing in PPO
+
+00:29:27.110 --> 00:29:30.620
+was to say we want to be able to
+use our old data from a policy
+
+00:29:30.620 --> 00:29:34.460
+pi to estimate the performance
+of policy pi prime.
+
+00:29:34.460 --> 00:29:36.170
+But the problem is
+that in general,
+
+00:29:36.170 --> 00:29:38.490
+that's going to induce a
+different state distribution.
+
+00:29:38.490 --> 00:29:41.970
+And so we played this
+approximation and said,
+
+00:29:41.970 --> 00:29:45.390
+let's just ignore the difference
+in the state distributions.
+
+00:29:45.390 --> 00:29:49.280
+And that's great, because now we
+can use our old data to estimate
+
+00:29:49.280 --> 00:29:51.060
+the value of our new policy.
+
+00:29:51.060 --> 00:29:52.850
+Only our old data.
+
+00:29:52.850 --> 00:29:55.400
+Because we always know what
+the actual policy parameter is,
+
+00:29:55.400 --> 00:29:57.650
+but we don't actually have
+to gather new data from it.
+
+00:29:57.650 --> 00:29:59.930
+And we called this
+sort of L pi pi
+
+00:29:59.930 --> 00:30:03.290
+prime, because pi prime is
+here, but everything else
+
+00:30:03.290 --> 00:30:05.150
+is being used by pi.
+
+00:30:05.150 --> 00:30:10.250
+And what was proven was that
+if your two policies have
+
+00:30:10.250 --> 00:30:12.980
+a close KL-divergence in
+terms of the actual actions
+
+00:30:12.980 --> 00:30:17.940
+they take, then you get
+this bound on performance.
+
+00:30:17.940 --> 00:30:21.570
+OK, so it said this
+approximation is not too bad.
+
+00:30:21.570 --> 00:30:25.180
+And in particular,
+we get this thing
+
+00:30:25.180 --> 00:30:27.520
+of this monotonic
+improvement theory,
+
+00:30:27.520 --> 00:30:29.020
+saying that the
+value here-- so I'll
+
+00:30:29.020 --> 00:30:35.090
+just write down that J of
+pi is equal to V of pi.
+
+00:30:35.090 --> 00:30:37.180
+Some people use J.
+Some people use V.
+
+00:30:37.180 --> 00:30:39.230
+We mostly use V in the class.
+
+00:30:39.230 --> 00:30:41.710
+OK, so the value of
+your new policy pi
+
+00:30:41.710 --> 00:30:43.870
+prime minus the value
+of the old policy
+
+00:30:43.870 --> 00:30:47.410
+is greater than or
+equal to this term
+
+00:30:47.410 --> 00:30:49.150
+that we had on the
+previous slide, so
+
+00:30:49.150 --> 00:30:52.005
+this L term, this whole thing.
+
+00:30:54.700 --> 00:30:56.588
+I'll just draw [INAUDIBLE].
+
+00:30:58.950 --> 00:31:03.360
+Minus this sort of error
+that we get from the fact
+
+00:31:03.360 --> 00:31:06.030
+that we are approximating the
+state distribution by something
+
+00:31:06.030 --> 00:31:07.730
+that's not true.
+
+00:31:07.730 --> 00:31:11.010
+So we have this nice bound.
+
+00:31:11.010 --> 00:31:13.230
+And now, what we're
+going to go through now
+
+00:31:13.230 --> 00:31:17.880
+is to show why if we maximize
+with respect to the right hand
+
+00:31:17.880 --> 00:31:23.230
+side, that we are guaranteed
+to improve over pi.
+
+00:31:23.230 --> 00:31:25.667
+That shouldn't necessarily--
+well, I'll ask first.
+
+00:31:25.667 --> 00:31:27.250
+So who has seen this
+sort of majorize,
+
+00:31:27.250 --> 00:31:29.970
+maximize algorithm before?
+
+00:31:29.970 --> 00:31:31.730
+I wouldn't expect you to.
+
+00:31:31.730 --> 00:31:33.510
+[INAUDIBLE]
+
+00:31:33.510 --> 00:31:36.240
+So this kind of goes back--
+
+00:31:36.240 --> 00:31:41.730
+I think we've seen ideas related
+to this in policy improvement
+
+00:31:41.730 --> 00:31:43.650
+from the very beginning.
+
+00:31:43.650 --> 00:31:46.200
+But this is different, because
+we've got these bound sets.
+
+00:31:46.200 --> 00:31:48.630
+So what this is saying
+is this is a lower bound.
+
+00:31:48.630 --> 00:31:51.780
+This says that the difference
+between these two policies
+
+00:31:51.780 --> 00:31:55.950
+is at least as big as
+this term minus this term.
+
+00:31:55.950 --> 00:31:59.085
+But it shouldn't-- and what
+we're actually going to propose
+
+00:31:59.085 --> 00:32:00.460
+to do is to say,
+all right, well,
+
+00:32:00.460 --> 00:32:05.010
+if we try to pick a pi prime
+that maximizes this lower bound,
+
+00:32:05.010 --> 00:32:07.710
+does that actually mean that
+we're going to be guaranteed
+
+00:32:07.710 --> 00:32:10.058
+to improve over pi?
+
+00:32:10.058 --> 00:32:11.850
+And it shouldn't
+necessarily be immediately
+
+00:32:11.850 --> 00:32:13.690
+obvious that would be true.
+
+00:32:13.690 --> 00:32:16.300
+But it's going to turn
+out that that's the case.
+
+00:32:16.300 --> 00:32:17.820
+So let's just go
+through the proof
+
+00:32:17.820 --> 00:32:19.740
+for that, which is pretty cool.
+
+00:32:19.740 --> 00:32:22.840
+All right, so we're going to
+prove that if you do this,
+
+00:32:22.840 --> 00:32:25.560
+if what you try to do
+is pick a policy, pi k
+
+00:32:25.560 --> 00:32:30.110
+plus 1, which is the
+argmax of this lower bound,
+
+00:32:30.110 --> 00:32:33.760
+that you will, in fact, get
+a new policy that's either
+
+00:32:33.760 --> 00:32:36.490
+at a local optima or
+is actually better
+
+00:32:36.490 --> 00:32:38.200
+than your previous policy.
+
+00:32:38.200 --> 00:32:41.440
+So that's the idea of
+what we're trying to do.
+
+00:32:41.440 --> 00:32:44.090
+So note a few things.
+
+00:32:44.090 --> 00:32:48.760
+So pi-- so we're going to
+assume that we have some pi
+
+00:32:48.760 --> 00:32:50.890
+K. That's our previous policy.
+
+00:32:50.890 --> 00:32:52.125
+And that it was feasible.
+
+00:32:56.810 --> 00:32:59.640
+So it's a well-defined policy.
+
+00:32:59.640 --> 00:33:01.110
+Sums to 1.
+
+00:33:01.110 --> 00:33:03.540
+It satisfies all of
+those constraints.
+
+00:33:03.540 --> 00:33:15.000
+OK, so now, let's just
+write it in terms of--
+
+00:33:15.000 --> 00:33:17.375
+OK, so now, recall that--
+
+00:33:20.030 --> 00:33:21.960
+let's just do something
+a little silly,
+
+00:33:21.960 --> 00:33:23.260
+but it's going to be useful.
+
+00:33:23.260 --> 00:33:29.372
+OK, so we're going to look at
+what L pi of pi k of pi k is.
+
+00:33:29.372 --> 00:33:30.680
+That's this term.
+
+00:33:30.680 --> 00:33:32.780
+Let's just see what that
+is if we just plug in,
+
+00:33:32.780 --> 00:33:34.850
+if we try to evaluate
+what that term-- what
+
+00:33:34.850 --> 00:33:36.980
+that sort of expression
+is when we plug
+
+00:33:36.980 --> 00:33:38.810
+in the same policy
+as what we actually
+
+00:33:38.810 --> 00:33:40.370
+used to gather our data.
+
+00:33:40.370 --> 00:33:43.970
+All right, so remember that
+would just be equal to 1 over 1
+
+00:33:43.970 --> 00:33:48.990
+minus gamma, expected value
+over s according to d pi k.
+
+00:33:48.990 --> 00:33:52.180
+Just writing down the
+definition of what L is.
+
+00:33:55.410 --> 00:34:00.040
+And this is going to be pi
+k of a given s divided by pi
+
+00:34:00.040 --> 00:34:04.065
+k of a given s times A of pi k.
+
+00:34:08.060 --> 00:34:10.760
+All right, well,
+this is just one.
+
+00:34:10.760 --> 00:34:14.620
+So this cancels.
+
+00:34:14.620 --> 00:34:16.989
+But the important
+thing to remember here
+
+00:34:16.989 --> 00:34:21.219
+is that the advantage function
+of a policy with respect
+
+00:34:21.219 --> 00:34:22.364
+to itself is 0.
+
+00:34:25.449 --> 00:34:29.199
+So if I take actions according
+to the current policy
+
+00:34:29.199 --> 00:34:33.460
+and compare what the value is
+to taking actions according
+
+00:34:33.460 --> 00:34:36.340
+to that current policy,
+and then acting according
+
+00:34:36.340 --> 00:34:39.400
+to the current policy,
+minus f first taking actions
+
+00:34:39.400 --> 00:34:43.880
+according to the current
+policy, that difference is 0.
+
+00:34:43.880 --> 00:34:45.070
+So that's the--
+
+00:34:45.070 --> 00:34:48.190
+I can just write that
+out, too, in case.
+
+00:34:48.190 --> 00:34:50.290
+So just remember,
+what we have here is
+
+00:34:50.290 --> 00:35:02.250
+we're going to have Q pi k
+of s, a minus V pi k of s.
+
+00:35:02.250 --> 00:35:05.550
+But notice what we have here
+is that what are we taking--
+
+00:35:05.550 --> 00:35:06.550
+what's the distribution?
+
+00:35:06.550 --> 00:35:07.820
+We're taking these actions.
+
+00:35:07.820 --> 00:35:10.980
+It's exactly pi k.
+
+00:35:10.980 --> 00:35:14.430
+So Q pi k, if you first follow--
+
+00:35:14.430 --> 00:35:18.420
+like, I can just write that
+out just in case it's helpful.
+
+00:35:18.420 --> 00:35:27.300
+So this is like sum over A pi
+k of a given s, Q pi k s, a,
+
+00:35:27.300 --> 00:35:30.960
+which is just equal to V pi k.
+
+00:35:30.960 --> 00:35:32.862
+It's like if you start
+taking this action
+
+00:35:32.862 --> 00:35:34.320
+and you follow the
+policy, and then
+
+00:35:34.320 --> 00:35:36.903
+you follow the policy from all
+future time steps versus if you
+
+00:35:36.903 --> 00:35:39.550
+just follow the policy
+from now till forever,
+
+00:35:39.550 --> 00:35:40.870
+that's exactly the same.
+
+00:35:40.870 --> 00:35:44.560
+So that means that this is 0.
+
+00:35:44.560 --> 00:35:45.710
+And that's good.
+
+00:35:45.710 --> 00:35:46.930
+And that means that because--
+
+00:35:46.930 --> 00:35:49.040
+if we think back to
+what this looks like,
+
+00:35:49.040 --> 00:35:52.390
+that says that the difference
+between the value of the policy
+
+00:35:52.390 --> 00:35:54.650
+and the policy itself is 0.
+
+00:35:54.650 --> 00:35:57.910
+So this bound is tight
+if you are evaluating it
+
+00:35:57.910 --> 00:35:58.943
+with respect to itself.
+
+00:35:58.943 --> 00:36:00.610
+There is no difference
+between the value
+
+00:36:00.610 --> 00:36:03.055
+of the policy and the
+policy itself, because the--
+
+00:36:03.055 --> 00:36:04.280
+oh, I'll say the next thing.
+
+00:36:04.280 --> 00:36:15.560
+So then, because also D KL of
+pi k over pi k is equal to 0.
+
+00:36:15.560 --> 00:36:16.650
+There is no KL.
+
+00:36:16.650 --> 00:36:20.680
+The KL-divergence between a
+distribution and itself is 0.
+
+00:36:23.570 --> 00:36:26.630
+All right, so now, let
+me just label these two.
+
+00:36:26.630 --> 00:36:33.926
+So let's call this
+term 1 and this term 2.
+
+00:36:33.926 --> 00:36:39.440
+So what we have here is we
+have that term 1 is 0 for pi k
+
+00:36:39.440 --> 00:36:42.530
+and term 2 is 0 for pi k.
+
+00:36:42.530 --> 00:36:47.030
+All right, so that
+means 1 minus 2
+
+00:36:47.030 --> 00:36:51.050
+has to be at least
+as great as 0.
+
+00:36:51.050 --> 00:36:54.080
+Does somebody want
+to say why that is?
+
+00:36:54.080 --> 00:36:55.700
+I made it-- that's
+not immediately
+
+00:36:55.700 --> 00:36:57.070
+obvious from these steps yet.
+
+00:36:57.070 --> 00:36:58.362
+You have to make one more step.
+
+00:36:58.362 --> 00:37:00.230
+And it has to do
+with the argmax.
+
+00:37:00.230 --> 00:37:03.005
+Anybody see why that
+is and want to share?
+
+00:37:05.820 --> 00:37:08.720
+Why is 1 minus 2 always have to
+be greater than or equal to 0?
+
+00:37:14.350 --> 00:37:16.013
+Given the argmax.
+
+00:37:16.013 --> 00:37:22.660
+[INAUDIBLE] because we know of
+the policy that's going to be 0.
+
+00:37:22.660 --> 00:37:23.770
+Achieve 0 for [INAUDIBLE]
+
+00:37:23.770 --> 00:37:24.270
+Exactly.
+
+00:37:24.270 --> 00:37:25.120
+Exactly what [MUTED] said.
+
+00:37:25.120 --> 00:37:25.620
+Yeah.
+
+00:37:25.620 --> 00:37:28.510
+So pi k is an existence
+proof, that there
+
+00:37:28.510 --> 00:37:31.820
+exists at least one policy for
+which the right hand side is 0.
+
+00:37:31.820 --> 00:37:34.820
+We're taking an argmax over
+the whole policy space.
+
+00:37:34.820 --> 00:37:37.990
+That means the argmax has
+to have value at least 0,
+
+00:37:37.990 --> 00:37:39.190
+hopefully better than.
+
+00:37:39.190 --> 00:37:41.870
+And so that is exactly why.
+
+00:37:41.870 --> 00:37:56.050
+So because argmax is at
+least as good as pi k
+
+00:37:56.050 --> 00:37:57.690
+because we're trying
+to maximize that.
+
+00:37:57.690 --> 00:38:01.480
+OK, so what that means
+then is that-- so remember,
+
+00:38:01.480 --> 00:38:04.150
+all of this term here
+on the right hand side
+
+00:38:04.150 --> 00:38:07.240
+was what we had here.
+
+00:38:07.240 --> 00:38:16.460
+So this whole-- so we had J
+pi k plus 1 minus J of pi k
+
+00:38:16.460 --> 00:38:23.430
+is greater than or equal to term
+1 minus term 2, which we just
+
+00:38:23.430 --> 00:38:25.470
+showed is greater
+than or equal to 0.
+
+00:38:25.470 --> 00:38:28.890
+So what we just proved is that
+by maximizing with respect
+
+00:38:28.890 --> 00:38:31.830
+to our lower bound, we got a
+new policy that was at least as
+
+00:38:31.830 --> 00:38:34.470
+good as the old policy.
+
+00:38:34.470 --> 00:38:35.380
+Which is really cool.
+
+00:38:35.380 --> 00:38:38.310
+So that means that
+using a lower bound
+
+00:38:38.310 --> 00:38:43.170
+on the gap between the
+performance of the policies
+
+00:38:43.170 --> 00:38:46.595
+is sufficient to allow us to
+make monotonic improvement.
+
+00:38:46.595 --> 00:38:47.767
+So that's super elegant.
+
+00:38:47.767 --> 00:38:50.100
+So now we could have something
+if we actually did this--
+
+00:38:50.100 --> 00:38:51.570
+most policies do not
+do this, and we'll
+
+00:38:51.570 --> 00:38:52.737
+talk about that in a second.
+
+00:38:52.737 --> 00:38:54.780
+But if you actually
+did this, you
+
+00:38:54.780 --> 00:38:56.770
+would get monotonic improvement.
+
+00:38:56.770 --> 00:38:58.560
+And there's certainly
+a number of domains
+
+00:38:58.560 --> 00:39:00.970
+where it'd be really cool to
+get monotonic improvement.
+
+00:39:00.970 --> 00:39:02.770
+So I think I've mentioned
+education before,
+
+00:39:02.770 --> 00:39:04.360
+but you could imagine
+health care as well,
+
+00:39:04.360 --> 00:39:06.485
+like there are a lot of
+cases if you're doing stuff
+
+00:39:06.485 --> 00:39:08.200
+in the intensive
+care unit, et cetera,
+
+00:39:08.200 --> 00:39:10.530
+you people might be kind
+of worried about doing
+
+00:39:10.530 --> 00:39:12.760
+random exploration
+or epsilon-greedy.
+
+00:39:12.760 --> 00:39:14.310
+But if you could,
+say, we're, only
+
+00:39:14.310 --> 00:39:17.550
+going to improve when we
+know that the new policy is
+
+00:39:17.550 --> 00:39:19.830
+at least as good as
+the old policy, that's
+
+00:39:19.830 --> 00:39:22.180
+likely to be a scenario
+that's much more palatable.
+
+00:39:25.930 --> 00:39:28.180
+All right, so I wrote this
+out a little bit more here.
+
+00:39:28.180 --> 00:39:30.300
+And one of the elegant
+things about this
+
+00:39:30.300 --> 00:39:33.990
+is that we can
+restrict ourselves
+
+00:39:33.990 --> 00:39:35.620
+to parameterize policies.
+
+00:39:35.620 --> 00:39:39.870
+This doesn't mean we have to
+have completely-- we can think
+
+00:39:39.870 --> 00:39:41.610
+about any sort of policy class.
+
+00:39:41.610 --> 00:39:44.640
+And as long as we initialize--
+so our initial policy
+
+00:39:44.640 --> 00:39:45.490
+is in that class.
+
+00:39:45.490 --> 00:39:47.230
+It could be a Gaussian.
+
+00:39:47.230 --> 00:39:49.860
+It could be a deep
+neural network.
+
+00:39:49.860 --> 00:39:53.040
+Then, you will-- and then,
+you keep doing argmax
+
+00:39:53.040 --> 00:39:54.430
+over your policy class.
+
+00:39:54.430 --> 00:39:56.730
+You'll get this
+monotonic improvement.
+
+00:39:56.730 --> 00:39:58.210
+So it's really nice.
+
+00:39:58.210 --> 00:40:02.190
+It's really elegant that you
+could do it in this case.
+
+00:40:02.190 --> 00:40:05.230
+But unfortunately, like many
+beautiful theory things,
+
+00:40:05.230 --> 00:40:06.780
+it has some limitations.
+
+00:40:06.780 --> 00:40:09.233
+So if you look at the
+actual-- so C is a constant.
+
+00:40:09.233 --> 00:40:11.650
+And we haven't went through
+what the constant is in class,
+
+00:40:11.650 --> 00:40:14.070
+but you're welcome to
+look it up in the paper.
+
+00:40:14.070 --> 00:40:17.250
+When gamma is near 1, and
+what gamma near 1 means
+
+00:40:17.250 --> 00:40:20.430
+is that we care almost as much
+about long horizon rewards
+
+00:40:20.430 --> 00:40:22.860
+as we do about
+immediate rewards.
+
+00:40:22.860 --> 00:40:26.580
+When it is close to 1,
+gamma is pretty large.
+
+00:40:26.580 --> 00:40:30.930
+And so what that means is that,
+in general, that second term can
+
+00:40:30.930 --> 00:40:32.800
+make you be very conservative.
+
+00:40:32.800 --> 00:40:33.970
+So why is that?
+
+00:40:33.970 --> 00:40:37.530
+Well, that means you've got--
+if C is really large, that means
+
+00:40:37.530 --> 00:40:40.947
+that if your new policy
+takes actions that are quite
+
+00:40:40.947 --> 00:40:42.780
+different than your old
+policy, you're going
+
+00:40:42.780 --> 00:40:44.600
+to have a really big penalty.
+
+00:40:44.600 --> 00:40:47.380
+So what that basically does
+is it shrinks your step size.
+
+00:40:47.380 --> 00:40:52.270
+It says this is going to be
+a term that is weighed a lot.
+
+00:40:52.270 --> 00:40:55.030
+And unless you only
+make very small changes,
+
+00:40:55.030 --> 00:40:56.417
+you could get a big penalty.
+
+00:40:56.417 --> 00:40:58.750
+Essentially, because you're
+saying, I'm really not sure.
+
+00:40:58.750 --> 00:41:00.940
+It might be that when
+I change my policy,
+
+00:41:00.940 --> 00:41:03.440
+I end up with very different
+state distributions.
+
+00:41:03.440 --> 00:41:05.638
+And I don't know what the
+rewards would be there.
+
+00:41:05.638 --> 00:41:07.930
+So what that means is that
+in practice, if you actually
+
+00:41:07.930 --> 00:41:09.830
+try to use this
+equation directly,
+
+00:41:09.830 --> 00:41:13.095
+just straight from the theory,
+the step sizes are too small.
+
+00:41:13.095 --> 00:41:14.720
+Now, when people say
+they're too small,
+
+00:41:14.720 --> 00:41:17.300
+that doesn't mean that there's
+anything wrong with them.
+
+00:41:17.300 --> 00:41:19.450
+It just means it's going
+to take way too long.
+
+00:41:19.450 --> 00:41:22.270
+It just means that
+people are impatient,
+
+00:41:22.270 --> 00:41:26.390
+but they're impatient or were
+being very sample inefficient.
+
+00:41:26.390 --> 00:41:28.850
+So it means that
+this is reasonable.
+
+00:41:28.850 --> 00:41:29.660
+It will hold.
+
+00:41:29.660 --> 00:41:31.135
+You will get
+monotonic improvement.
+
+00:41:31.135 --> 00:41:33.260
+It's just going to take a
+really, really long time.
+
+00:41:33.260 --> 00:41:35.320
+And it's not going to be
+feasible for a lot of things,
+
+00:41:35.320 --> 00:41:36.860
+or it's not going
+to be practical.
+
+00:41:36.860 --> 00:41:38.530
+And so that is
+what sort of helped
+
+00:41:38.530 --> 00:41:40.060
+motivate why you
+might want to tune
+
+00:41:40.060 --> 00:41:42.200
+the KL penalty, which
+we saw last time,
+
+00:41:42.200 --> 00:41:44.860
+where you sort increase or
+decrease how much you care
+
+00:41:44.860 --> 00:41:48.220
+about this penalty,
+or use a trust region,
+
+00:41:48.220 --> 00:41:50.240
+or use the clipping.
+
+00:41:50.240 --> 00:41:52.580
+And so that's why we see a
+difference between what's
+
+00:41:52.580 --> 00:41:55.640
+formally guaranteed by if
+you were to just directly use
+
+00:41:55.640 --> 00:41:59.760
+this lower bound versus what's
+actually done in practice.
+
+00:41:59.760 --> 00:42:02.640
+But I think in terms
+of the take-homes
+
+00:42:02.640 --> 00:42:04.830
+from this part on
+policy gradient
+
+00:42:04.830 --> 00:42:07.110
+and PPO is that
+it's really useful
+
+00:42:07.110 --> 00:42:10.960
+to know that you don't just
+have to take one gradient step.
+
+00:42:10.960 --> 00:42:12.460
+You can be much
+more data efficient.
+
+00:42:12.460 --> 00:42:14.160
+You can play this
+trick of pretending
+
+00:42:14.160 --> 00:42:17.310
+there's no change in
+the state distribution
+
+00:42:17.310 --> 00:42:19.680
+in order to take
+several gradient steps
+
+00:42:19.680 --> 00:42:22.170
+and that you can do
+that while still trying
+
+00:42:22.170 --> 00:42:26.170
+to maybe approximately get
+monotonic improvement--
+
+00:42:26.170 --> 00:42:28.450
+PPO does not guarantee
+monotonic improvement,
+
+00:42:28.450 --> 00:42:30.330
+but it can be pretty close--
+
+00:42:30.330 --> 00:42:33.540
+by thinking explicitly
+about these lower bounds,
+
+00:42:33.540 --> 00:42:35.970
+and how much your
+performance might change,
+
+00:42:35.970 --> 00:42:38.220
+and how much essentially
+your state distribution might
+
+00:42:38.220 --> 00:42:40.290
+change, so that when
+you're not confident
+
+00:42:40.290 --> 00:42:42.300
+in these approximations.
+
+00:42:42.300 --> 00:42:45.580
+It also uses generalized
+advantage estimation,
+
+00:42:45.580 --> 00:42:46.630
+which can be helpful.
+
+00:42:46.630 --> 00:42:49.450
+And as I mentioned before,
+it's extremely popular.
+
+00:42:49.450 --> 00:42:51.490
+You can use it in
+many, many places,
+
+00:42:51.490 --> 00:42:53.580
+in part, because also you
+don't need your reward
+
+00:42:53.580 --> 00:42:55.440
+function to be differentiable.
+
+00:42:55.440 --> 00:42:57.200
+So people have used
+it in lots of domains.
+
+00:43:01.423 --> 00:43:03.090
+And the other thing
+that I think is just
+
+00:43:03.090 --> 00:43:05.730
+useful to remember when we
+think about policy gradients is
+
+00:43:05.730 --> 00:43:08.710
+that you can also use them
+with actor-critic methods.
+
+00:43:08.710 --> 00:43:12.300
+So you can have
+deep neural networks
+
+00:43:12.300 --> 00:43:13.980
+to approximate your
+value function,
+
+00:43:13.980 --> 00:43:16.350
+and then use that for
+your advantage estimation
+
+00:43:16.350 --> 00:43:17.073
+and combine them.
+
+00:43:17.073 --> 00:43:18.490
+And so that's what
+most people do,
+
+00:43:18.490 --> 00:43:21.480
+is that they have some sort
+of critic, a.k.a., your value
+
+00:43:21.480 --> 00:43:24.210
+function estimate, and a policy.
+
+00:43:24.210 --> 00:43:26.580
+And these are only to--
+
+00:43:26.580 --> 00:43:29.250
+reinforce and PPO are, of
+course, not the only policy
+
+00:43:29.250 --> 00:43:32.550
+gradient algorithms, but they
+are the backbone to-- well,
+
+00:43:32.550 --> 00:43:34.180
+they're still used
+empirically a lot.
+
+00:43:34.180 --> 00:43:36.300
+And then also
+they're the backbone
+
+00:43:36.300 --> 00:43:37.390
+to many of the other ones.
+
+00:43:37.390 --> 00:43:38.890
+So if you read other
+papers, they'll
+
+00:43:38.890 --> 00:43:40.800
+be really useful baselines
+that you often see
+
+00:43:40.800 --> 00:43:43.670
+or that people are building on.
+
+00:43:43.670 --> 00:43:46.230
+All right, we're now going to
+go into imitation learning.
+
+00:43:46.230 --> 00:43:48.647
+But does anybody have any
+questions before we start there?
+
+00:43:54.040 --> 00:43:55.240
+Yeah.
+
+00:43:55.240 --> 00:44:00.060
+On slide 22, just a general
+question-- or, I guess,
+
+00:44:00.060 --> 00:44:03.460
+sorry, the one before this.
+
+00:44:03.460 --> 00:44:08.380
+Yeah, so this-- does that mean
+when the policy is more myopic
+
+00:44:08.380 --> 00:44:15.770
+and gamma near 0, then your
+step size will be like--
+
+00:44:15.770 --> 00:44:21.400
+you'll be able to improve
+more to a greater extent?
+
+00:44:21.400 --> 00:44:22.940
+Yeah, that's a great question.
+
+00:44:22.940 --> 00:44:25.790
+So like, is the converse good?
+
+00:44:25.790 --> 00:44:29.880
+So if gamma is near
+0, is this practical?
+
+00:44:29.880 --> 00:44:31.720
+I don't actually know
+off the top of my head
+
+00:44:31.720 --> 00:44:36.530
+what C looks like for gamma
+equals 0 or not 0, but near 0.
+
+00:44:36.530 --> 00:44:40.790
+So I don't think anybody
+uses this in practice.
+
+00:44:40.790 --> 00:44:43.850
+I think they always use the
+clipping or the KL trust region.
+
+00:44:43.850 --> 00:44:46.190
+So my guess is that it's
+still not practical.
+
+00:44:46.190 --> 00:44:50.750
+Oftentimes, the C constants will
+often be a function of V max,
+
+00:44:50.750 --> 00:44:56.510
+like your maximum value, often
+scaled by 1 over 1 minus gamma.
+
+00:44:56.510 --> 00:45:01.490
+So it can really be quite
+enormous in many cases.
+
+00:45:01.490 --> 00:45:03.728
+So it might be that here
+it was particularly--
+
+00:45:03.728 --> 00:45:06.020
+they might be interested in
+cases where your horizon is
+
+00:45:06.020 --> 00:45:07.500
+pretty large or where you--
+
+00:45:07.500 --> 00:45:09.380
+I think one thing here,
+too, is that if we're
+
+00:45:09.380 --> 00:45:11.668
+in the episodic case, there's
+not really a good reason
+
+00:45:11.668 --> 00:45:13.460
+to think that the
+discount factor shouldn't
+
+00:45:13.460 --> 00:45:16.280
+be near 1, because you probably
+actually do just care about all
+
+00:45:16.280 --> 00:45:16.908
+the rewards.
+
+00:45:16.908 --> 00:45:18.950
+So they're probably mostly
+interested in domains,
+
+00:45:18.950 --> 00:45:20.745
+where they didn't think
+it was reasonable.
+
+00:45:20.745 --> 00:45:22.120
+But yeah, that's
+a good question.
+
+00:45:26.780 --> 00:45:30.560
+All right, let's talk
+about imitation learning.
+
+00:45:30.560 --> 00:45:34.320
+So as we've said before, in
+general, in computer science,
+
+00:45:34.320 --> 00:45:36.183
+we like to try to
+reduce things if we can.
+
+00:45:36.183 --> 00:45:37.850
+We like to reduce
+them to other problems
+
+00:45:37.850 --> 00:45:38.933
+that we know how to solve.
+
+00:45:38.933 --> 00:45:40.580
+And so imitation
+learning is going
+
+00:45:40.580 --> 00:45:43.920
+to be our attempt to try to do
+that, at least in certain ways,
+
+00:45:43.920 --> 00:45:47.577
+for all of
+reinforcement learning.
+
+00:45:47.577 --> 00:45:49.910
+And some of these slides come
+from some of my colleagues
+
+00:45:49.910 --> 00:45:52.760
+at Berkeley and at CMU.
+
+00:45:52.760 --> 00:45:55.370
+So in general, we're going to
+now be thinking about the case
+
+00:45:55.370 --> 00:45:57.600
+where we're not going to
+be gathering data online.
+
+00:45:57.600 --> 00:46:01.160
+So we saw in PPO that we tried
+to reuse our data little bit
+
+00:46:01.160 --> 00:46:02.773
+more to take bigger steps.
+
+00:46:02.773 --> 00:46:04.440
+But one thing you
+might wonder is, well,
+
+00:46:04.440 --> 00:46:05.898
+why do I need any
+more data at all?
+
+00:46:05.898 --> 00:46:08.510
+Couldn't I just gather some
+data, and then just use that?
+
+00:46:08.510 --> 00:46:11.600
+And maybe I don't need to
+gather any new online data.
+
+00:46:11.600 --> 00:46:15.770
+And we'll see more ideas
+about that shortly.
+
+00:46:15.770 --> 00:46:18.440
+But one case where you might
+think that would be reasonable
+
+00:46:18.440 --> 00:46:21.020
+is, what if you have
+great demonstrations?
+
+00:46:21.020 --> 00:46:24.800
+So you have instances of doctors
+making really good decisions
+
+00:46:24.800 --> 00:46:27.920
+in the intensive care unit, or
+you have people flying planes,
+
+00:46:27.920 --> 00:46:29.860
+or you have people driving cars.
+
+00:46:29.860 --> 00:46:33.530
+Why couldn't we just use those
+examples to directly learn
+
+00:46:33.530 --> 00:46:36.081
+decision policies?
+
+00:46:36.081 --> 00:46:38.240
+And so the hope would
+be there is if we just
+
+00:46:38.240 --> 00:46:41.270
+have those recordings, any time
+someone's driving like a Tesla
+
+00:46:41.270 --> 00:46:44.070
+or someone's
+driving an airplane,
+
+00:46:44.070 --> 00:46:49.740
+could we just get those sort of
+state action pairs and tuples
+
+00:46:49.740 --> 00:46:53.340
+and use that information to
+try to learn a policy directly?
+
+00:46:53.340 --> 00:46:56.220
+Now, one thing you
+could do instead
+
+00:46:56.220 --> 00:46:58.433
+is to say like, well, you'd
+have a human in the loop,
+
+00:46:58.433 --> 00:47:00.100
+but that's going to
+be pretty expensive.
+
+00:47:00.100 --> 00:47:02.910
+And so the hope would be
+that instead we could just
+
+00:47:02.910 --> 00:47:05.080
+use the demonstrations
+people are already doing
+
+00:47:05.080 --> 00:47:07.240
+and that might be much
+more reasonable, too,
+
+00:47:07.240 --> 00:47:08.450
+in terms of people's time.
+
+00:47:11.915 --> 00:47:15.345
+So one thing in
+this case would be,
+
+00:47:15.345 --> 00:47:16.720
+all right, now,
+maybe we're going
+
+00:47:16.720 --> 00:47:18.460
+to try to just look
+directly at demonstrations,
+
+00:47:18.460 --> 00:47:20.740
+and that means we're not
+going to need to have anybody
+
+00:47:20.740 --> 00:47:21.590
+to label things.
+
+00:47:21.590 --> 00:47:25.960
+This is an example from trying
+to understand what the reward
+
+00:47:25.960 --> 00:47:28.168
+function might be for driving.
+
+00:47:28.168 --> 00:47:30.210
+So I guess, I should say,
+in addition to the fact
+
+00:47:30.210 --> 00:47:32.640
+that we often have
+data about people doing
+
+00:47:32.640 --> 00:47:35.132
+these sorts of complex tasks
+that we'd like to imitate,
+
+00:47:35.132 --> 00:47:36.840
+it also might be in
+those tasks that it's
+
+00:47:36.840 --> 00:47:39.540
+really hard for someone to
+write down a reward function.
+
+00:47:39.540 --> 00:47:41.740
+Like, maybe in this
+sorts of setting,
+
+00:47:41.740 --> 00:47:44.193
+you want to avoid the
+water unless it's really,
+
+00:47:44.193 --> 00:47:46.110
+really steep or really
+gravelly, in which case
+
+00:47:46.110 --> 00:47:48.910
+maybe your truck or a train
+can go into the water.
+
+00:47:48.910 --> 00:47:51.190
+Or maybe like in general,
+you want to avoid trees.
+
+00:47:51.190 --> 00:47:54.270
+But again, if it's really slippy
+and muddy, it's actually better.
+
+00:47:54.270 --> 00:47:56.640
+And so it might just be that
+it's really hard for people
+
+00:47:56.640 --> 00:47:58.660
+to write down a reward
+function in this case.
+
+00:47:58.660 --> 00:48:01.710
+But they could drive it and
+indicate that implicit reward
+
+00:48:01.710 --> 00:48:02.530
+function.
+
+00:48:02.530 --> 00:48:06.900
+And so again, that might
+be easier to gather.
+
+00:48:06.900 --> 00:48:08.650
+This comes up in a lot
+of different cases.
+
+00:48:08.650 --> 00:48:10.650
+And people have thought
+about it certainly a lot
+
+00:48:10.650 --> 00:48:15.220
+for manipulating heavy machinery
+or manipulating cars or things
+
+00:48:15.220 --> 00:48:16.430
+like that.
+
+00:48:16.430 --> 00:48:20.900
+But for things like driving
+and parking and stuff,
+
+00:48:20.900 --> 00:48:22.840
+those are a lot of cases
+where people provide
+
+00:48:22.840 --> 00:48:24.100
+those sorts of
+demonstrations where
+
+00:48:24.100 --> 00:48:26.205
+it might be hard to specify
+that reward function.
+
+00:48:29.350 --> 00:48:32.410
+So the idea from learning
+from demonstrations
+
+00:48:32.410 --> 00:48:36.560
+is that you're going to get a
+number of expert demonstrations.
+
+00:48:36.560 --> 00:48:38.872
+So experts will
+demonstrate things,
+
+00:48:38.872 --> 00:48:40.330
+whether they're
+flying a helicopter
+
+00:48:40.330 --> 00:48:43.780
+or manipulating something
+with a robotic arm or stuff
+
+00:48:43.780 --> 00:48:45.290
+like through teleoperation.
+
+00:48:45.290 --> 00:48:47.200
+Dorsa Sadigh's group
+does a lot of this.
+
+00:48:47.200 --> 00:48:49.910
+And it will give you a sequence
+of states and actions--
+
+00:48:49.910 --> 00:48:51.140
+not rewards.
+
+00:48:51.140 --> 00:48:57.065
+So you just are going to have
+trajectories of state action
+
+00:48:57.065 --> 00:48:57.565
+s-prime.
+
+00:49:00.440 --> 00:49:02.480
+So we're not going to
+have any rewards anymore.
+
+00:49:02.480 --> 00:49:06.500
+Everything's just going to
+be implicit in this case.
+
+00:49:06.500 --> 00:49:10.370
+And now, we're going to assume
+that it's easier for people
+
+00:49:10.370 --> 00:49:11.330
+to do this.
+
+00:49:11.330 --> 00:49:12.860
+So they're just
+going to, hopefully,
+
+00:49:12.860 --> 00:49:14.570
+be able to provide
+these demonstrations
+
+00:49:14.570 --> 00:49:17.530
+or they maybe already have.
+
+00:49:17.530 --> 00:49:20.082
+So what's the setup
+for the rest of today?
+
+00:49:20.082 --> 00:49:22.540
+The setup is that we still have
+a state space and an action
+
+00:49:22.540 --> 00:49:23.110
+space.
+
+00:49:23.110 --> 00:49:25.990
+We're going to assume there's
+some transition model.
+
+00:49:25.990 --> 00:49:29.840
+And there's a reward function,
+but we don't know it.
+
+00:49:29.840 --> 00:49:32.760
+So there might be a reward
+function, but we don't know.
+
+00:49:32.760 --> 00:49:34.660
+So there's nothing
+explicit here.
+
+00:49:34.660 --> 00:49:36.460
+There's no explicit rewards.
+
+00:49:36.460 --> 00:49:39.908
+And that we have these
+set of demonstrations.
+
+00:49:39.908 --> 00:49:41.700
+In behavior cloning,
+what we're going to do
+
+00:49:41.700 --> 00:49:43.470
+is just reduce this
+to supervised learning
+
+00:49:43.470 --> 00:49:47.030
+and try to learn a mapping
+from states to actions.
+
+00:49:47.030 --> 00:49:50.220
+I'm just going to try
+to clone the behavior.
+
+00:49:50.220 --> 00:49:53.550
+And then, we're going to also
+see some about, can we actually
+
+00:49:53.550 --> 00:49:56.400
+recover the reward function
+that people might be using
+
+00:49:56.400 --> 00:49:58.180
+to generate their behavior?
+
+00:49:58.180 --> 00:50:00.060
+And then if we have
+that, can we actually
+
+00:50:00.060 --> 00:50:03.240
+try to get a new
+good decision policy?
+
+00:50:03.240 --> 00:50:07.016
+But the first one is just to
+try to directly learn a policy.
+
+00:50:07.016 --> 00:50:10.320
+So this is called
+behavior cloning.
+
+00:50:10.320 --> 00:50:13.320
+And essentially, once
+you decide to do this,
+
+00:50:13.320 --> 00:50:15.960
+this is just off-the-shelf
+supervised learning.
+
+00:50:15.960 --> 00:50:21.630
+So now, you treat it as you have
+a sequence of states and actions
+
+00:50:21.630 --> 00:50:25.770
+from your expert trajectories.
+
+00:50:25.770 --> 00:50:27.840
+And you can use whatever
+tools and supervised
+
+00:50:27.840 --> 00:50:29.860
+learning you want.
+
+00:50:29.860 --> 00:50:32.770
+So just anything
+can be done there.
+
+00:50:32.770 --> 00:50:33.700
+It's just to reduce.
+
+00:50:33.700 --> 00:50:37.540
+This is strictly now made into
+a supervised learning problem.
+
+00:50:37.540 --> 00:50:40.250
+And there were some
+really early successes.
+
+00:50:40.250 --> 00:50:43.697
+So like ALVINN from a very long
+time ago, and then in 1993,
+
+00:50:43.697 --> 00:50:45.280
+learning to fly in
+a flight simulator,
+
+00:50:45.280 --> 00:50:48.010
+really early on in the history
+of reinforcement learning
+
+00:50:48.010 --> 00:50:50.290
+or the modern history of
+reinforcement learning,
+
+00:50:50.290 --> 00:50:52.782
+people thought like, could
+we just reduce this problem?
+
+00:50:52.782 --> 00:50:55.240
+And we'll see in a second what's
+one of the challenges that
+
+00:50:55.240 --> 00:50:57.010
+comes up when we do this.
+
+00:50:57.010 --> 00:50:58.760
+But it certainly can
+be really helpful.
+
+00:50:58.760 --> 00:51:00.343
+So it's kind of fun
+to look at ALVINN.
+
+00:51:00.343 --> 00:51:03.030
+This was-- yeah, late '80s.
+
+00:51:03.030 --> 00:51:05.030
+But I think this must
+have been kind of amazing.
+
+00:51:05.030 --> 00:51:07.160
+They were already
+thinking about cars then.
+
+00:51:07.160 --> 00:51:09.725
+They're already thinking about
+not-so-deep neural networks,
+
+00:51:09.725 --> 00:51:11.600
+but they were thinking
+about neural networks.
+
+00:51:11.600 --> 00:51:13.683
+I think this came out of
+CMU, if I remember right.
+
+00:51:13.683 --> 00:51:17.750
+And they had this tiny
+30-by-32 video input.
+
+00:51:17.750 --> 00:51:19.900
+And they used this rangefinder.
+
+00:51:19.900 --> 00:51:23.770
+And so they were trying to use
+not-so-deep neural networks
+
+00:51:23.770 --> 00:51:26.920
+to do behavior cloning for
+driving in the late '80s, which
+
+00:51:26.920 --> 00:51:29.616
+is pretty awesome.
+
+00:51:29.616 --> 00:51:34.063
+So it can be done pretty well.
+
+00:51:34.063 --> 00:51:36.480
+In reality, this is something
+that still people try a lot.
+
+00:51:36.480 --> 00:51:39.970
+It's a really good baseline
+to try if you have good data.
+
+00:51:39.970 --> 00:51:41.720
+And I'll talk about
+some of the challenges
+
+00:51:41.720 --> 00:51:43.110
+with doing behavior cloning.
+
+00:51:43.110 --> 00:51:45.927
+But I think one thing now is
+like if you have a lot of data,
+
+00:51:45.927 --> 00:51:47.760
+like a lot, a lot, a
+lot of demonstrations--
+
+00:51:47.760 --> 00:51:50.253
+like imagine you have all
+the data from all the pilots,
+
+00:51:50.253 --> 00:51:52.170
+like you have their
+actual what they're doing,
+
+00:51:52.170 --> 00:51:54.720
+all of the different sort of
+input actions they're doing,
+
+00:51:54.720 --> 00:51:56.803
+and you have that for, I
+don't know, all of United
+
+00:51:56.803 --> 00:51:57.780
+or something like that.
+
+00:51:57.780 --> 00:52:00.230
+So if you have an
+enormous amount of data
+
+00:52:00.230 --> 00:52:03.805
+and you have a
+pretty sophisticated
+
+00:52:03.805 --> 00:52:05.180
+supervised learning
+technique, it
+
+00:52:05.180 --> 00:52:07.340
+can work really
+well, particularly
+
+00:52:07.340 --> 00:52:10.730
+if you use behavioral cloning
+with an RNN or something that
+
+00:52:10.730 --> 00:52:12.650
+takes a track of the history.
+
+00:52:12.650 --> 00:52:17.360
+So while what I wrote here
+involved just states, and then
+
+00:52:17.360 --> 00:52:19.380
+like the last state,
+like a Markov assumption,
+
+00:52:19.380 --> 00:52:21.755
+like the state and the action,
+you don't have to do that.
+
+00:52:21.755 --> 00:52:26.030
+You could also say I could
+have my state, action, state,
+
+00:52:26.030 --> 00:52:32.970
+and then go from there to a1,
+or state, action, state, action,
+
+00:52:32.970 --> 00:52:33.470
+state.
+
+00:52:37.570 --> 00:52:39.250
+So you, in general,
+could use something
+
+00:52:39.250 --> 00:52:42.760
+that is like a recurrent neural
+network or anything that keeps
+
+00:52:42.760 --> 00:52:44.270
+track of long term histories.
+
+00:52:44.270 --> 00:52:46.850
+It does not have to be
+a Markov representation.
+
+00:52:46.850 --> 00:52:50.140
+And that often can
+work very well.
+
+00:52:50.140 --> 00:52:51.910
+Again, it depends a
+lot on your domain.
+
+00:52:51.910 --> 00:52:55.430
+I think that there's a nice
+paper a few years ago in CORL,
+
+00:52:55.430 --> 00:52:58.300
+which is one of the robotics
+learning conferences, where they
+
+00:52:58.300 --> 00:53:00.970
+looked at what were some of the
+important factors when you're
+
+00:53:00.970 --> 00:53:06.370
+doing offline learning and
+for robot applications.
+
+00:53:06.370 --> 00:53:09.710
+So it doesn't always work well,
+but it can work really well,
+
+00:53:09.710 --> 00:53:12.310
+particularly if you
+use the history.
+
+00:53:12.310 --> 00:53:16.200
+What domains might have
+a history [INAUDIBLE]?
+
+00:53:16.200 --> 00:53:20.015
+Because imagine if you're flying
+or driving, really what matters
+
+00:53:20.015 --> 00:53:21.140
+is just the current moment.
+
+00:53:21.140 --> 00:53:22.652
+So when is actually helpful?
+
+00:53:22.652 --> 00:53:23.860
+I actually would debate that.
+
+00:53:23.860 --> 00:53:25.527
+So I think even--
+it's a great question.
+
+00:53:25.527 --> 00:53:26.945
+I think maybe it
+partly depends on
+
+00:53:26.945 --> 00:53:28.570
+how you're thinking
+of the state space.
+
+00:53:28.570 --> 00:53:31.990
+But I think if your state, say,
+for-- let's say I'm driving.
+
+00:53:31.990 --> 00:53:35.335
+If my state is just
+my immediate position,
+
+00:53:35.335 --> 00:53:36.460
+that's probably not enough.
+
+00:53:36.460 --> 00:53:37.960
+I probably need at
+least my last few
+
+00:53:37.960 --> 00:53:39.687
+to get to velocity
+and acceleration.
+
+00:53:39.687 --> 00:53:41.770
+So you might already be
+thinking, oh, in my state,
+
+00:53:41.770 --> 00:53:42.770
+they already have those.
+
+00:53:42.770 --> 00:53:44.610
+If that's the case,
+if your state already
+
+00:53:44.610 --> 00:53:47.340
+incorporates like something
+about the first or second order
+
+00:53:47.340 --> 00:53:50.350
+derivatives, that's
+probably OK in some cases.
+
+00:53:50.350 --> 00:53:54.340
+But in other cases, if it's
+just your immediate sensors,
+
+00:53:54.340 --> 00:53:57.070
+then you want the longer
+history to capture that.
+
+00:53:57.070 --> 00:54:00.240
+And same for planes and stuff.
+
+00:54:00.240 --> 00:54:01.920
+Yeah, it's a good question.
+
+00:54:01.920 --> 00:54:04.180
+So this is always just a
+really good thing to try.
+
+00:54:04.180 --> 00:54:05.505
+It's a really natural baseline.
+
+00:54:05.505 --> 00:54:06.880
+It's generally
+really easy to do.
+
+00:54:06.880 --> 00:54:09.886
+People often report it
+in offline [INAUDIBLE].
+
+00:54:09.886 --> 00:54:11.290
+It's extensively used.
+
+00:54:11.290 --> 00:54:12.410
+It does not always work.
+
+00:54:12.410 --> 00:54:15.170
+Let's see why it might not work.
+
+00:54:15.170 --> 00:54:17.880
+And I think one of the
+themes that you're seeing now
+
+00:54:17.880 --> 00:54:20.070
+with the policy
+gradient work right now
+
+00:54:20.070 --> 00:54:22.530
+is this challenge of what
+are the states you reach
+
+00:54:22.530 --> 00:54:25.540
+and how, when you use
+different policies,
+
+00:54:25.540 --> 00:54:27.930
+you're going to end up
+at different states.
+
+00:54:27.930 --> 00:54:29.440
+In general, that's
+the definition.
+
+00:54:29.440 --> 00:54:32.027
+If your policies don't ever
+reach any different states
+
+00:54:32.027 --> 00:54:33.610
+and they never take
+different actions,
+
+00:54:33.610 --> 00:54:34.660
+they're the same policy.
+
+00:54:34.660 --> 00:54:37.380
+They generate the
+same trajectories.
+
+00:54:37.380 --> 00:54:40.990
+So DAGGER was a paper in 2008.
+
+00:54:40.990 --> 00:54:42.840
+I'm trying to remember.
+
+00:54:42.840 --> 00:54:48.510
+It came out in the first decade
+of the 2000s to try to address
+
+00:54:48.510 --> 00:54:52.000
+some of the challenges
+with behavioral cloning.
+
+00:54:52.000 --> 00:54:54.720
+And I think what
+they were noticing is
+
+00:54:54.720 --> 00:54:57.220
+this challenge of if
+you do behavior cloning,
+
+00:54:57.220 --> 00:54:59.570
+sometimes things go badly.
+
+00:54:59.570 --> 00:55:02.380
+And essentially, that's
+because the decisions
+
+00:55:02.380 --> 00:55:07.360
+that you make over time
+can have cascading effects.
+
+00:55:07.360 --> 00:55:09.050
+So let's see what
+that might look like.
+
+00:55:09.050 --> 00:55:16.470
+So if you do something like
+supervised learning, you--
+
+00:55:16.470 --> 00:55:18.920
+and this is what we do
+when we would be reducing
+
+00:55:18.920 --> 00:55:20.447
+our problem to imitation.
+
+00:55:20.447 --> 00:55:22.030
+In behavior cloning,
+we just reduce it
+
+00:55:22.030 --> 00:55:22.988
+to supervised learning.
+
+00:55:22.988 --> 00:55:27.120
+In general, we assume that our
+pairs, our data points, our x,
+
+00:55:27.120 --> 00:55:29.930
+y pairs in supervised
+learning are IID.
+
+00:55:29.930 --> 00:55:32.340
+So they're are Independent
+and Identically Distributed.
+
+00:55:32.340 --> 00:55:34.040
+And they're ignoring
+temporal structure,
+
+00:55:34.040 --> 00:55:36.410
+because they just assume
+they're totally independent.
+
+00:55:36.410 --> 00:55:40.240
+But in our case, they're
+absolutely related.
+
+00:55:40.240 --> 00:55:43.010
+In fact, if you assume a Markov
+structure, then what happens
+
+00:55:43.010 --> 00:55:46.590
+is you have s0, a0, s1.
+
+00:55:46.590 --> 00:55:48.710
+And so whatever you
+did here exactly
+
+00:55:48.710 --> 00:55:50.950
+helps determine what is
+the next state you do.
+
+00:55:50.950 --> 00:55:52.700
+So they're not-- the
+states are definitely
+
+00:55:52.700 --> 00:55:56.420
+not independent at all of
+your different time points.
+
+00:55:56.420 --> 00:55:58.040
+So one of the
+challenges with that
+
+00:55:58.040 --> 00:56:01.790
+is that if you have
+independent and time errors--
+
+00:56:01.790 --> 00:56:03.410
+and generally,
+that's not too bad.
+
+00:56:03.410 --> 00:56:05.827
+And that's what most of our
+supervised learning guarantees
+
+00:56:05.827 --> 00:56:08.210
+are for, is that you assume
+your data is all IID,
+
+00:56:08.210 --> 00:56:11.120
+and then you can think
+about how much sort
+
+00:56:11.120 --> 00:56:15.270
+of error in your estimates,
+what sort of error you get.
+
+00:56:15.270 --> 00:56:18.180
+So in general, if you
+have an error at time
+
+00:56:18.180 --> 00:56:20.730
+t with probability less
+than or equal to epsilon
+
+00:56:20.730 --> 00:56:23.670
+and you have T
+decisions-- so let's
+
+00:56:23.670 --> 00:56:26.870
+assume we have T decisions,
+then your expected
+
+00:56:26.870 --> 00:56:30.020
+number of total errors, if all
+your decisions are independent,
+
+00:56:30.020 --> 00:56:35.360
+is just epsilon times T
+because they're all IID.
+
+00:56:35.360 --> 00:56:37.910
+And that's not too terrible.
+
+00:56:37.910 --> 00:56:41.690
+But that's not what we
+normally have in-- oh,
+
+00:56:41.690 --> 00:56:42.930
+I see what happened there.
+
+00:56:42.930 --> 00:56:43.430
+OK.
+
+00:56:45.808 --> 00:56:47.350
+OK, let's think
+about something else.
+
+00:56:47.350 --> 00:56:49.000
+I'll add a different
+picture later.
+
+00:56:49.000 --> 00:56:52.810
+Let's think of a racetrack.
+
+00:56:52.810 --> 00:56:55.900
+All right, so in this
+case, you have a racetrack.
+
+00:56:55.900 --> 00:57:00.050
+And your car is driving, except
+for your supervised learning
+
+00:57:00.050 --> 00:57:02.167
+thing isn't perfect and
+so it makes a small error.
+
+00:57:02.167 --> 00:57:04.250
+So what you actually do--
+you should maybe-- maybe
+
+00:57:04.250 --> 00:57:07.500
+you actually should
+have went this way,
+
+00:57:07.500 --> 00:57:10.200
+but you went to the black part.
+
+00:57:10.200 --> 00:57:13.650
+And now, you, again, make
+a little bit of an error.
+
+00:57:13.650 --> 00:57:17.010
+And now, you're off the track.
+
+00:57:17.010 --> 00:57:19.050
+And now, this is really
+tricky, because you
+
+00:57:19.050 --> 00:57:21.330
+may have almost no
+data in the part
+
+00:57:21.330 --> 00:57:24.943
+of-- because your humans never
+decided to drive off the track.
+
+00:57:24.943 --> 00:57:26.610
+And so now, you're
+in part of the region
+
+00:57:26.610 --> 00:57:28.985
+where you have very little
+data and very little coverage,
+
+00:57:28.985 --> 00:57:30.870
+and you're even more
+likely to make mistakes.
+
+00:57:30.870 --> 00:57:32.370
+And so what you can
+see in this case
+
+00:57:32.370 --> 00:57:34.820
+is that if you make
+small mistakes early on,
+
+00:57:34.820 --> 00:57:37.320
+those can compound and get you
+into parts of the state space
+
+00:57:37.320 --> 00:57:39.150
+where you have
+even less coverage
+
+00:57:39.150 --> 00:57:41.630
+and you generally have
+even less accuracy.
+
+00:57:41.630 --> 00:57:45.220
+And so in general, you can
+actually do much worse.
+
+00:57:45.220 --> 00:57:47.860
+And this is because you have
+a data distribution mismatch.
+
+00:57:47.860 --> 00:57:51.340
+If the policy that
+you compute gives you
+
+00:57:51.340 --> 00:57:54.710
+a different distribution
+between train and test,
+
+00:57:54.710 --> 00:57:57.220
+then you don't necessarily
+have the same guarantees.
+
+00:57:57.220 --> 00:57:59.428
+And we're going to get a
+different distribution here,
+
+00:57:59.428 --> 00:58:03.340
+because the policy we were
+using to gather the data
+
+00:58:03.340 --> 00:58:06.180
+is not exactly the same
+as the policy we get now.
+
+00:58:06.180 --> 00:58:08.638
+And we saw that in PPO, too--
+that when the policy changed,
+
+00:58:08.638 --> 00:58:10.763
+we're going to get to
+different states and actions.
+
+00:58:10.763 --> 00:58:12.460
+What's causing our
+policy to change here
+
+00:58:12.460 --> 00:58:16.000
+is the fact that we can't
+perfectly imitate the expert.
+
+00:58:16.000 --> 00:58:17.890
+OK, so let's just see
+what that looks like.
+
+00:58:17.890 --> 00:58:21.680
+So in this case, we had--
+
+00:58:21.680 --> 00:58:24.710
+in our training set,
+we had pi star, which
+
+00:58:24.710 --> 00:58:26.060
+we assume to be our expert.
+
+00:58:26.060 --> 00:58:28.790
+And we were generating
+states from pi star.
+
+00:58:28.790 --> 00:58:32.390
+In our test set, we
+have learned a policy
+
+00:58:32.390 --> 00:58:35.120
+by trying to match the
+state action pairs we
+
+00:58:35.120 --> 00:58:36.603
+saw in our training
+set and we're
+
+00:58:36.603 --> 00:58:38.395
+getting a different
+distribution of states.
+
+00:58:41.254 --> 00:58:43.393
+In general, this is
+going to be different.
+
+00:58:43.393 --> 00:58:45.435
+And we're going to get
+worse errors in this case.
+
+00:58:48.030 --> 00:58:51.070
+Sorry about the-- I see
+what happened in this case.
+
+00:58:51.070 --> 00:58:52.620
+So I'll just draw it.
+
+00:58:52.620 --> 00:58:54.360
+So what can happen
+in this case is let's
+
+00:58:54.360 --> 00:58:56.340
+say this is the
+error you make now,
+
+00:58:56.340 --> 00:59:00.070
+and then you can
+make another error.
+
+00:59:00.070 --> 00:59:02.730
+And it keeps compounding.
+
+00:59:02.730 --> 00:59:07.200
+So if you make an error at
+time step t with probability E,
+
+00:59:07.200 --> 00:59:09.000
+essentially what
+can happen there
+
+00:59:09.000 --> 00:59:14.790
+is that you may then make errors
+on the remaining time steps.
+
+00:59:14.790 --> 00:59:17.780
+So could cause you to get
+into parts of the state action
+
+00:59:17.780 --> 00:59:21.900
+space for which you
+make lots of errors,
+
+00:59:21.900 --> 00:59:26.010
+and then you incur lots of
+regret or costs through the end.
+
+00:59:26.010 --> 00:59:28.950
+So in general, and I'm not going
+to step through all of the proof
+
+00:59:28.950 --> 00:59:32.000
+today, the error can actually
+compound instead of linearly
+
+00:59:32.000 --> 00:59:33.250
+with the number of time steps.
+
+00:59:33.250 --> 00:59:35.810
+It can compound
+quadratically, which
+
+00:59:35.810 --> 00:59:37.560
+means that essentially
+your performance is
+
+00:59:37.560 --> 00:59:40.020
+much worse than supervised
+learning would predict.
+
+00:59:40.020 --> 00:59:41.520
+Supervised learning
+said, oh, I've
+
+00:59:41.520 --> 00:59:46.210
+got an epsilon optimal or
+epsilon accurate policy.
+
+00:59:46.210 --> 00:59:46.950
+Great.
+
+00:59:46.950 --> 00:59:49.860
+And what this says is because
+all of those decisions
+
+00:59:49.860 --> 00:59:52.070
+are being made across
+an entire trajectory,
+
+00:59:52.070 --> 00:59:53.820
+you can actually end
+up with epsilon times
+
+00:59:53.820 --> 00:59:57.290
+T squared errors instead
+of epsilon times T.
+
+00:59:57.290 --> 01:00:01.170
+So this is what
+motivated DAGGER.
+
+01:00:01.170 --> 01:00:02.760
+DAGGER said, OK,
+what's the problem?
+
+01:00:02.760 --> 01:00:05.240
+The problem that's happening
+here that we'd like to address
+
+01:00:05.240 --> 01:00:08.150
+is whenever we make mistakes,
+we go into a different part
+
+01:00:08.150 --> 01:00:09.140
+of the state space.
+
+01:00:09.140 --> 01:00:11.570
+Once we're there, we maybe
+have very little guarantees
+
+01:00:11.570 --> 01:00:13.380
+that we're going to do
+anything reasonable.
+
+01:00:13.380 --> 01:00:15.320
+So essentially, what
+we want to try to do
+
+01:00:15.320 --> 01:00:18.740
+is figure out how we
+might correct or adjust
+
+01:00:18.740 --> 01:00:20.960
+to those states that
+we reach that weren't
+
+01:00:20.960 --> 01:00:23.120
+in our original training set.
+
+01:00:23.120 --> 01:00:25.970
+So the idea in this
+case is that your-- this
+
+01:00:25.970 --> 01:00:27.960
+is going to be an
+iterative approach.
+
+01:00:27.960 --> 01:00:32.360
+So you get a data set where
+you take a current policy
+
+01:00:32.360 --> 01:00:34.430
+and you execute it
+in the environment.
+
+01:00:34.430 --> 01:00:37.940
+So it's like you drive your
+race car around a track.
+
+01:00:37.940 --> 01:00:41.270
+And hopefully, it's similar
+to what the expert would have
+
+01:00:41.270 --> 01:00:42.713
+done, but probably not perfect.
+
+01:00:42.713 --> 01:00:44.630
+And then what you do is
+you go to your expert,
+
+01:00:44.630 --> 01:00:46.100
+and you say, OK,
+this is what I did
+
+01:00:46.100 --> 01:00:47.280
+when I went around that track.
+
+01:00:47.280 --> 01:00:48.480
+What should I have done there?
+
+01:00:48.480 --> 01:00:49.375
+They're like a coach.
+
+01:00:49.375 --> 01:00:51.500
+And so then what the coach
+does or the expert does,
+
+01:00:51.500 --> 01:00:53.340
+they say, ah, in
+each of those states,
+
+01:00:53.340 --> 01:00:55.630
+this is what you
+should have done.
+
+01:00:55.630 --> 01:01:00.060
+So it would say, hey,
+if you went like this,
+
+01:01:00.060 --> 01:01:03.300
+and then you did this and did
+all these other crazy things
+
+01:01:03.300 --> 01:01:07.270
+after that, it would have said,
+OK, no, first of all, here,
+
+01:01:07.270 --> 01:01:08.620
+you should have gone here.
+
+01:01:08.620 --> 01:01:10.110
+And then once you
+reached here, you
+
+01:01:10.110 --> 01:01:16.140
+should have went down to try
+to get back onto the road.
+
+01:01:16.140 --> 01:01:18.330
+So essentially, what
+you're having a human do is
+
+01:01:18.330 --> 01:01:20.347
+you're having them label
+at every time point,
+
+01:01:20.347 --> 01:01:21.930
+at every state in
+that trajectory what
+
+01:01:21.930 --> 01:01:23.670
+they would have done.
+
+01:01:23.670 --> 01:01:27.270
+And when you do that, that
+gives you a new set of data
+
+01:01:27.270 --> 01:01:28.210
+to learn from.
+
+01:01:28.210 --> 01:01:30.360
+So it's like your
+expert pilot gives you
+
+01:01:30.360 --> 01:01:32.640
+feedback on every place
+you made a mistake
+
+01:01:32.640 --> 01:01:34.950
+when you just did
+your last flight run,
+
+01:01:34.950 --> 01:01:36.430
+and then you integrate that.
+
+01:01:36.430 --> 01:01:39.460
+You're like, oh, OK, when I'm
+feeling this form of lift,
+
+01:01:39.460 --> 01:01:40.660
+next time, I got to do this.
+
+01:01:40.660 --> 01:01:42.960
+So it gives you a
+whole bunch more data,
+
+01:01:42.960 --> 01:01:45.970
+and then we aggregate that data,
+that's why it's called DAGGER.
+
+01:01:45.970 --> 01:01:49.620
+So we're aggregating the data
+sets of the old data we had
+
+01:01:49.620 --> 01:01:53.070
+and the new data that we
+just got from our expert.
+
+01:01:53.070 --> 01:01:55.830
+We then do behavior
+cloning again
+
+01:01:55.830 --> 01:01:58.020
+on our new data set,
+which now includes
+
+01:01:58.020 --> 01:02:01.340
+more of the states
+in the environment.
+
+01:02:01.340 --> 01:02:03.277
+And then we repeat.
+
+01:02:03.277 --> 01:02:05.110
+And I think part of the
+motivation for this.
+
+01:02:05.110 --> 01:02:07.420
+And this is why I said behavior
+cloning can work really
+
+01:02:07.420 --> 01:02:10.180
+well when you have enough data,
+is that the problem that's
+
+01:02:10.180 --> 01:02:13.540
+happening here is that we're
+assuming we don't kind of have
+
+01:02:13.540 --> 01:02:15.010
+full coverage over
+the whole domain
+
+01:02:15.010 --> 01:02:17.910
+of what the expert would do
+at any place inside of the,
+
+01:02:17.910 --> 01:02:19.540
+say, race car track.
+
+01:02:19.540 --> 01:02:21.490
+And what this is
+allowing us to do
+
+01:02:21.490 --> 01:02:25.300
+is to better figure out
+over the whole space what
+
+01:02:25.300 --> 01:02:27.730
+the expert would do, and
+make better decisions,
+
+01:02:27.730 --> 01:02:31.070
+and correct, in case,
+we end up in those.
+
+01:02:31.070 --> 01:02:33.827
+So in DAGGER, we do this
+over and over and over again.
+
+01:02:33.827 --> 01:02:35.660
+And there's some nice
+theoretical guarantees
+
+01:02:35.660 --> 01:02:37.860
+of what you'll converge
+to when you do this.
+
+01:02:37.860 --> 01:02:39.920
+And what they did is
+to show this for things
+
+01:02:39.920 --> 01:02:42.210
+like driving, driving
+in a simulated domain,
+
+01:02:42.210 --> 01:02:44.450
+like a Mario Kart
+or a video game,
+
+01:02:44.450 --> 01:02:47.330
+and show that they could
+learn quickly how to get
+
+01:02:47.330 --> 01:02:48.920
+a very good policy
+that didn't suffer
+
+01:02:48.920 --> 01:02:52.400
+from these kind of
+compounding errors.
+
+01:02:52.400 --> 01:02:54.110
+Can anybody think
+of what a limitation
+
+01:02:54.110 --> 01:02:57.570
+might be of doing this
+over behavior cloning?
+
+01:02:57.570 --> 01:02:58.307
+Yeah.
+
+01:02:58.307 --> 01:02:59.800
+[INAUDIBLE]
+
+01:02:59.800 --> 01:03:00.670
+Exactly.
+
+01:03:00.670 --> 01:03:01.760
+It's super expensive.
+
+01:03:01.760 --> 01:03:02.260
+Yeah.
+
+01:03:02.260 --> 01:03:04.210
+So you have to--
+
+01:03:04.210 --> 01:03:06.010
+basically, it's like
+you have to have
+
+01:03:06.010 --> 01:03:08.177
+that coach, or your teacher,
+or your expert with you
+
+01:03:08.177 --> 01:03:09.277
+the whole learning.
+
+01:03:09.277 --> 01:03:11.860
+So the nice thing about behavior
+cloning is you get data once,
+
+01:03:11.860 --> 01:03:13.420
+the data might
+already be available,
+
+01:03:13.420 --> 01:03:15.470
+and then you can
+just learn from it.
+
+01:03:15.470 --> 01:03:18.760
+Here you have to have
+constant supervision.
+
+01:03:18.760 --> 01:03:20.690
+Now, in some cases, that
+might be reasonable.
+
+01:03:20.690 --> 01:03:24.500
+But in most settings, that's
+going to be really useful.
+
+01:03:24.500 --> 01:03:27.350
+So this is very
+human in the loop.
+
+01:03:27.350 --> 01:03:30.170
+Human has to supervise.
+
+01:03:33.250 --> 01:03:34.910
+And so I think
+for those reasons,
+
+01:03:34.910 --> 01:03:38.117
+that's one of the
+reasons that in robotics
+
+01:03:38.117 --> 01:03:39.700
+and some other areas,
+people certainly
+
+01:03:39.700 --> 01:03:41.030
+have built a lot on DAGGER.
+
+01:03:41.030 --> 01:03:44.140
+But I don't think it's as
+popular as behavior cloning,
+
+01:03:44.140 --> 01:03:48.308
+because it really does require
+a lot more work of the human.
+
+01:03:48.308 --> 01:03:50.350
+All right, so a second
+thing you might want to do
+
+01:03:50.350 --> 01:03:53.770
+is learn a reward.
+
+01:03:53.770 --> 01:03:55.600
+So you might say,
+all right, there's--
+
+01:03:55.600 --> 01:03:57.583
+I'd to actually figure
+out what the reward is.
+
+01:03:57.583 --> 01:03:59.250
+You might want this
+for several reasons.
+
+01:03:59.250 --> 01:04:00.708
+You might want to
+learn the reward,
+
+01:04:00.708 --> 01:04:03.050
+because you want to
+understand something
+
+01:04:03.050 --> 01:04:04.275
+about human decision-making.
+
+01:04:04.275 --> 01:04:05.650
+Like, you might
+say, all right, I
+
+01:04:05.650 --> 01:04:08.120
+want to understand how
+surgeons are making trade-offs
+
+01:04:08.120 --> 01:04:11.340
+when they're dealing with really
+complicated situations of like,
+
+01:04:11.340 --> 01:04:13.800
+how do I trade off time or
+risk or things like that.
+
+01:04:13.800 --> 01:04:16.220
+And maybe it's really
+hard, or just their time
+
+01:04:16.220 --> 01:04:19.020
+is really valuable to ask
+them lots of questions.
+
+01:04:19.020 --> 01:04:21.440
+But you really would like to
+understand that preference
+
+01:04:21.440 --> 01:04:22.230
+structure.
+
+01:04:22.230 --> 01:04:23.270
+So that's one goal.
+
+01:04:23.270 --> 01:04:25.610
+And another is that
+you might want to use
+
+01:04:25.610 --> 01:04:27.037
+that then to learn a policy.
+
+01:04:27.037 --> 01:04:29.370
+You might say like, if I can
+extract that from the data,
+
+01:04:29.370 --> 01:04:31.160
+then I can learn a
+policy from that.
+
+01:04:31.160 --> 01:04:32.870
+And you'll see
+that in Homework 3,
+
+01:04:32.870 --> 01:04:35.460
+because we're going to be
+doing RLHF as part of that.
+
+01:04:35.460 --> 01:04:37.670
+We're going to try to
+learn from preferences.
+
+01:04:37.670 --> 01:04:39.170
+So there's lots of
+reasons you might
+
+01:04:39.170 --> 01:04:41.070
+want to be able to
+learn a reward function.
+
+01:04:41.070 --> 01:04:43.500
+So in this case, we're going
+to be in a similar setting.
+
+01:04:43.500 --> 01:04:45.917
+We're going to still have a
+state space, and action space,
+
+01:04:45.917 --> 01:04:48.300
+and a transition model, but
+still no reward function.
+
+01:04:48.300 --> 01:04:50.467
+It's still going to have
+some expert demonstrations.
+
+01:04:50.467 --> 01:04:53.030
+And what we want to do is
+infer the reward function
+
+01:04:53.030 --> 01:04:58.050
+the expert was using implicitly
+to make their decisions.
+
+01:05:01.060 --> 01:05:03.490
+And what we're going
+to assume for now
+
+01:05:03.490 --> 01:05:05.960
+is that the teacher's
+policy is optimal.
+
+01:05:05.960 --> 01:05:08.980
+So you can call it expert--
+
+01:05:08.980 --> 01:05:12.910
+the teacher, the expert's
+policy is optimal.
+
+01:05:12.910 --> 01:05:16.960
+So let's think about what
+we can infer from that.
+
+01:05:16.960 --> 01:05:19.300
+So if you see someone's
+demonstrations,
+
+01:05:19.300 --> 01:05:22.620
+and you know that
+their optimal--
+
+01:05:22.620 --> 01:05:28.560
+so teacher, I'll use teacher,
+equals to expert for this thing.
+
+01:05:28.560 --> 01:05:31.550
+If you see these, and
+you know it's optimal,
+
+01:05:31.550 --> 01:05:34.860
+is there a single unique R that
+makes teacher's policy optimal?
+
+01:05:34.860 --> 01:05:36.113
+Are there many?
+
+01:05:36.113 --> 01:05:38.030
+Does it depend on the
+Markov decision process?
+
+01:05:38.030 --> 01:05:38.738
+Are you not sure?
+
+01:05:41.910 --> 01:05:44.285
+Now, remember, we know that
+the actual policy is optimal.
+
+01:06:22.990 --> 01:06:25.910
+If you think there are many, I'd
+like you to give me an example.
+
+01:06:25.910 --> 01:06:29.525
+A simple one, which would
+make things optimal.
+
+01:06:29.525 --> 01:06:31.650
+I mean, not in the thing,
+but I'll ask in a second.
+
+01:06:43.950 --> 01:06:46.100
+All right, why don't we
+just do a quick check.
+
+01:06:46.100 --> 01:06:48.240
+And talk to a neighbor,
+and see what you find.
+
+01:06:52.072 --> 01:06:55.425
+[SIDE CONVERSATIONS]
+
+01:08:58.240 --> 01:08:59.170
+OK, good.
+
+01:08:59.170 --> 01:09:02.050
+So almost everybody said the
+answer is B, which is true.
+
+01:09:02.050 --> 01:09:03.220
+There is many.
+
+01:09:03.220 --> 01:09:06.120
+Does anybody want to tell
+me kind of a silly one
+
+01:09:06.120 --> 01:09:09.760
+that any policy
+is optimal under?
+
+01:09:09.760 --> 01:09:10.260
+Yeah.
+
+01:09:14.189 --> 01:09:15.930
+To scale by a constant factor.
+
+01:09:15.930 --> 01:09:16.990
+Yeah, that's great.
+
+01:09:16.990 --> 01:09:18.189
+And I was hearing
+that, too, over there.
+
+01:09:18.189 --> 01:09:19.029
+So if you scale--
+
+01:09:19.029 --> 01:09:21.071
+if you take a reward
+function and you multiply it
+
+01:09:21.071 --> 01:09:24.689
+by a positive constant, then
+that can't change the policy.
+
+01:09:24.689 --> 01:09:26.370
+0 works, too.
+
+01:09:26.370 --> 01:09:30.000
+So you can just use 0,
+and any policy is optimal
+
+01:09:30.000 --> 01:09:32.580
+if you never get reward.
+
+01:09:32.580 --> 01:09:35.979
+So I bring this up
+not to trivialize it,
+
+01:09:35.979 --> 01:09:39.660
+but just to highlight that
+this is a huge identifiability
+
+01:09:39.660 --> 01:09:40.470
+problem.
+
+01:09:40.470 --> 01:09:42.450
+There is not a
+single R. Even if you
+
+01:09:42.450 --> 01:09:44.760
+know that the
+demonstrations are expert,
+
+01:09:44.760 --> 01:09:46.260
+there's not a single
+reward function
+
+01:09:46.260 --> 01:09:47.700
+that's compatible with them.
+
+01:09:47.700 --> 01:09:48.700
+So that's a problem.
+
+01:09:48.700 --> 01:09:50.408
+And that's something
+to keep in mind when
+
+01:09:50.408 --> 01:09:53.640
+we start getting
+into RLHF and DPO
+
+01:09:53.640 --> 01:09:57.245
+shortly, that this
+is either you need
+
+01:09:57.245 --> 01:09:58.870
+to be making other
+sorts of assumptions
+
+01:09:58.870 --> 01:10:01.243
+to constrain your reward
+function or, in general,
+
+01:10:01.243 --> 01:10:03.160
+we're going to have to
+make additional choices
+
+01:10:03.160 --> 01:10:05.110
+or constraints,
+because otherwise this
+
+01:10:05.110 --> 01:10:07.870
+is not identifiable problem.
+
+01:10:07.870 --> 01:10:08.640
+OK, great.
+
+01:10:11.850 --> 01:10:13.980
+So one thing some
+people do to try
+
+01:10:13.980 --> 01:10:18.132
+to think about how we might
+do this is to think about--
+
+01:10:18.132 --> 01:10:19.860
+[INAUDIBLE]
+
+01:10:19.860 --> 01:10:21.430
+What happened?
+
+01:10:21.430 --> 01:10:23.153
+I was editing two
+sets of slides.
+
+01:10:23.153 --> 01:10:25.070
+And I think the other
+one is now well updated.
+
+01:10:25.070 --> 01:10:26.710
+But this one was
+not, unfortunately.
+
+01:10:26.710 --> 01:10:30.880
+In any case, we talked
+briefly about value function
+
+01:10:30.880 --> 01:10:32.930
+approximation through
+deep Q-learning.
+
+01:10:32.930 --> 01:10:34.600
+Deep Q-learning
+naturally implies
+
+01:10:34.600 --> 01:10:36.410
+that we would use a
+deep neural network,
+
+01:10:36.410 --> 01:10:38.560
+but you could use a
+linear value function just
+
+01:10:38.560 --> 01:10:41.050
+like a very shallow network.
+
+01:10:41.050 --> 01:10:43.270
+The idea here--
+and this is all--
+
+01:10:43.270 --> 01:10:45.327
+this work predated
+deep Q-learning--
+
+01:10:45.327 --> 01:10:47.410
+is to think about, generally,
+where your reward is
+
+01:10:47.410 --> 01:10:48.650
+linear over the features.
+
+01:10:48.650 --> 01:10:50.870
+So your reward of s.
+
+01:10:50.870 --> 01:10:54.535
+So here, we're just doing
+reward respect to states is w.
+
+01:10:54.535 --> 01:10:56.320
+W is just going to
+be a feature vector.
+
+01:10:56.320 --> 01:10:57.880
+W is just going to be a vector.
+
+01:10:57.880 --> 01:10:58.720
+X of s.
+
+01:10:58.720 --> 01:11:02.120
+And x of s here is just
+a feature representation.
+
+01:11:02.120 --> 01:11:08.040
+So this is just features are xs.
+
+01:11:08.040 --> 01:11:09.750
+So that, for example,
+could be like
+
+01:11:09.750 --> 01:11:12.600
+if I'm a robot, if this is
+my current location, what's
+
+01:11:12.600 --> 01:11:13.720
+the distance to that wall?
+
+01:11:13.720 --> 01:11:16.000
+What's the distance to that
+wall, that wall, and this wall?
+
+01:11:16.000 --> 01:11:17.350
+That would be a set of features.
+
+01:11:17.350 --> 01:11:19.600
+And then, I could have a
+weighted combination of those
+
+01:11:19.600 --> 01:11:22.860
+to give me the reward
+of me standing here.
+
+01:11:22.860 --> 01:11:25.740
+And the goal is to identify
+the weight vector w given
+
+01:11:25.740 --> 01:11:29.220
+a set of demonstrations.
+
+01:11:29.220 --> 01:11:32.520
+So in that case, you can also
+express the resulting value
+
+01:11:32.520 --> 01:11:35.180
+function for a policy
+as a combination
+
+01:11:35.180 --> 01:11:36.305
+of these weighted features.
+
+01:11:39.110 --> 01:11:40.690
+And let me just write it out.
+
+01:11:40.690 --> 01:11:42.540
+So let me just write
+it out, particularly,
+
+01:11:42.540 --> 01:11:45.277
+because we didn't do
+it in class very much.
+
+01:11:45.277 --> 01:11:47.110
+I'm going to write out
+what that looks like.
+
+01:11:47.110 --> 01:11:50.560
+So it's the states we
+reach under this policy.
+
+01:11:50.560 --> 01:11:56.430
+This time step t equals 0 to
+infinity gamma T of our weight
+
+01:11:56.430 --> 01:12:00.090
+vector, it's unknown, times
+our feature representation
+
+01:12:00.090 --> 01:12:02.730
+for that time step
+given we start at s0.
+
+01:12:02.730 --> 01:12:06.070
+But note here, that
+w is always the same,
+
+01:12:06.070 --> 01:12:09.190
+so we can just take this out.
+
+01:12:09.190 --> 01:12:13.990
+So we have wT, the
+expected value of s pi.
+
+01:12:13.990 --> 01:12:16.690
+And this should start to look
+somewhat familiar, because it's
+
+01:12:16.690 --> 01:12:19.750
+going to look like these
+weird discounted features
+
+01:12:19.750 --> 01:12:23.320
+that we've seen sort of before.
+
+01:12:23.320 --> 01:12:28.380
+So we can also call
+this wT mu of pi
+
+01:12:28.380 --> 01:12:37.410
+where this is the state
+distribution under discounted
+
+01:12:37.410 --> 01:12:41.280
+state distribution under pi.
+
+01:12:41.280 --> 01:12:43.970
+OK, we've seen this before where
+we go sort of back and forth
+
+01:12:43.970 --> 01:12:45.720
+between thinking of
+there being time steps
+
+01:12:45.720 --> 01:12:47.410
+and thinking of us as
+sort of saying, well,
+
+01:12:47.410 --> 01:12:49.440
+over all time, how much
+time do we spend in each
+
+01:12:49.440 --> 01:12:51.360
+of the different states?
+
+01:12:51.360 --> 01:12:56.160
+So in particular
+here, I've defined mu
+
+01:12:56.160 --> 01:12:58.500
+to just be the discounted
+weighted frequency of state
+
+01:12:58.500 --> 01:13:02.320
+features starting in
+a particular state.
+
+01:13:02.320 --> 01:13:03.740
+So why have I done this?
+
+01:13:03.740 --> 01:13:06.910
+Well, I've done this to say we
+can relate what the value is
+
+01:13:06.910 --> 01:13:09.940
+to just a linear combination
+under this linear reward
+
+01:13:09.940 --> 01:13:13.240
+function, a linear combination
+of my weight feature, which
+
+01:13:13.240 --> 01:13:16.870
+I don't know, times my
+feature distribution.
+
+01:13:16.870 --> 01:13:20.540
+And that's good, because
+I have access to features.
+
+01:13:20.540 --> 01:13:23.170
+I have access to
+trajectories that were
+
+01:13:23.170 --> 01:13:24.700
+demonstrated by my experts.
+
+01:13:24.700 --> 01:13:27.310
+And I can use that to extract
+the features of those states
+
+01:13:27.310 --> 01:13:28.815
+and compute something like mu.
+
+01:13:32.810 --> 01:13:35.450
+But we don't know what
+w is yet, so let's think
+
+01:13:35.450 --> 01:13:38.640
+of what we could do.
+
+01:13:38.640 --> 01:13:42.750
+So the goal here is that we want
+to identify the weight vector w
+
+01:13:42.750 --> 01:13:44.410
+given a set of demonstrations.
+
+01:13:44.410 --> 01:13:48.610
+We've just seen that we can
+rewrite the value of a policy pi
+
+01:13:48.610 --> 01:13:54.720
+if these rewards are linear
+as wT mu of pi, where it's
+
+01:13:54.720 --> 01:13:58.150
+the discounted state frequency.
+
+01:13:58.150 --> 01:14:02.400
+All right, so what we
+know is that V star
+
+01:14:02.400 --> 01:14:05.610
+for the optimal policy is
+greater than or equal to V
+
+01:14:05.610 --> 01:14:08.880
+pi for any other policy.
+
+01:14:08.880 --> 01:14:17.040
+And that means that
+w pi of mu pi star
+
+01:14:17.040 --> 01:14:26.780
+has to be greater than or equal
+to w pi of mu pi for all pi
+
+01:14:26.780 --> 01:14:31.140
+where this is observed.
+
+01:14:31.140 --> 01:14:35.520
+So [INAUDIBLE] experts.
+
+01:14:35.520 --> 01:14:40.380
+So what it means is that
+if I pick any other policy
+
+01:14:40.380 --> 01:14:42.600
+and I generate what
+are the state features
+
+01:14:42.600 --> 01:14:45.510
+you'd get under running
+that policy in the world,
+
+01:14:45.510 --> 01:14:48.000
+that distribution
+of features has
+
+01:14:48.000 --> 01:14:51.840
+to have lower reward than
+the features I've actually
+
+01:14:51.840 --> 01:14:53.580
+observed in my
+data, because I've
+
+01:14:53.580 --> 01:14:55.350
+assumed my expert is optimal.
+
+01:14:55.350 --> 01:14:57.190
+So my experts
+demonstrated things.
+
+01:14:57.190 --> 01:14:58.210
+It's optimal.
+
+01:14:58.210 --> 01:14:59.850
+And when they
+demonstrated things,
+
+01:14:59.850 --> 01:15:02.130
+like let's say they're
+controlling a robot
+
+01:15:02.130 --> 01:15:04.260
+and the robot spends
+all this time over
+
+01:15:04.260 --> 01:15:05.770
+in this part of the room.
+
+01:15:05.770 --> 01:15:07.900
+And if they spend time
+over this part of the room,
+
+01:15:07.900 --> 01:15:10.660
+then all my features are
+going to come from over here.
+
+01:15:10.660 --> 01:15:16.010
+And that means that any
+other policy that I use,
+
+01:15:16.010 --> 01:15:18.410
+its features have
+to have a lower
+
+01:15:18.410 --> 01:15:21.205
+weight if they don't match what
+the features are of the expert.
+
+01:15:25.730 --> 01:15:27.300
+Regardless of what w is, right?
+
+01:15:27.300 --> 01:15:29.630
+Because this has to hold.
+
+01:15:29.630 --> 01:15:34.620
+So this-- for the w that we
+pick, this has to be true.
+
+01:15:34.620 --> 01:15:41.060
+So you can rewrite that as
+saying that the value of V star
+
+01:15:41.060 --> 01:15:43.490
+has to be greater than or
+equal to V, which means that
+
+01:15:43.490 --> 01:15:44.875
+the value under--
+
+01:15:47.980 --> 01:15:51.383
+yeah, we can just write
+it down in terms of this
+
+01:15:51.383 --> 01:15:52.550
+and the resulting frequency.
+
+01:15:52.550 --> 01:15:54.580
+So therefore, the
+expert's demonstrations
+
+01:15:54.580 --> 01:15:57.490
+are from the optimal policy to
+identify sufficient to find a w
+
+01:15:57.490 --> 01:15:59.800
+star such that this holds.
+
+01:15:59.800 --> 01:16:03.970
+So we know this has to be true
+under the true expert that--
+
+01:16:03.970 --> 01:16:07.090
+under the true w, it
+has to be that features
+
+01:16:07.090 --> 01:16:09.190
+we get under the
+expert policy have
+
+01:16:09.190 --> 01:16:12.280
+to have a higher reward
+than the features we
+
+01:16:12.280 --> 01:16:13.880
+get under any other policy.
+
+01:16:13.880 --> 01:16:17.710
+So this gives us a constraint.
+
+01:16:17.710 --> 01:16:21.320
+It says when we are searching
+for what w is, because remember,
+
+01:16:21.320 --> 01:16:25.790
+w determines our reward
+function, this has to hold.
+
+01:16:25.790 --> 01:16:26.680
+[INAUDIBLE]
+
+01:16:30.250 --> 01:16:33.880
+And then what we can do is--
+
+01:16:33.880 --> 01:16:36.250
+so it's sufficient
+to say, well, what
+
+01:16:36.250 --> 01:16:38.530
+would be one thing we could
+do to be optimal if we
+
+01:16:38.530 --> 01:16:39.800
+wanted to get to a policy?
+
+01:16:39.800 --> 01:16:43.970
+Well, we just need to match
+the features of the expert.
+
+01:16:43.970 --> 01:16:47.260
+We need a policy that induces
+a same distribution of states
+
+01:16:47.260 --> 01:16:49.060
+as the expert.
+
+01:16:49.060 --> 01:16:53.860
+So in general, if you have a
+policy such that the features
+
+01:16:53.860 --> 01:16:57.070
+you generate under that policy
+are really close to the features
+
+01:16:57.070 --> 01:17:02.910
+you get under pi star, then
+for all w with w infinity
+
+01:17:02.910 --> 01:17:05.380
+less equal to 1-- this is
+using Holder's inequality.
+
+01:17:05.380 --> 01:17:08.520
+You're guaranteed that
+the reward of this policy
+
+01:17:08.520 --> 01:17:12.390
+is very close to the reward
+of the optimal policy
+
+01:17:12.390 --> 01:17:15.120
+or your expert policy.
+
+01:17:15.120 --> 01:17:17.580
+And all of this
+is just to say you
+
+01:17:17.580 --> 01:17:21.750
+can reduce the problem of
+reward learning and policy
+
+01:17:21.750 --> 01:17:24.390
+learning, in this case,
+to feature matching.
+
+01:17:24.390 --> 01:17:26.470
+That's kind of the high
+level idea, is to say,
+
+01:17:26.470 --> 01:17:29.080
+in the case where you don't
+observe the reward directly,
+
+01:17:29.080 --> 01:17:32.650
+but you have access to optimal
+demonstrations by an expert,
+
+01:17:32.650 --> 01:17:36.330
+all you need to do is to
+find a policy and a reward
+
+01:17:36.330 --> 01:17:40.743
+function that allows you
+to match those features.
+
+01:17:40.743 --> 01:17:43.285
+Because those are the features
+that we know have high reward.
+
+01:17:47.531 --> 01:17:49.490
+Now, as we've
+already talked about,
+
+01:17:49.490 --> 01:17:51.730
+there is still an infinite
+number of reward functions
+
+01:17:51.730 --> 01:17:53.170
+with the same optimal policy.
+
+01:17:53.170 --> 01:17:55.400
+So even when we think about
+this mapping to features,
+
+01:17:55.400 --> 01:17:59.080
+it doesn't solve the
+issue we just identified.
+
+01:17:59.080 --> 01:18:01.390
+And there are many
+stochastic policies that
+
+01:18:01.390 --> 01:18:03.800
+can match the feature counts.
+
+01:18:03.800 --> 01:18:06.660
+So I haven't told you anything
+yet to solve that big problem.
+
+01:18:06.660 --> 01:18:09.170
+I've just told you sort of
+another way to think about it.
+
+01:18:09.170 --> 01:18:10.880
+And so there's this
+question of how
+
+01:18:10.880 --> 01:18:13.960
+do we pick among all
+these different options.
+
+01:18:13.960 --> 01:18:16.760
+So there's a number of
+different ways to do this.
+
+01:18:16.760 --> 01:18:20.540
+Some of the largest and most
+influential ideas are these two.
+
+01:18:20.540 --> 01:18:25.930
+Maximum entropy inverse
+reinforcement learning and GAIL.
+
+01:18:25.930 --> 01:18:28.000
+And what we'll do
+next time is to talk
+
+01:18:28.000 --> 01:18:30.070
+about maximum entropy
+inverse reinforcement
+
+01:18:30.070 --> 01:18:32.860
+learning, which has been
+very, very influential.
+
+01:18:32.860 --> 01:18:34.430
+So this is in 2008.
+
+01:18:34.430 --> 01:18:36.890
+So we'll pick up on that
+on Thursday-- on Wednesday.
+
+01:18:36.890 --> 01:18:38.440
+Thanks.
+

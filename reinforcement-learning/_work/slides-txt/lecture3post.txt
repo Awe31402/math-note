@@ -1,0 +1,990 @@
+    Lecture 3: Model-Free Policy Evaluation: Policy
+    Evaluation Without Knowing How the World Works
+    Emma Brunskill
+    CS234 Reinforcement Learning
+    Spring 2024
+    Material builds on structure from David Silver’s Lecture 4: Model-Free
+    Prediction. Other resources: Sutton and Barto Jan 1 2018 draft
+    Chapter/Sections: 5.1; 5.5; 6.1-6.3
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How1the
+    / 67Wo
+  L3N1 Refresh Your Knowledge [Polleverywhere Poll]
+    In a tabular MDP asymptotically value iteration will always yield a policy
+    with the same value as the policy returned by policy iteration
+    1   True.
+    2   False
+    3   Not sure
+    Can value iteration require more iterations than |A||S| to compute the
+    optimal value function? (Assume |A| and |S| are small enough that each
+    round of value iteration can be done exactly).
+    1   True.
+    2   False
+    3   Not sure
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How2the
+    / 67Wo
+  L3N1 Refresh Your Knowledge
+    In a tabular MDP asymptotically value iteration will always yield a policy
+    with the same value as the policy returned by policy iteration
+    Answer. True. Both are guaranteed to converge to the optimal value
+    function and a policy with an optimal value
+    Can value iteration require more iterations than |A||S| to compute the
+    optimal value function? (Assume |A| and |S| are small enough that each
+    round of value iteration can be done exactly).
+    Answer: True. As an example, consider a single state, single action MDP
+    where r (s, a) = 1, = .9 and initialize V0 (s) = 0. V ⇤ (s) = 1 1 but after
+    the first iteration of value iteration, V1 (s) = 1.
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How3the
+    / 67Wo
+  Today’s Plan
+    Last Time:
+    Markov reward / decision processes
+    Policy evaluation & control when have true model (of how the world works)
+    Today
+    Policy evaluation without known dynamics & reward models
+    Next Time:
+    Control when don’t have a model of how the world works
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How4the
+    / 67Wo
+  Evaluation through Direct Experience
+    Estimate expected return of policy ⇡
+    Only using data from environment1 (direct experience)
+    Why is this important?
+    What properties do we want from policy evaluation algorithms?
+      1
+    Assume today this experience comes from executing the policy ⇡. Later will
+   consider how to do policy evaluation using data gathered from other policies.
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How5the
+    / 67Wo
+  This Lecture: Policy Evaluation
+    Estimating the expected return of a particular policy if don’t have access to
+    true MDP models
+    Monte Carlo policy evaluation
+    Policy evaluation when don’t have a model of how the world works
+    Given on-policy samples
+    Temporal Di↵erence (TD)
+    Certainty Equivalence with dynamic programming
+    Batch policy evaluation
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How6the
+    / 67Wo
+  Recall
+    Definition of Return, Gt (for a MRP)
+    Discounted sum of rewards from time step t to horizon
+    2             3
+    Gt = rt + rt+1 +               rt+2 +        rt+3 + · · ·
+    ⇡
+    Definition of State Value Function, V (s)
+    Expected return starting in state s under policy ⇡
+    2             3
+    V ⇡ (s) = E⇡ [Gt |st = s] = E⇡ [rt + rt+1 +                      rt+2 +        rt+3 + · · · |st = s]
+    Definition of State-Action Value Function, Q ⇡ (s, a)
+    Expected return starting in state s, taking action a and following policy ⇡
+    Q ⇡ (s, a) = E⇡ [Gt |st = s, at = a]
+    2                 3
+    = E⇡ [rt + rt+1 +                    rt+2 +            rt+3 + · · · |st = s, at = a]
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How7the
+    / 67Wo
+  Recall: Dynamic Programming for Policy Evaluation
+    In a Markov decision process
+    V ⇡ (s)      =     E⇡ [Gt |st = s]
+    =     E⇡ [rt + rt+1 + 2 rt+2 + 3 rt+3 + · · · |st = s]
+    X
+    =     R(s, ⇡(s)) +      P(s 0 |s, ⇡(s))V ⇡ (s 0 )
+    s 0 2S
+    If given dynamics and reward models, can do policy evaluation through
+    dynamic programming
+    X
+    Vk⇡ (s) = r (s, ⇡(s)) +   p(s 0 |s, ⇡(s))Vk⇡ 1 (s 0 )                                        (1)
+    s 0 2S
+    Note: before convergence, Vk⇡ is an estimate of V ⇡
+    P
+    In Equation 1 we are substituting s 0 2S p(s 0 |s, ⇡(s))Vk⇡ 1 (s 0 ) for
+    E⇡ [rt+1 + rt+2 + 2 rt+3 + · · · |st = s].
+    This substitution is an instance of bootstrapping
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How8the
+    / 67Wo
+  This Lecture: Policy Evaluation
+    Estimating the expected return of a particular policy if don’t have access to
+    true MDP models
+    Monte Carlo policy evaluation
+    Policy evaluation when don’t have a model of how the world work
+    Given on-policy samples
+    Temporal Di↵erence (TD)
+    Certainty Equivalence with dynamic programming
+    Batch policy evaluation
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How9the
+    / 67Wo
+  Monte Carlo (MC) Policy Evaluation
+    2             3                    Ti   t
+    Gt = rt + rt+1 +                rt+2 +        rt+3 + · · · +            rTi in MDP M under policy ⇡
+    V (s) = E⌧ ⇠⇡ [Gt |st = s]
+    ⇡
+    Expectation over trajectories ⌧ generated by following ⇡
+    Simple idea: Value = mean return
+    If trajectories are all finite, sample set of trajectories & average returns
+    Note: all trajectories may not be same length (e.g. consider MDP with
+    terminal states)
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    10the
+    / 67Wo
+  Monte Carlo (MC) Policy Evaluation
+    If trajectories are all finite, sample set of trajectories & average returns
+    Does not require MDP dynamics/rewards
+    Does not assume state is Markov
+    Can be applied to episodic MDPs
+    Averaging over returns from a complete episode
+    Requires each episode to terminate
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    11the
+    / 67Wo
+  First-Visit Monte Carlo (MC) On Policy Evaluation
+   Initialize N(s) = 0, G (s) = 0 8s 2 S
+   Loop
+    Sample episode i = si,1 , ai,1 , ri,1 , si,2 , ai,2 , ri,2 , . . . , si,Ti , , ai,Ti , ri,Ti
+    Define Gi,t = ri,t + ri,t+1 + 2 ri,t+2 + · · ·                  Ti   1
+    ri,Ti as return from time
+    step t onwards in ith episode
+    For each time step t until Ti ( the end of the episode i)
+    If this is the first time t that state s is visited in episode i
+    Increment counter of total first visits: N(s) = N(s) + 1
+    Increment total return G (s) = G (s) + Gi,t
+    Update estimate V ⇡ (s) = G (s)/N(s)
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    12the
+    / 67Wo
+  Every-Visit Monte Carlo (MC) On Policy Evaluation
+   Initialize N(s) = 0, G (s) = 0 8s 2 S
+   Loop
+    Sample episode i = si,1 , ai,1 , ri,1 , si,2 , ai,2 , ri,2 , . . . , si,Ti , , ai,Ti , ri,Ti
+    Define Gi,t = ri,t + ri,t+1 + 2 ri,t+2 + · · ·                  Ti   1
+    ri,Ti as return from time
+    step t onwards in ith episode
+    For each time step t until Ti ( the end of the episode i)
+    state s is the state visited at time step t in episodes i
+    Increment counter of total visits: N(s) = N(s) + 1
+    Increment total return G (s) = G (s) + Gi,t
+    Update estimate V ⇡ (s) = G (s)/N(s)
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    13the
+    / 67Wo
+  Optional Worked Example: MC On Policy Evaluation
+   Initialize N(s) = 0, G (s) = 0 8s 2 S
+   Loop
+    Sample episode i = si,1 , ai,1 , ri,1 , si,2 , ai,2 , ri,2 , . . . , si,Ti , ai,Ti , ri,Ti
+    2                    Ti   1
+    Gi,t = ri,t + ri,t+1 +                ri,t+2 + · · ·            ri,Ti
+    For each time step t until Ti ( the end of the episode i)
+    If this is the first time t that state s is visited in episode i (for first visit MC)
+    Increment counter of total first visits: N(s) = N(s) + 1
+    Increment total return G (s) = G (s) + Gi,t
+    Update estimate V ⇡ (s) = G (s)/N(s)
+    Mars rover: R(s) = [ 1 0 0 0 0 0 +10]
+    Trajectory = (s3 , a1 , 0, s2 , a1 , 0, s2 , a1 , 0, s1 , a1 , 1, terminal)
+    Let      < 1. Compute the first visit & every visit MC estimates of s2 .
+    See solutions at the end of the slides
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    14the
+    / 67Wo
+  Incremental Monte Carlo (MC) On Policy Evaluation
+   After each episode i = si,1 , ai,1 , ri,1 , si,2 , ai,2 , ri,2 , . . .
+    2
+    Define Gi,t = ri,t + ri,t+1 +                    ri,t+2 + · · · as return from time step t
+    onwards in ith episode
+    For state s visited at time step t in episode i
+    Increment counter of total visits: N(s) = N(s) + 1
+    Update estimate
+    N(s) 1   Gi,t              1
+    V ⇡ (s) = V ⇡ (s)               +      = V ⇡ (s) +      (Gi,t                                V ⇡ (s))
+    N(s)    N(s)             N(s)
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    15the
+    / 67Wo
+  Incremental Monte Carlo (MC) On Policy Evaluation
+    Sample episode i = si,1 , ai,1 , ri,1 , si,2 , ai,2 , ri,2 , . . . , si,Ti , , ai,Ti , ri,Ti
+    2                    Ti   1
+    Gi,t = ri,t + ri,t+1 +                ri,t+2 + · · ·            ri,Ti
+    for t = 1 : Ti where Ti is the length of the i-th episode
+    V ⇡ (sit ) = V ⇡ (sit ) + ↵(Gi,t        V ⇡ (sit ))
+    We will see many algorithms of this form with a learning rate, target, and
+    incremental update
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    16the
+    / 67Wo
+  Policy Evaluation Diagram
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    17the
+    / 67Wo
+  Policy Evaluation Diagram
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    18the
+    / 67Wo
+  Policy Evaluation Diagram
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    19the
+    / 67Wo
+  Policy Evaluation Diagram
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    20the
+    / 67Wo
+  MC Policy Evaluation
+    V ⇡ (s) = V ⇡ (s) + ↵(Gi,t                  V ⇡ (s))
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    21the
+    / 67Wo
+  MC Policy Evaluation
+    V ⇡ (s) = V ⇡ (s) + ↵(Gi,t                  V ⇡ (s))
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    22the
+    / 67Wo
+  Evaluation of the Quality of a Policy Estimation Approach
+    Consistency: with enough data, does the estimate converge to the true value
+    of the policy?
+    Computational complexity: as get more data, computational cost of
+    updating estimate
+    Memory requirements
+    Statistical efficiency (intuitively, how does the accuracy of the estimate
+    change with the amount of data)
+    Empirical accuracy, often evaluated by mean squared error
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    23the
+    / 67Wo
+  Evaluation of the Quality of a Policy Estimation Approach:
+  Bias, Variance and MSE
+    Consider a statistical model that is parameterized by ✓ and that determines
+    a probability distribution over observed data P(x|✓)
+    Consider a statistic ✓ˆ that provides an estimate of ✓ and is a function of
+    observed data x
+    E.g. for a Gaussian distribution with known variance, the average of a set of
+    i.i.d data points is an estimate of the mean of the Gaussian
+    Definition: the bias of an estimator ✓ˆ is:
+    ˆ = Ex|✓ [✓]
+    Bias✓ (✓)        ˆ             ✓
+    Definition: the variance of an estimator ✓ˆ is:
+    ˆ = Ex|✓ [(✓ˆ
+    Var (✓)                        ˆ 2]
+    E[✓])
+    Definition: mean squared error (MSE) of an estimator ✓ˆ is:
+    ˆ = Var (✓)
+    MSE (✓)       ˆ + Bias✓ (✓)
+    ˆ2
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    24the
+    / 67Wo
+  Evaluation of the Quality of a Policy Estimation Approach:
+  Consistent Estimator
+    Consider a statistical model that is parameterized by ✓ and that determines
+    a probability distribution over observed data P(x|✓)
+    Consider a statistic ✓ˆ that provides an estimate of ✓ and is a function of
+    observed data x
+    Definition: the bias of an estimator ✓ˆ is:
+    ˆ = Ex|✓ [✓]
+    Bias✓ (✓)        ˆ             ✓
+    Let n be the number of data points x used to estimate the parameter ✓ and
+    call the resulting estimate of ✓ using that data ✓ˆn
+    Then the estimator ✓ˆn is consistent if, for all ✏ > 0
+    lim Pr (|✓ˆn        ✓| > ✏) = 0
+    n!1
+    If an estimator is unbiased (bias = 0) is it consistent?
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    25the
+    / 67Wo
+  Properties of Monte Carlo On Policy Evaluators
+   Properties:
+    First-visit Monte Carlo
+    V ⇡ estimator is an unbiased estimator of true E⇡ [Gt |st = s]
+    By law of large numbers, as N(s) ! 1, V ⇡ (s) ! E⇡ [Gt |st = s]
+    Every-visit Monte Carlo
+    V ⇡ every-visit MC estimator is a biased estimator of V ⇡
+    But consistent estimator and often has better MSE
+    Incremental Monte Carlo
+    Properties depends on the learning rate ↵
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    26the
+    / 67Wo
+  Properties of Monte Carlo On Policy Evaluators
+    Update is: V ⇡ (sit ) = V ⇡ (sit ) + ↵k (sj )(Gi,t                 V ⇡ (sit ))
+    where we have allowed ↵ to vary (let k be the total number of updates done
+    so far, for state sit = sj )
+    If
+    1
+    X
+    ↵n (sj )    =     1,
+    n=1
+    X1
+    ↵n2 (sj )   <     1
+    n=1
+    then incremental MC estimate will converge to true policy value V ⇡ (sj )
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    27the
+    / 67Wo
+  Monte Carlo (MC) Policy Evaluation Key Limitations
+    Generally high variance estimator
+    Reducing variance can require a lot of data
+    In cases where data is very hard or expensive to acquire, or the stakes are
+    high, MC may be impractical
+    Requires episodic settings
+    Episode must end before data from episode can be used to update V
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    28the
+    / 67Wo
+  Monte Carlo (MC) Policy Evaluation Summary
+    Aim: estimate V ⇡ (s) given episodes generated under policy ⇡
+    s1 , a1 , r1 , s2 , a2 , r2 , . . . where the actions are sampled from ⇡
+    2             3
+    Gt = rt + rt+1 +                 rt+2 +        rt+3 + · · · under policy ⇡
+    V (s) = E⇡ [Gt |st = s]
+    ⇡
+    Simple: Estimates expectation by empirical average (given episodes sampled
+    from policy of interest)
+    Updates V estimate using sample of return to approximate the expectation
+    Does not assume Markov process
+    Converges to true value under some (generally mild) assumptions
+    Note: Sometimes is preferred over dynamic programming for policy
+    evaluation even if know the true dynamics model and reward
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    29the
+    / 67Wo
+  This Lecture: Policy Evaluation
+    Estimating the expected return of a particular policy if don’t have access to
+    true MDP models
+    Monte Carlo policy evaluation
+    Temporal Di↵erence (TD)
+    Certainty Equivalence with dynamic programming
+    Batch policy evaluation
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    30the
+    / 67Wo
+  Temporal Di↵erence Learning
+    “If one had to identify one idea as central and novel to reinforcement
+    learning, it would undoubtedly be temporal-di↵erence (TD) learning.” –
+    Sutton and Barto 2017
+    Combination of Monte Carlo & dynamic programming methods
+    Model-free
+    Can be used in episodic or infinite-horizon non-episodic settings
+    Immediately updates estimate of V after each (s, a, r , s 0 ) tuple
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    31the
+    / 67Wo
+  Temporal Di↵erence Learning for Estimating V
+    Aim: estimate V ⇡ (s) given episodes generated under policy ⇡
+    2             3
+    Gt = rt + rt+1 +                 rt+2 +        rt+3 + · · · in MDP M under policy ⇡
+    V ⇡ (s) = E⇡ [Gt |st = s]
+    Recall Bellman operator (if know MDP models)
+    X
+    B ⇡ V (s) = r (s, ⇡(s)) +   p(s 0 |s, ⇡(s))V (s 0 )
+    s 0 2S
+    In incremental every-visit MC, update estimate using 1 sample of return (for
+    the current ith episode)
+    V ⇡ (s) = V ⇡ (s) + ↵(Gi,t            V ⇡ (s))
+    Idea: have an estimate of V ⇡ , use to estimate expected return
+    V ⇡ (s) = V ⇡ (s) + ↵([rt + V ⇡ (st+1 )]                   V ⇡ (s))
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    32the
+    / 67Wo
+  Temporal Di↵erence [TD(0)] Learning
+    Aim: estimate V ⇡ (s) given episodes generated under policy ⇡
+    s1 , a1 , r1 , s2 , a2 , r2 , . . . where the actions are sampled from ⇡
+    TD(0) learning / 1-step TD learning: update estimate towards target
+    V ⇡ (st ) = V ⇡ (st ) + ↵([rt + V ⇡ (st+1 )] V ⇡ (st ))
+    |     {z         }
+    TD target
+    TD(0) error:
+    t = rt +       V ⇡ (st+1 )       V ⇡ (st )
+    Can immediately update value estimate after (s, a, r , s 0 ) tuple
+    Don’t need episodic setting
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    33the
+    / 67Wo
+  Temporal Di↵erence [TD(0)] Learning Algorithm
+   Input: ↵
+   Initialize V ⇡ (s) = 0, 8s 2 S
+   Loop
+    Sample tuple (st , at , rt , st+1 )
+    V ⇡ (st ) = V ⇡ (st ) + ↵([rt + V ⇡ (st+1 )] V ⇡ (st ))
+    |     {z         }
+    TD target
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    34the
+    / 67Wo
+  Worked Example TD Learning
+   Input: ↵
+   Initialize V ⇡ (s) = 0, 8s 2 S
+   Loop
+    Sample tuple (st , at , rt , st+1 )
+    V ⇡ (st ) = V ⇡ (st ) + ↵([rt + V ⇡ (st+1 )] V ⇡ (st ))
+    |     {z         }
+    TD target
+   Example Mars rover: R = [ 1 0 0 0 0 0 +10] for any action
+    ⇡(s) = a1 8s,           = 1. any action from s1 and s7 terminates episode
+    Trajectory = (s3 , a1 , 0, s2 , a1 , 0, s2 , a1 , 0, s1 , a1 , 1, terminal)
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    35the
+    / 67Wo
+  Worked Example TD Learning
+   Input: ↵
+   Initialize V ⇡ (s) = 0, 8s 2 S
+   Loop
+    Sample tuple (st , at , rt , st+1 )
+    V ⇡ (st ) = V ⇡ (st ) + ↵([rt + V ⇡ (st+1 )] V ⇡ (st ))
+    |     {z         }
+    TD target
+   Example:
+    Mars rover: R = [ 1 0 0 0 0 0 +10] for any action
+    ⇡(s) = a1 8s,           = 1. any action from s1 and s7 terminates episode
+    Trajectory = (s3 , a1 , 0, s2 , a1 , 0, s2 , a1 , 0, s1 , a1 , 1, terminal)
+    TD estimate of all states (init at 0) with ↵ = 1,                         < 1 at end of this
+    episode?
+    V = [1 0 0 0 0 0 0 0]
+    2
+    First visit MC estimate of V of each state? [1                                0 0 0 0]
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    36the
+    / 67Wo
+  Temporal Di↵erence (TD) Policy Evaluation
+    X
+    V ⇡ (st ) = r (st , ⇡(st )) +                P(st+1 |st , ⇡(st ))V ⇡ (st+1 )
+    st+1
+    V (st ) = V (st ) + ↵([rt + V ⇡ (st+1 )]
+    ⇡             ⇡
+    V ⇡ (st ))
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    37the
+    / 67Wo
+  Check Your Understanding L3N2: Polleverywhere Poll
+  Temporal Di↵erence [TD(0)] Learning Algorithm
+   Input: ↵
+   Initialize V ⇡ (s) = 0, 8s 2 S
+   Loop
+    Sample tuple (st , at , rt , st+1 )
+    V ⇡ (st ) = V ⇡ (st ) + ↵([rt + V ⇡ (st+1 )] V ⇡ (st ))
+    |     {z         }
+    TD target
+   Select all that are true
+       1   If ↵ = 0 TD will weigh the TD target more than the past V estimate
+       2   If ↵ = 1 TD will update the V estimate to the TD target
+       3   If ↵ = 1 TD in MDPs where the policy goes through states with multiple
+    possible next states, V may oscillate forever
+       4   There exist deterministic MDPs where ↵ = 1 TD will converge
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    38the
+    / 67Wo
+  Check Your Understanding L3N2: Polleverywhere Poll
+  Temporal Di↵erence [TD(0)] Learning Algorithm
+   Input: ↵
+   Initialize V ⇡ (s) = 0, 8s 2 S
+   Loop
+    Sample tuple (st , at , rt , st+1 )
+    V ⇡ (st ) = V ⇡ (st ) + ↵([rt + V ⇡ (st+1 )] V ⇡ (st ))
+    |     {z         }
+    TD target
+   Answers. If ↵ = 1 TD will update to the TD target. If ↵ = 1 TD in
+   MDPs where the policy goes through states with multiple possible next
+   states, V may oscillate forever. There exist deterministic MDPs where
+   ↵ = 1 TD will converge.
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    39the
+    / 67Wo
+  Summary: Temporal Di↵erence Learning
+    Combination of Monte Carlo & dynamic programming methods
+    Model-free
+    Bootstraps and samples
+    Can be used in episodic or infinite-horizon non-episodic settings
+    Immediately updates estimate of V after each (s, a, r , s 0 ) tuple
+    Biased estimator (early on will be influenced by initialization, and won’t be
+    unibased estimator)
+    Generally lower variance than Monte Carlo policy evaluation
+    Consistent estimator if learning rate ↵ satisfies same conditions specified for
+    incremental MC policy evaluation to converge
+    Note: algorithm I introduced is TD(0). In general can have
+    approaches that interpolate between TD(0) and Monte Carlo
+    approach
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    40the
+    / 67Wo
+  This Lecture: Policy Evaluation
+    Estimating the expected return of a particular policy if don’t have access to
+    true MDP models
+    Monte Carlo policy evaluation
+    Temporal Di↵erence (TD)
+    Certainty Equivalence with dynamic programming
+    Batch policy evaluation
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    41the
+    / 67Wo
+  Certainty Equivalence V ⇡ MLE MDP Model Estimates
+    Model-based option for policy evaluation without true models
+    After each (si , ai , ri , si+1 ) tuple
+    Recompute maximum likelihood MDP model for (s, a)
+    X   i
+    1
+    P̂(s 0 |s, a) =             (sk = s, ak = a, sk+1 = s 0 )
+    N(s, a)
+    k=1
+    X     i
+    1
+    rˆ(s, a) =              (sk = s, ak = a)rk
+    N(s, a)
+    k=1
+    Compute V ⇡ using MLE MDP 2 (using any dynamic programming method
+    from lecture 2))
+    Optional worked example at end of slides for Mars rover domain.
+    2
+    Requires initializing for all (s, a) pairs
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    42the
+    / 67Wo
+  Certainty Equivalence V ⇡ MLE MDP Model Estimates
+    Model-based option for policy evaluation without true models
+    After each (s, a, r , s 0 ) tuple
+    Recompute maximum likelihood MDP model for (s, a)
+    K    Tk    1
+    1     XX
+    P̂(s 0 |s, a) =                1(sk,t = s, ak,t = a, sk,t+1 = s 0 )
+    N(s, a)  t=1
+    k=1
+    K    Tk   1
+    1     XX
+    rˆ(s, a) =                1(sk,t = s, ak,t = a)rt,k
+    N(s, a)  t=1k=1
+    Compute V ⇡ using MLE MDP
+    Cost: Updating MLE model and MDP planning at each update (O(|S|3 ) for
+    analytic matrix solution, O(|S|2 |A|) for iterative methods)
+    Very data efficient and very computationally expensive
+    Consistent (will converge to right estimate for Markov models)
+    Can also easily be used for o↵-policy evaluation (which we will shortly define
+    and discuss)
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    43the
+    / 67Wo
+  This Lecture: Policy Evaluation
+    Estimating the expected return of a particular policy if don’t have access to
+    true MDP models
+    Monte Carlo policy evaluation
+    Policy evaluation when don’t have a model of how the world work
+    Given on-policy samples
+    Temporal Di↵erence (TD)
+    Certainty Equivalence with dynamic programming
+    Batch policy evaluation
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    44the
+    / 67Wo
+  Batch MC and TD
+    Batch (O✏ine) solution for finite dataset
+    Given set of K episodes
+    Repeatedly sample an episode from K
+    Apply MC or TD(0) to the sampled episode
+    What do MC and TD(0) converge to?
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    45the
+    / 67Wo
+  AB Example: (Ex. 6.4, Sutton & Barto, 2018)
+    Two states A, B with               =1
+    Given 8 episodes of experience:
+    A, 0, B, 0
+    B, 1 (observed 6 times)
+    B, 0
+    Imagine running TD updates over data infinite number of times
+    V (B) =
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    46the
+    / 67Wo
+  AB Example: (Ex. 6.4, Sutton & Barto, 2018)
+    TD Update: V ⇡ (st ) = V ⇡ (st ) + ↵([rt + V ⇡ (st+1 )] V ⇡ (st ))
+    |     {z         }
+    TD target
+    Two states A, B with               =1
+    Given 8 episodes of experience:
+    A, 0, B, 0
+    B, 1 (observed 6 times)
+    B, 0
+    Imagine run TD updates over data infinite number of times
+    V (B) = 0.75 by TD or MC
+    What about V (A)?
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    47the
+    / 67Wo
+  Check Your Understanding L3N3: AB Example: (Ex. 6.4,
+  Sutton & Barto, 2018)
+    TD Update: V ⇡ (st ) = V ⇡ (st ) + ↵([rt + V ⇡ (st+1 )] V ⇡ (st ))
+    |     {z         }
+    TD target
+    Two states A, B with               =1
+    Given 8 episodes of experience:
+    A, 0, B, 0
+    B, 1 (observed 6 times)
+    B, 0
+    Imagine run TD updates over data infinite number of times
+    V (B) = 0.75 by TD or MC
+    What about V (A)?
+    Respond in Poll
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    48the
+    / 67Wo
+  Check Your Understanding L3N3: AB Example: (Ex. 6.4,
+  Sutton & Barto, 2018)
+    TD Update: V ⇡ (st ) = V ⇡ (st ) + ↵([rt + V ⇡ (st+1 )] V ⇡ (st ))
+    |     {z         }
+    TD target
+    Two states A, B with               =1
+    Given 8 episodes of experience:
+    A, 0, B, 0
+    B, 1 (observed 6 times)
+    B, 0
+    Imagine run TD updates over data infinite number of times
+    V (B) = 0.75 by TD or MC
+    What about V (A)?
+    V MC (A) = 0 V TD (A) = .75
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    49the
+    / 67Wo
+  Batch MC and TD: Convergence
+    Monte Carlo in batch setting converges to min MSE (mean squared error)
+    Minimize loss with respect to observed returns
+    In AB example, V (A) = 0
+    TD(0) converges to DP policy V ⇡ for the MDP with the maximum
+    likelihood model estimates
+    Aka same as dynamic programming with certainty equivalence!
+    Maximum likelihood Markov decision process model
+    X   i
+    1
+    P̂(s 0 |s, a) =             (sk = s, ak = a, sk+1 = s 0 )
+    N(s, a)
+    k=1
+    X     i
+    1
+    rˆ(s, a) =              (sk = s, ak = a)rk
+    N(s, a)
+    k=1
+    Compute V ⇡ using this model
+    In AB example, V (A) = 0.75
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    50the
+    / 67Wo
+  Some Important Properties to Evaluate Model-free Policy
+  Evaluation Algorithms
+    Data efficiency & Computational efficiency
+    In simple TD(0), use (s, a, r , s 0 ) once to update V (s)
+    O(1) operation per update
+    In an episode of length L, O(L)
+    In MC have to wait till episode finishes, then also O(L)
+    MC can be more data efficient than simple TD
+    But TD exploits Markov structure
+    If in Markov domain, leveraging this is helpful
+    Dynamic programming with certainty equivalence also uses Markov structure
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    51the
+    / 67Wo
+  Summary: Policy Evaluation
+   Estimating the expected return of a particular policy if don’t have access
+   to true MDP models. Ex. evaluating average purchases per session of new
+   product recommendation system
+    Monte Carlo policy evaluation
+    Policy evaluation when we don’t have a model of how the world works
+    Given on policy samples
+    Given o↵ policy samples
+    Temporal Di↵erence (TD)
+    Dynamic Programming with certainty equivalence
+    *Understand what MC vs TD methods compute in batch evaluations
+    Metrics / Qualities to evaluate and compare algorithms
+    Uses Markov assumption
+    Accuracy / MSE / bias / variance
+    Data efficiency
+    Computational efficiency
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    52the
+    / 67Wo
+  Today’s Plan
+    Last Time:
+    Markov reward / decision processes
+    Policy evaluation & control when have true model (of how the world works)
+    Today
+    Policy evaluation without known dynamics & reward models
+    Next Time:
+    Control when don’t have a model of how the world works
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    53the
+    / 67Wo
+  Optional Worked Example MC On Policy Evaluation
+  Answers
+   Initialize N(s) = 0, G (s) = 0 8s 2 S
+   Loop
+    Sample episode i = si,1 , ai,1 , ri,1 , si,2 , ai,2 , ri,2 , . . . , si,Ti , ai,Ti , ri,Ti
+    2                    Ti   1
+    Gi,t = ri,t + ri,t+1 +                ri,t+2 + · · ·            ri,Ti
+    For each time step t until Ti ( the end of the episode i)
+    If this is the first time t that state s is visited in episode i
+    Increment counter of total first visits: N(s) = N(s) + 1
+    Increment total return G (s) = G (s) + Gi,t
+    Update estimate V ⇡ (s) = G (s)/N(s)
+    Mars rover: R = [ 1 0 0 0 0 0 +10] for any action
+    Trajectory = (s3 , a1 , 0, s2 , a1 , 0, s2 , a1 , 0, s1 , a1 , 1, terminal)
+    Let      < 1. Compare the first visit & every visit MC estimates of s2 .
+    2
+    +
+    First visit: V MC (s2 ) =             2
+    , Every visit: V MC (s2 ) =        2
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    54the
+    / 67Wo
+  Optional Check Your Understanding L3 Incremental MC
+  (State if each is True or False)
+   First or Every Visit MC
+    Sample episode i = si,1 , ai,1 , ri,1 , si,2 , ai,2 , ri,2 , . . . , si,Ti , ai,Ti , ri,Ti
+    2                      Ti   1
+    Gi,t = ri,t + ri,t+1 +                 ri,t+2 + · · ·              ri,Ti
+    For all s, for first or every time t that state s is visited in episode i
+    N(s) = N(s) + 1, G (s) = G (s) + Gi,t
+    Update estimate V ⇡ (s) = G (s)/N(s)
+   Incremental MC
+    Sample episode i = si,1 , ai,1 , ri,1 , si,2 , ai,2 , ri,2 , . . . , si,Ti , ai,Ti , ri,Ti
+    2                      Ti   1
+    Gi,t = ri,t + ri,t+1 +                 ri,t+2 + · · ·              ri,Ti
+    for t = 1 : Ti where Ti is the length of the i-th episode
+    V ⇡ (sit ) = V ⇡ (sit ) + ↵(Gi,t          V ⇡ (sit ))
+    1   Incremental MC with ↵ = 1 is the same as first visit MC
+    2   Incremental MC with ↵ = N(s1 ) is the same as every visit MC
+    it
+    3   Incremental MC with ↵ > N(s1 ) could be helpful in non-stationary domains
+    it
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    57the
+    / 67Wo
+  Check Your Understanding L3N1: Polleverywhere Poll
+  Incremental MC Answers
+   First or Every Visit MC
+    Sample episode i = si,1 , ai,1 , ri,1 , si,2 , ai,2 , ri,2 , . . . , si,T , ai,T , ri,T
+    i       i          i
+    2
+    Gi,t = ri,t +      ri,t+1 +        ri,t+2 + · · · Ti    1
+    ri,T
+    i
+    For all s, for first or every time t that state s is visited in episode i
+    N(s) = N(s) + 1, G (s) = G (s) + Gi,t
+    Update estimate V ⇡ (s) = G (s)/N(s)
+   Incremental MC
+    Sample episode i = si,1 , ai,1 , ri,1 , si,2 , ai,2 , ri,2 , . . . , si,T , ai,T , ri,T
+    i       i          i
+    for t = 1 : Ti where Ti is the length of the i-th episode
+    V ⇡ (sit ) = V ⇡ (sit ) + ↵(Gi,t        V ⇡ (sit ))
+    1   Incremental MC with ↵ = 1 is the same as first visit MC
+    false
+    2   Incremental MC with ↵ = N(s1 ) is the same as every visit MC
+    it
+    true
+    3   Incremental MC with ↵ > N(s1 ) could help in non-stationary domains
+    it
+    true
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    58the
+    / 67Wo
+  Certainty Equivalence V ⇡ MLE MDP Worked Example
+    !"          !#         !$         !%        !&          !'           !(
+    ) !" = +1    ) !# = 0   ) !$ = 0   ) !% = 0   ) !& = 0   ) !' = 0   ) !( = +10
+    89/:                                                              ./01/!123
+    .2456 7214                                                          .2456 7214
+    Mars rover: R = [ 1 0 0 0 0 0 +10] for any action
+    ⇡(s) = a1 8s,           = 1. any action from s1 and s7 terminates episode
+    Trajectory = (s3 , a1 , 0, s2 , a1 , 0, s2 , a1 , 0, s1 , a1 , 1, terminal)
+    2
+    First visit MC estimate of V of each state? [1                                                                      0 0 0 0]
+    TD estimate of all states (init at 0) with ↵ = 1 is [1 0 0 0 0 0 0]
+    Optional exercise: What is the certainty equivalent estimate?
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    59the
+    / 67Wo
+  Certainty Equivalence V ⇡ MLE MDP Worked Ex Solution
+    !"          !#         !$         !%        !&          !'           !(
+    ) !" = +1    ) !# = 0   ) !$ = 0   ) !% = 0   ) !& = 0   ) !' = 0   ) !( = +10
+    89/:                                                              ./01/!123
+    .2456 7214                                                          .2456 7214
+    Mars rover: R = [ 1 0 0 0 0 0 +10] for any action
+    ⇡(s) = a1 8s,           = 1. any action from s1 and s7 terminates episode
+    Trajectory = (s3 , a1 , 0, s2 , a1 , 0, s2 , a1 , 0, s1 , a1 , 1, terminal)
+    2
+    First visit MC estimate of V of each state? [1                                                                        0 0 0 0]
+    TD estimate of all states (init at 0) with ↵ = 1 is [1 0 0 0 0 0 0]
+    Optional exercise: What is the certainty equivalent estimate?
+    rˆ = [1 0 0 0 0 0 0], p̂(terminate|s1 , a1 ) = p̂(s2 |s3 , a1 ) = 1
+    p̂(s2 |s2 , a1 ) = 0.5 =p̂(s1 |s2 , a1 )
+    2
+    V = [0 1 ⇤0.5
+    0.5
+    ⇤0.5
+    1 0.5        0 0 0 0]
+    Lecture 3: Model-Free Policy Evaluation: Policy Evaluation
+    Spring
+    Without
+    2024Knowing How
+    60the
+    / 67Wo

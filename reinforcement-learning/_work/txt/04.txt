@@ -1,0 +1,1661 @@
+[00:05] All right.
+[00:06] Come back.
+[00:07] We're going to start lecture 4 in reinforcement learning.
+[00:10] So we're going to be covering today Q-learning,
+[00:13] and we're going to cover Deep Q-learning.
+[00:15] This result came out in roughly 2014.
+[00:17] And I remember it being a really big deal,
+[00:19] because one of the big conferences, Neural Information
+[00:21] Processing Systems, DeepMind came
+[00:24] and had this amazing demonstration that they were
+[00:26] able to now have an agent that could learn to play
+[00:29] video games really well.
+[00:31] And an important thing to note here
+[00:33] is like they are doing video games from pixel input.
+[00:36] So like they're just getting the same input as what we do.
+[00:38] And what the agent was learning to do
+[00:40] is to control the game through this and through reinforcement
+[00:44] learning.
+[00:45] And so we'll talk today about the algorithm
+[00:47] that they did to do that, and we'll build up to that point.
+[00:50] And this is a short video they show to just illustrate
+[00:53] how the agent is learning through direct experience
+[00:58] to try to optimize the score.
+[01:00] And so what it learns in this case
+[01:01] is it starts to learn particular strategies that
+[01:03] allow it to do really well, which may or may not
+[01:07] be the same ones as what humans would use.
+[01:10] And so it was pretty incredible.
+[01:11] This was one of the sort of most impressive successes
+[01:15] of reinforcement learning at this point,
+[01:17] particularly at trying to do tasks that humans can do
+[01:20] as well and from pixel inputs.
+[01:23] So we're going to see today how that algorithm works.
+[01:28] All right.
+[01:29] But before we do that, let's start with a quick,
+[01:30] check your understanding.
+[01:32] These are posted inside of Ed.
+[01:34] And this asks you to think about the policy improvement stage.
+[01:38] So we're going to be talking today
+[01:39] a lot about learning through direct experience and scaling
+[01:43] up towards function approximation with doing that.
+[01:45] But first, let's think about when
+[01:48] we're doing this, what sort of form the policy has?
+[01:52] And then as we do this evaluation--
+[01:55] we do this sort of repeated evaluation and policy
+[01:57] improvement, what happens in this case?
+[02:07] These are the first two questions on the polls.
+[02:35] Sorry, I just joined the class.
+[02:36] The poll?
+[02:37] It's on Ed.
+[02:39] Yeah.
+[02:40] What's your name?
+[02:42] Thanks, yeah.
+[02:42] So if anybody is not-- is new to class, you can go to Ed.
+[02:46] You should be able to get to that through Canvas.
+[03:29] All right.
+[03:30] We have good agreement on the first one.
+[03:31] This policy is stochastic under the assumption
+[03:34] that for each state, there's a unique max.
+[03:37] And it means that the new policy will be deterministic.
+[03:39] So almost I think, everybody said that correctly,
+[03:41] which is great.
+[03:43] So now-- so this is the--
+[03:47] it's the answer for this.
+[03:48] But there's some disagreement about the second one.
+[03:51] So why don't you turn to a neighbor
+[03:52] and compare what you got for whether you
+[03:55] can compute Q pi i plus 1 by using this
+[03:59] to generate new trajectories?
+[04:25] And remember, what I mean by this
+[04:26] is I want to know whether or not you can get the state action
+[04:29] value for every state and action pair under this new policy.
+[04:33] So I want to know if you can compute Q of s, a
+[04:36] under this new policy.
+[05:09] So I'll give you a hint.
+[05:11] If a policy is deterministic, how many actions
+[05:16] does it take in the same state?
+[05:22] What?
+[05:22] Right.
+[05:23] So are you going to get any data about any other actions
+[05:26] in that state?
+[05:28] So can we compute the Q value of all actions in that state?
+[05:34] No.
+[05:35] That's right.
+[05:36] Yeah.
+[05:36] So this is false.
+[05:39] We can't compute it, because if we have a deterministic policy,
+[05:44] then we only ever take pi of s.
+[05:47] So we would only take pi of i plus 1 of s.
+[05:52] That would be the only action we'd ever take in that state.
+[05:55] Because the policy is deterministic,
+[05:57] it only takes that one-- that one action.
+[05:59] And so that means you're just not going
+[06:00] to get any data about what it would be like to take
+[06:03] other actions in that state.
+[06:05] And so it's useful to know, because it
+[06:07] means that if we had models of the dynamics
+[06:09] or if we had models of the reward
+[06:12] and we could do some other things,
+[06:13] then we might be able to compute these Q values.
+[06:15] But here, if we're going to start thinking about just
+[06:17] learning this from data and from direct experience,
+[06:20] that if we have a deterministic policy,
+[06:22] it's not going to give us any data
+[06:24] about trying different actions in the same state.
+[06:27] And so that's going to introduce some important challenges
+[06:30] that we have to tackle when we're
+[06:31] trying to get data about the world
+[06:33] in order to learn an optimal Q-function.
+[06:42] Great.
+[06:42] So what we're going to be doing today then
+[06:44] is try to think about building on what we learned
+[06:46] last time about policy evaluation,
+[06:48] where we're trying to learn directly from experience,
+[06:51] to be able to evaluate how good a particular decision policy is.
+[06:54] How do we leverage that information
+[06:55] to then actually learn an optimal policy,
+[06:57] to actually learn a good decision, you know,
+[07:00] a good policy without having to model of how the world works?
+[07:03] So we don't have access to an explicit parametric
+[07:05] representation of the dynamics model or the reward model.
+[07:08] And then we're also going to talk about value function
+[07:12] approximation.
+[07:13] And in particular, we're going to talk about Q-learning
+[07:16] with deep neural networks, a.k.a.
+[07:20] DQN, which led to this really seminal result
+[07:24] in having machines that can just play directly from vision
+[07:28] to learn how to play games like Atari.
+[07:30] But I'll just pause here in case anybody
+[07:32] has any questions or logistic questions
+[07:33] before we dive into this.
+[07:39] All right.
+[07:39] And we're going to cover a lot today, because next week,
+[07:42] we're going to start policy gradient methods.
+[07:44] And we're doing that, because we think
+[07:46] that that's a really important thing to focus on.
+[07:49] So-- but there will be quite a lot today.
+[07:52] And you're welcome to reach out.
+[07:53] I put a bunch of work examples at the end,
+[07:55] in case people want to step through some of those
+[07:57] with Mars Rover and others.
+[07:59] All right.
+[08:00] So these are we're going to assess a bunch of things.
+[08:02] And we're going to start by thinking
+[08:04] about staying in the tabular land,
+[08:06] so staying where we can write down the value
+[08:07] function as a vector, and then trying
+[08:10] to learn how to make optimal decisions in that case.
+[08:14] So let's first just talk about the idea of generalized policy
+[08:17] improvement.
+[08:18] So we've seen before this idea of alternating
+[08:21] between policy evaluation and policy improvement.
+[08:24] And now we're going to think about that for slightly more
+[08:26] general cases of policies.
+[08:30] So what we just said here is that if the policy is
+[08:33] deterministic, we can't compute the state action
+[08:35] value for any action that's not the policy.
+[08:38] And so what we'd like to be able to do now
+[08:41] is to have kind of more coverage.
+[08:44] And to do that, we're going to have stochastic policies.
+[08:46] Because if the policy is stochastic,
+[08:48] then we'll try multiple actions in the same state.
+[08:51] And we can use that data to estimate the Q-function.
+[08:54] So we're staying in what we're calling model-free policy
+[08:57] iteration, meaning we're not trying to explicitly build
+[08:59] a dynamics or reward model.
+[09:01] We're just trying to directly estimate a Q-function.
+[09:04] And once we have a Q-function, then we
+[09:05] can extract from it an argmax policy or something else.
+[09:10] Yeah.
+[09:11] And we're now going to be using an estimated Q, because we
+[09:17] will be estimating Q from data directly from experience.
+[09:29] All right.
+[09:30] So this is going to introduce this general challenge
+[09:32] of exploration, which is we can only learn about the things we
+[09:36] try in the world.
+[09:36] So this is just like the-- can't know how much better or worse
+[09:39] your life would be right now if you're drinking coffee at Coupa.
+[09:42] Same thing.
+[09:43] Like we can only learn about the actions that we take.
+[09:46] And so we need to learn about actions by trying them.
+[09:50] So we need to explore.
+[09:52] But the downside in general is if we try new actions,
+[09:55] we are spending less time using our knowledge
+[09:57] to make good decisions.
+[10:00] So you might imagine that you can act randomly always.
+[10:04] And that would work for like learning a lot about the world
+[10:06] and learning a lot about Q-functions.
+[10:08] But you wouldn't be finding--
+[10:10] you wouldn't be acting using that knowledge
+[10:12] to try to gain high reward.
+[10:14] So this is known as the general challenge between exploration
+[10:17] and exploitation.
+[10:20] How much time do we spend exploring and getting
+[10:22] new data about things that might be good?
+[10:24] Versus how much of the time do we exploit our knowledge of how
+[10:28] the world works, according to the data we have so far,
+[10:31] to try to make good decisions?
+[10:33] And this will come up a lot.
+[10:34] There's really deep questions around here about thinking of,
+[10:38] how do we quantify our uncertainty in our knowledge?
+[10:41] And then how do we propagate that uncertainty
+[10:43] into the value of that uncertainty
+[10:45] for downstream decision making?
+[10:46] So we'll see a lot more about that later in the course.
+[10:49] And this continues to be a really active area of research.
+[10:52] This is not at all solved.
+[10:53] But here, we're just going to start
+[10:55] to see some simple methods to try
+[10:57] to tackle this challenge of balancing between these two
+[11:00] things.
+[11:02] So one of the simplest things you could imagine doing
+[11:05] is what's called epsilon greedy.
+[11:08] And the idea with epsilon greedy is
+[11:09] you're going to just spend some of the time doing things
+[11:11] randomly and some of the times, doing things the best
+[11:14] way you know how, because you're kind
+[11:16] of exploiting that knowledge.
+[11:18] So if we just have a finite number
+[11:20] of actions, because right now, we're still in the tabular case.
+[11:22] So we just have a finite number of states
+[11:24] and a finite number of actions.
+[11:26] Then epsilon greedy policy says, with high probability--
+[11:31] so we have some epsilon here.
+[11:33] Epsilon is going to be less than 1.
+[11:34] It could be like probability-- it could be 0.1, for example.
+[11:37] So with high probability, you're going
+[11:39] to take whatever action maximizes your Q
+[11:42] value in your current state.
+[11:44] So you're going to kind of exploit
+[11:46] your knowledge for whatever your state action value says.
+[11:48] And you're going to do that with probability 1 minus epsilon.
+[11:51] And then otherwise, you're going to take an action at random.
+[11:55] And so when you pick an action uniformly at random,
+[11:58] it might be one of-- the same one as the argmax,
+[12:00] or it might be a different one.
+[12:02] But either way, the main idea is that essentially, you
+[12:04] spend 1 minus epsilon percentage of the time
+[12:08] being greedy with respect to your knowledge
+[12:11] and epsilon percent spend time acting randomly.
+[12:16] So it's like maybe you say, OK, I'm
+[12:18] committed to trying out new things at my restaurant.
+[12:20] So once a week, I will try a random dish.
+[12:22] And the other six days, I'll pick whatever I like--
+[12:25] like whatever I've liked in the past, and it's always been good.
+[12:29] So this is a pretty simple strategy.
+[12:31] This is not trying to have a deep notion of uncertainty
+[12:34] or trying to quantify that.
+[12:35] But nevertheless, this can be pretty effective.
+[12:40] So in particular, we can prove things about policy improvement
+[12:43] with epsilon greedy policies.
+[12:45] So what we proved in the past is that if you
+[12:48] do policy iteration, when you know the dynamics and reward
+[12:51] models, you are guaranteed to monotonically improve.
+[12:54] So each round of policy iteration,
+[12:56] either you would stay the same, in which case, you'd
+[12:59] found the optimal policy.
+[13:00] Or you wouldn't change it, and in that case--
+[13:04] or you would improve.
+[13:07] But when we did that proof, we assumed policy improvement
+[13:09] using a deterministic policy.
+[13:12] And it turns out the same property holds
+[13:14] with epsilon greedy policies.
+[13:16] So if your policy is always like an epsilon greedy policy,
+[13:19] you can also get this kind of monotonic improvement.
+[13:25] So in particular, and I'm not going
+[13:27] to do the full proof today, but I'll leave it in just for time.
+[13:31] But what this shows here is imagine
+[13:33] that you have a Q-function, you have some policy pi i.
+[13:36] And you have a Q-function, which tells you the state action
+[13:38] value for that policy pi i.
+[13:41] And pi is e-greedy, which means some of the time,
+[13:45] it acts greedily with respect to that Q-function.
+[13:48] And some of the time, it selects an action at random.
+[13:51] So that's what it means to be an e-greedy policy with respect
+[13:55] to that Q. It's making those decisions when
+[13:57] it's being greedy with respect to that Q-function.
+[14:01] So what this says is that pi i plus 1
+[14:03] is a monotonic improvement, so that V pi i plus 1
+[14:07] is greater than V pi i.
+[14:10] And we can prove this here.
+[14:11] So essentially, we're trying to prove in this case
+[14:14] that the new policy that you extract through doing policy
+[14:17] improvement, which is still an e-greedy policy,
+[14:20] is going to be better than your old e-greedy policy.
+[14:24] And the main idea is just to say you can kind of also
+[14:27] do policy improvement when you don't
+[14:29] have deterministic policies, but you have these kind
+[14:31] of e-greedy policies.
+[14:32] And you could still get monotonic improvement.
+[14:37] And I'll leave that--
+[14:39] I'll put that at the end for later post proof.
+[14:43] So this is just to highlight like, here's
+[14:45] one thing we could do.
+[14:46] And we're going to see that this is actually
+[14:47] going to be a pretty helpful thing to do.
+[14:49] This is one thing we could do to try to get data
+[14:52] about other actions.
+[14:53] So we're not just taking a single action in a single state,
+[14:56] but we actually have some probability of drawing out
+[14:58] multiple actions.
+[15:00] And just to make that concrete, if you think back
+[15:02] to our Mars Rover example, there are only seven states.
+[15:05] So if you act in it for a long time,
+[15:07] you'd repeatedly reach the same states.
+[15:09] What this e-greedy policy is doing
+[15:11] is saying like, even when you get to the same state,
+[15:13] you might take different actions.
+[15:14] So over time, you're going to get
+[15:16] data that allows you to estimate the Q
+[15:17] value of that whole policy.
+[15:20] So now we're going to see is how we
+[15:22] can use these ideas of e-greedy policies to actually do control.
+[15:27] So what I mean by that is that we're
+[15:28] going to try to learn optimal ways of acting
+[15:30] in the environment.
+[15:31] And we're going to start-- we're going to have
+[15:33] the same scenario as last time.
+[15:35] So we're going to either have Monte Carlo approaches, where
+[15:37] we simulate in the world, and then we
+[15:39] use that to try to improve, or temporal difference approaches,
+[15:42] which more directly try to use the Bellman and Markov
+[15:45] structure.
+[15:48] OK, so let's start with Monte Carlo.
+[15:51] So remember, what we had before.
+[15:53] We used to have this Monte Carlo policy evaluation
+[15:56] algorithm, where we would repeatedly loop,
+[15:59] we would sample the kth episode.
+[16:01] So we'd just like sample a series of states and actions
+[16:05] under a particular policy.
+[16:07] OK.
+[16:08] And then you could compute the return from each step
+[16:12] till the end of the episode.
+[16:14] And then what you would do is you would-- bless you--
+[16:16] you would update--
+[16:17] for the first time you visited a particular state action tuple,
+[16:20] you would update the Q value by a weighted average
+[16:24] between your old estimate and then your new target,
+[16:29] which was just the sum of rewards
+[16:31] you got starting in that state and action
+[16:32] till the end of the episode.
+[16:35] OK.
+[16:35] So this is where we often call it like our target.
+[16:41] And we were using that, because we knew from Monte Carlo
+[16:44] that what we want to do is really
+[16:47] estimate the value of starting in this state,
+[16:49] taking this action, and following
+[16:51] this policy to the end--
+[16:53] to the end of the episode, that we can get a sample of that
+[16:57] by doing this.
+[16:58] And this sample is an unbiased approximation
+[17:02] to the true expected sum of rewards
+[17:04] you would get starting in this state and action
+[17:06] and going till the end of the episode.
+[17:09] Yeah?
+[17:09] We can apply epsilon-greedy [INAUDIBLE]?
+[17:13] We're going to see that.
+[17:14] Yes, exactly.
+[17:14] Yeah.
+[17:15] So when we thought about this before,
+[17:17] we thought the policy was like a deterministic policy,
+[17:19] or that was the easiest way to think about it.
+[17:20] But now the policy could be stochastic,
+[17:22] and so it could be e-greedy.
+[17:24] Yeah, great question.
+[17:26] OK, so now, this policy--
+[17:29] good.
+[17:29] Well, here, we'll go on to the next one.
+[17:33] OK, so this was Monte Carlo policy evaluation.
+[17:39] Now, what we could try to do is Monte Carlo online control.
+[17:43] So what I'm going to do here is I'm
+[17:45] going to introduce a different-- an additional line here
+[17:47] at the bottom, which says after I do an episode,
+[17:51] I'm going to potentially change my policy.
+[17:53] So you can think of this as like my policy evaluation part.
+[17:57] And this is my policy improvement.
+[17:59] And again, I'll just write out what this means.
+[18:01] So what this means is that for each state, for each s,
+[18:09] the policy for s is going to be equal to argmax Q of s,
+[18:16] a with probability 1 minus epsilon, else random.
+[18:29] So that's what I mean by say, we're
+[18:30] doing the policy improvement step is we take our Q-function.
+[18:33] We say either you would take the argmax action,
+[18:37] or you would act randomly.
+[18:40] Sorry.
+[18:40] What are we looping over in the outermost loop?
+[18:44] Is it a k or?
+[18:45] Yeah, this would be-- yes, this would be k.
+[18:48] Yeah.
+[18:48] So this is just-- you can think of the loop here.
+[18:50] And I'll write that down.
+[18:53] Loop over the episodes.
+[18:55] So it's like I play one game of Atari.
+[18:57] And then I update my policy evaluation.
+[18:59] And maybe I change my policy.
+[19:01] And then I do another round of Atari.
+[19:03] So I like play Breakout a million times, sometimes more
+[19:08] than that in some of these cases.
+[19:10] Yeah.
+[19:10] Ana, right?
+[19:11] Is it--
+[19:11] Yeah.
+[19:12] Yeah.
+[19:14] I'm getting confused by this last line
+[19:16] that you have out there.
+[19:17] So, I mean, isn't it implicit that you are using the new--
+[19:23] you're using a new Q in the--
+[19:26] let's say, you're done with iteration number k.
+[19:28] You moved on to iteration number k plus 1.
+[19:31] When you're sampling the next episode,
+[19:33] you're using the updated Q, right?
+[19:37] Great question.
+[19:37] OK.
+[19:38] So maybe I should-- so what this says here
+[19:40] is that initially, you construct-- so your Q initially
+[19:44] is 0 everywhere.
+[19:44] You could initialize in some ways,
+[19:46] but your queue is 0 everywhere.
+[19:47] And you're going to select something that's
+[19:48] e-greedy with respect to that.
+[19:50] Now, if your Q value is 0 everywhere,
+[19:52] it means that all of your actions are tied.
+[19:54] You have no information.
+[19:55] You basically are just acting randomly.
+[19:57] What this says is that the way we act
+[19:59] is always with respect to our current policy.
+[20:02] So the first time-- or you can think of as like motor babbling.
+[20:05] Like your agent will just randomly press buttons.
+[20:07] It'll move over the screen.
+[20:09] It'll do that till it wins or loses the game.
+[20:11] And then it will update its Q value.
+[20:15] And what this is saying is that the next time, you're
+[20:18] going to change what that policy is that you're using to act.
+[20:22] So hopefully, it won't babble quite as much.
+[20:24] It's just like, oh, well, sometimes I hit something
+[20:25] and then I got an increase in the points.
+[20:27] So maybe I'll try to do that action again.
+[20:31] Is the policy guarantee to one of the new [INAUDIBLE]?
+[20:36] Great question.
+[20:37] OK.
+[20:38] So I've not said anything about that yet.
+[20:39] I haven't said anything about what the properties are of this.
+[20:41] Guy in the back.
+[20:42] I can't remember your name.
+[20:44] Is it required to do this on-policy?
+[20:45] Or could you do this off-policy that
+[20:47] collects a number of demonstrations in an update
+[20:49] later?
+[20:50] Great question.
+[20:50] Yes, you can definitely do off-policy.
+[20:51] And we'll see that in a couple of slides.
+[20:53] Yeah.
+[20:54] OK.
+[20:54] Any questions?
+[20:55] These are all great.
+[20:56] OK, so you should be skeptical that this is necessarily going
+[21:00] to do anything reasonable.
+[21:01] But it's certainly something you could
+[21:03] run, like something that you could write down in a computer.
+[21:05] So this is a process.
+[21:07] So then, a question would be--
+[21:10] and I put some-- this is an optional worked example.
+[21:13] You can go through it just to think about how
+[21:14] it would actually update these.
+[21:17] So some important properties are, how expensive is this?
+[21:21] Does it converge to the optimal Q star
+[21:23] as well as what is its empirical performance?
+[21:28] Let's think first whether or not we think this is a good idea
+[21:32] and whether or not we think that this procedure here
+[21:35] is guaranteed to become a good estimate of the optimal Q star.
+[21:42] So this is another check your understanding.
+[21:44] It's on Ed.
+[21:45] But what I would like you to think about here
+[21:49] is that given the process I've just shown you here,
+[21:52] do you think that the Q value we're computing
+[21:55] is an estimate of the current policy?
+[21:58] And do you think it will ultimately become Q star?
+[22:03] And if you think it might or might not under some conditions,
+[22:06] that's fine too.
+[22:07] You can put that in there.
+[22:09] Yeah.
+[22:10] k-- like k changes with these two points?
+[22:14] That's right.
+[22:34] I was a bit confused about [? innovation. ?]
+[22:37] What is Q pi k again?
+[22:38] Q pi k is the true state action value
+[22:42] function for the pi k policy.
+[22:46] So what is the expected discounted sum of rewards?
+[22:48] If you start in state s, take action a, and then follow pi k.
+[22:52] Yeah, thanks for the clarification.
+[23:10] Why do you vary the--
+[23:11] I don't remember your name.
+[23:14] Why do you vary the epsilon?
+[23:16] I have not said anything about whether I am varying the--
+[23:19] [INAUDIBLE]
+[23:22] You're setting a different--
+[23:23] Oh, yeah, yeah.
+[23:23] Here I am.
+[23:24] Yes.
+[23:24] I know what you're talking about.
+[23:25] Why are we doing that?
+[23:26] We'll talk about that.
+[23:29] I forgot that I had already put that in there.
+[23:31] Yeah, we can talk about it.
+[23:42] OK.
+[23:42] And one thing just to note here--
+[23:44] and I think this is a question 2.
+[23:46] So just to be clear here, as you're thinking about this,
+[23:50] so this is like an approximation of policy iteration.
+[23:53] So we're kind of doing policy evaluation and then
+[23:55] policy improvement.
+[23:57] But it's helpful to think about kind of how much time we're
+[24:01] spending doing policy improvement versus policy
+[24:03] evaluation.
+[24:04] So what this is saying here is that, you're
+[24:07] going to sample one episode.
+[24:10] And then you're going to do policy evaluation.
+[24:13] OK.
+[24:14] This is all just one episode.
+[24:16] So it's like I'm going to play one--
+[24:18] I'm going to play until I win or lose at Breakout once
+[24:23] under a particular policy.
+[24:25] And then I'm going to change my policy.
+[24:28] And then I'm going to play with my new policy once.
+[24:31] And then I'm going to change my policy.
+[24:35] And some of those games might be really long, or some of them
+[24:38] might be really short.
+[24:39] Yeah.
+[24:40] So this is-- just to clarify, this
+[24:42] is like representing what you do after playing
+[24:44] one game in a breakout?
+[24:46] So then I think I might just be confused, like, [INAUDIBLE].
+[24:52] When they're just like-- if I'm playing a game,
+[24:55] the episodes just follow one after the other.
+[24:58] So isn't there just-- there's just one kth episode?
+[25:01] There's one kth episode.
+[25:03] Yeah so like k is like I play-- so if k is 1,
+[25:06] I'm going to play my first game.
+[25:08] And I'm going to play it until I win or lose
+[25:09] or until the game ends.
+[25:10] So maybe Breakout finishes.
+[25:12] Or maybe I'm playing Tetris, and like I fail, and I die.
+[25:15] And that is one episode.
+[25:17] And I'm going to use that to then update my Q-function.
+[25:19] Then I'm going to change it and say, OK, well, my next round,
+[25:21] I'm going to play differently.
+[25:23] And then I play Tetris again until I fail.
+[25:26] And then I see what the total points are.
+[25:28] I update my Q-function, and I repeat.
+[25:31] And some of those episodes might be really short.
+[25:33] So maybe the first time-- particularly
+[25:34] for these agents, the first time they play Tetris,
+[25:36] maybe they lose in like 10 steps, might be a really short
+[25:39] 10 step.
+[25:41] Later, maybe they play for a long time.
+[25:43] But in general, I've not told you anything
+[25:44] about how long these episodes are.
+[25:46] They might be really short.
+[25:48] Or they might be really long.
+[25:52] OK.
+[25:54] And I think one useful way I find
+[25:56] to think about this is that think about
+[25:58] if they're really short, like really, really short.
+[26:00] Like I take two steps, and I just fail.
+[26:02] I did something really dumb.
+[26:03] So in that case, think about whether your Q would
+[26:08] be a good estimate of Q pi k.
+[26:11] Like, would it be good if you've only seen two states?
+[26:14] Or would it be pretty bad?
+[26:20] So why don't you turn to someone near you?
+[26:22] I think most people have voted if you have
+[26:24] written something you have.
+[26:25] But why don't you check and see what you think.
+[28:03] [INTERPOSING VOICES]
+[30:09] OK.
+[30:10] Awesome.
+[30:10] I'm hearing a lot of really good discussion.
+[30:12] But I'm going to interrupt you, because I want
+[30:14] to make sure we get to DQN.
+[30:16] So this is where--
+[30:17] so one of the reasons that I bring up this particular example
+[30:20] is that here, it's tabular.
+[30:22] I mean, these are a little bit smaller,
+[30:23] so it's a bit easier to see.
+[30:25] But essentially, what I kind of want you guys to get out
+[30:27] of today is that it should be sort of shocking
+[30:30] that reinforcement learning works.
+[30:31] [CHUCKLES]
+[30:32] And we're not going to have time to go
+[30:33] through all the deep mathematical reasons for why
+[30:35] it does work sometimes in this class.
+[30:37] But I'm happy to give people pointers.
+[30:39] But so there's several things that are really kind of odd,
+[30:42] if you start to think about this, when you go through this.
+[30:44] So first of all, Q is not an estimate of Q pi k.
+[30:48] It is not, because it is averaging
+[30:50] over policies that are changing every episode
+[30:54] or potentially changing every episode, right?
+[30:56] Because in fact, in general, it will be, right,
+[30:59] because we're decaying epsilon.
+[31:01] So we're changing epsilon each round,
+[31:03] which means we're making things more and more deterministic.
+[31:05] But in addition to that, our Q might be changing.
+[31:08] So essentially, I'm just trying a policy one round.
+[31:12] And then I update my Q, and then I try something again.
+[31:16] And sort of extreme example of this
+[31:19] would be like flipping a coin once and deciding whether--
+[31:21] what its bias is or something like that.
+[31:23] That's just not very much data to do this evaluation.
+[31:26] And also, you're averaging this over
+[31:28] many, many different policies.
+[31:30] So Q is not an estimate of Q pi k.
+[31:33] It's this weird weighted average of all the previous data and all
+[31:36] the policies you've done before.
+[31:39] Q should not be an estimate of like the [? big ?] changes
+[31:42] in the latest k, k minus 1?
+[31:45] Well, but not really.
+[31:47] Because I mean you've averaged in that part.
+[31:50] That part's from pi k plus 1, but this old thing
+[31:52] was over all of your-- is like this weird weighted average
+[31:54] of all the other policies you've tried.
+[31:57] So yes, it is that, but also like that
+[31:59] plus all the other policies.
+[32:01] So it's this weird thing, right?
+[32:04] The second thing is that we're only doing--
+[32:06] and I was talking to some people about this.
+[32:08] We're only doing one rollout to try to evaluate a policy.
+[32:13] And you might imagine there's a lot of stochasticity
+[32:15] like even in something like some games,
+[32:17] there's like random rolls of the dice and stuff like that, which
+[32:20] means even with the same strategy,
+[32:21] you might get different outcomes each time.
+[32:23] So it'd be like if you drove to SF, and you did it once.
+[32:27] And there was no traffic.
+[32:28] And so you're like, I can always get
+[32:29] to SF in like, I don't know, 20 minutes on the highway.
+[32:33] But for those of you that drive to SF,
+[32:34] you would know that often, there's lots of traffic.
+[32:36] And so you would need to average over
+[32:38] many rounds of doing this to see how good a particular route is.
+[32:42] So the weird thing here is that we're just
+[32:44] doing kind of one rollout.
+[32:47] We're averaging into this weird Q thing, which is now
+[32:49] going to be this weighted average of all
+[32:51] the policies we've done.
+[32:53] And we have this weird epsilon thing.
+[32:56] And it should not be clear yet that we will necessarily
+[32:59] converge to Q star.
+[33:01] Like we are getting more and more deterministic
+[33:03] over time, because we're reducing epsilon.
+[33:06] So we're reducing epsilon here towards zero.
+[33:08] Eventually, we're going to converge towards something
+[33:10] deterministic.
+[33:12] But you may or may not be convinced yet
+[33:13] that the thing we're going to converge to is actually Q star.
+[33:19] So fortunately, there are some sufficient conditions
+[33:23] under which we can guarantee that this sort of thing
+[33:26] will converge to Q star.
+[33:28] And really, it's quite beautiful that this works.
+[33:31] So one is what's called greedy in the limit
+[33:34] of infinite exploration or GLIE.
+[33:37] So the idea in this case is that if you can ensure that all state
+[33:41] action pairs are visited an infinite number of times,
+[33:44] meaning the number of counts that you
+[33:46] have for a particular state and action pair
+[33:48] goes to infinity for all states and actions--
+[33:53] this is for all.
+[33:59] And the behavior policy.
+[34:00] And what I mean by the behavior policy is,
+[34:02] this is the policy you're actually using
+[34:04] to make decisions in the world.
+[34:06] And it will be important.
+[34:07] There'll be distinctions between this and other policies
+[34:10] soon, which is why we call this behavior policy.
+[34:13] If the behavior-- so if you sample state action
+[34:15] pairs an infinite number of times and your behavior policy
+[34:19] converges to the greedy policy, which means that asymptotically,
+[34:23] the action you select in a state is exactly
+[34:25] equal to the argmax of your Q-function with probability 1.
+[34:30] So you're just getting more and more deterministic.
+[34:32] So then you were being greedy in the limit
+[34:34] of infinite exploration that says
+[34:37] that you're exploring everything an infinite number of times.
+[34:41] You're always continuing to try all actions in all states.
+[34:44] But you're getting more and more deterministic.
+[34:46] So this is what it means to be GLIE.
+[34:49] If you have a GLIE algorithm--
+[34:54] and I'll just note here, like a simple way
+[34:56] to do this is to do e-greedy, where epsilon is reduced
+[35:01] to 0 at the following rate.
+[35:06] Yeah, so we'd have this--
+[35:08] so that's a simple one.
+[35:10] And visit all states.
+[35:21] And that should hold-- as long as you
+[35:23] have an e-greedy strategy, then you
+[35:24] will be able to visit all states and actions.
+[35:27] So you're going to be visiting all states and actions
+[35:29] under this GLIE strategy.
+[35:32] Then under that, the Monte Carlo algorithm
+[35:35] I just showed you for tabular representations
+[35:37] will converge to Q star, which means
+[35:42] as long as you decay epsilon at this rate,
+[35:44] you are actually converging to Q star.
+[35:45] You're getting more and more deterministic.
+[35:47] You're still visiting all states and actions
+[35:49] an infinite number of times.
+[35:50] And this procedure is guaranteed to asymptotically get you
+[35:53] to the optimal Q-function, which is pretty cool.
+[35:56] And it should be somewhat surprising.
+[35:59] All right.
+[36:00] So that is GLIE.
+[36:02] And that is of the reasons why we
+[36:04] like to think about e-greedy algorithms,
+[36:06] because they have this nice property
+[36:08] that we can prove that we are going to get an optimal policy,
+[36:10] even though all we're doing is we're acting in the world.
+[36:13] And we're getting this data.
+[36:14] Now, what you should be thinking about at this point
+[36:17] is that, all right.
+[36:17] Here's the Monte Carlo approach to doing this.
+[36:19] There's probably going to be a temporal difference
+[36:21] approach to doing this.
+[36:22] And that's what we're going to see now.
+[36:24] So now we're going to look into temporal difference
+[36:26] methods for control.
+[36:30] OK.
+[36:31] So one of the interesting things is
+[36:33] that there's going to be two different types of algorithms
+[36:37] that we're going to focus on for temporal difference for control.
+[36:41] And the idea in these settings is
+[36:43] that we're going to alternate between two steps,
+[36:45] again, this policy evaluation versus policy improvement.
+[36:48] And one of the key things to think about in this case
+[36:51] is how much time are you spending doing
+[36:52] evaluation versus improvement.
+[36:54] And what are we trying to evaluate,
+[36:55] and what are we improving with respect to?
+[36:58] So the idea now is that we're going
+[36:59] to compute Q pi using temporal difference updating
+[37:03] with an e-greedy policy.
+[37:05] And then we're going to do policy improvement
+[37:07] in the same way that we saw before for Monte Carlo methods.
+[37:10] So we can do this e-greedy thing,
+[37:12] where we are greedy with respect to our current Q value.
+[37:16] And the first algorithm we're going to see is called SARSA.
+[37:19] And the reason it is called SARSA is it
+[37:22] is state action reward next state next action.
+[37:31] It is short for that.
+[37:34] S-A-R-S-A, SARSA.
+[37:37] That's an easy way to think-- to remember why this method would
+[37:40] be called SARSA, because those are the tuples we need in order
+[37:44] to do updates.
+[37:45] We need s, a, r, s prime, a prime to do an update.
+[37:50] And this is going to be an on-policy algorithm.
+[37:52] And this is related to what was suggested in the back.
+[37:55] Remind me your name.
+[37:57] Yeah, exactly what [INAUDIBLE] said.
+[37:59] So can we also use off-policy data?
+[38:01] And we'll see that really shortly.
+[38:03] But SARSA is going to be on-policy.
+[38:06] And what we mean by that is that it's
+[38:07] going to be computing an estimate of the Q
+[38:09] value of the policy we're using to act or what policy
+[38:13] we're using to make decisions in the world.
+[38:16] So let's see how it works.
+[38:18] So in general, the form of SARSA is the following.
+[38:22] We are going to iterate, our loop
+[38:25] is going to be such that we start off.
+[38:29] So this is the--
+[38:30] we start in some state.
+[38:31] This is the s.
+[38:32] We take an action a.
+[38:34] We observe reward in the next state, and then we loop.
+[38:38] And we take the next action still
+[38:40] according to the same policy.
+[38:43] And then what we're going to do is
+[38:45] we're going to update our Q-function, given this tuple
+[38:49] of SARSA, essentially.
+[38:51] And what we're going to do in this case
+[38:53] is going to look similar to what we saw before.
+[38:56] So we're going to have our updated one
+[39:00] is our old value plus alpha.
+[39:06] So this is like our learning rate, our target.
+[39:11] s t plus 1, a t plus 1, minus Q of s t, a t.
+[39:21] So this is the target.
+[39:26] And it's going to look similar to what we saw for TD 0,
+[39:30] where we plug-in our immediate reward, plus our estimate
+[39:33] of the expected discounted sum of rewards
+[39:35] starting in that next state.
+[39:37] And one of the important things to notice in this case
+[39:40] is we are plugging in the actual action we
+[39:43] took in the next state.
+[39:47] So we're saying what is the expected discounted
+[39:49] sum of rewards starting in this state and taking this action?
+[39:51] Well, when-- estimate of it is the immediate reward
+[39:55] I got plus gamma, times the Q value for the state I reached,
+[39:59] plus the action I would take under this policy next.
+[40:02] And that's one of the reasons why
+[40:03] it's called on policy, because it's been specific to the action
+[40:06] you would actually take under this policy.
+[40:11] All right.
+[40:11] And then after-- then the next thing
+[40:13] we do is we do policy improvement.
+[40:15] And what we would do in this case is, again, similar to what
+[40:18] we saw, [? new one. ?] So for all s,
+[40:20] this just means for all, for anybody
+[40:22] who hasn't seen this notation.
+[40:24] Pi of s is equal to argmax over a, Q of s,
+[40:30] a with probability epsilon.
+[40:45] And then what we do is we update our timestep.
+[40:49] We update our epsilon.
+[40:51] And then what we're going to do is just repeat.
+[40:54] So then we're going to go--
+[40:56] then we're going to go to the next--
+[40:58] we're going to take our next state, take an action,
+[41:00] and repeat this updating.
+[41:03] So this is called-- yeah.
+[41:06] Quick question.
+[41:07] Like do we-- I have a bit confused about setting pi of s.
+[41:12] Do we say pi is a deterministic policy that
+[41:15] is one of this with this probability
+[41:17] and the other one with the other probability?
+[41:19] Or are we saying it's a stochastic policy that can--
+[41:23] It's a stochastic policy.
+[41:24] Yeah, so it's a stochastic policy.
+[41:27] At the very beginning, it's totally random.
+[41:29] You just take any action in any state.
+[41:30] Later, you're defining it with respect to your current Q value.
+[41:33] And you're either being greedy with respect to that Q value
+[41:36] or selecting action at random.
+[41:38] Yeah.
+[41:39] So one concern that I had was that what
+[41:41] if we reach a terminal state and then just end?
+[41:45] Good question.
+[41:45] And this actually came up in another conversation
+[41:48] earlier this morning.
+[41:49] Yes, so if you reach a terminal state, then you just reset.
+[41:53] So if s t plus 2 is terminal, reset the episode and sample s.
+[42:09] So if you ever reach a state where
+[42:10] it's terminal, what would happen next
+[42:12] is then your whole episode just resets.
+[42:14] You sample this initial state from the world,
+[42:16] and then you repeat.
+[42:17] So just like if I like finished my game, I failed at Tesla,
+[42:20] it reinitializes the world.
+[42:22] So these are still sort of assumed
+[42:23] to be continuing processes.
+[42:25] Yeah?
+[42:27] I'm wondering-- what will [INAUDIBLE] to athletes?
+[42:32] Great question.
+[42:33] So what best and what we're going to see in just
+[42:35] like a slide or two-- and you guys are-- probably
+[42:37] half of you at least have probably seen this before.
+[42:39] We're going to see Q-learning, and that's where
+[42:41] it's going to be off-policy.
+[42:43] OK.
+[42:44] Really quick question.
+[42:45] Like when it says t plus 2, do we do the step seven?
+[42:50] Or do we skip it for one step and do it in the next one,
+[42:53] because--
+[42:54] If it's terminal or in general?
+[42:55] Like if it's terminal.
+[42:57] If it's terminal, you would halt here.
+[43:00] And then you would reset the whole thing.
+[43:02] Then you would need to take an action, observe, or next state,
+[43:04] and then jump into five.
+[43:05] So you have to reset to two.
+[43:08] Yeah, great question.
+[43:10] All right.
+[43:10] So let's see.
+[43:11] Well, first, let's talk about whether this
+[43:13] is guaranteed to do anything reasonable,
+[43:15] and then we'll get going.
+[43:16] So I've written this up neatly here.
+[43:19] And then there's a worked example for the Mars
+[43:22] Rover at the end of the slides.
+[43:24] OK.
+[43:24] So one thing to note here, too, is
+[43:27] that now we've defined a general learning rate,
+[43:29] so that we have a general learning rate here.
+[43:32] OK.
+[43:32] And we also have--
+[43:34] let me make sure I keep this in here.
+[43:38] We're going to keep updating our epsilon.
+[43:41] OK, so is this a good approach?
+[43:45] So we can think of a couple of different things here.
+[43:47] We can think of the computational complexity.
+[43:49] So here after each tuple, we're doing an update.
+[43:54] And in fact, we know that that's in general only going
+[43:56] to change the Q value for the states and the actions
+[44:00] that we're updating.
+[44:01] So we just are doing that small update each time.
+[44:05] We don't have to sum over all the states.
+[44:06] So there's nothing that depends on the state space
+[44:08] size per update.
+[44:10] But of course, we're doing this many, many, many times.
+[44:13] Does this converge to the optimal Q-function?
+[44:15] So what we have here in this case is
+[44:17] we have this weighted combination
+[44:19] between our last Q-function and this new target.
+[44:24] And again, Q is an estimate of the performance
+[44:27] of a policy that might be changing at each time point.
+[44:30] So it's similar to Monte Carlo.
+[44:32] Like we're just like we're constantly
+[44:33] changing the policy in this case.
+[44:35] And so that should feel a little bit concerning.
+[44:38] And empirically, it often does quite well.
+[44:40] But Q-learning is more popular.
+[44:42] OK, so what are the convergence properties?
+[44:45] So it turns out that in terms of some
+[44:46] of the mathematical formulations,
+[44:48] this relates really strongly to stochastic approximation.
+[44:51] And this is a deep literature with lots
+[44:53] of really amazing results.
+[44:55] In the finite state and finite action case,
+[44:59] it's going to converge to the optimal Q star for SARSA,
+[45:03] if your policy sequence satisfies the condition of GLIE.
+[45:06] So we're going to visit all states and actions
+[45:08] an infinite number of times.
+[45:09] And we're getting greedy and greedier over time.
+[45:12] And we have to put in a condition about the learning
+[45:15] rates, the step sizes.
+[45:17] So in particular, they have to satisfy
+[45:19] the Robbins-Munro sequence.
+[45:22] So they have to satisfy these two things, which
+[45:24] is their sum goes to infinity, and their square
+[45:26] is less than infinity.
+[45:28] And we've seen this before.
+[45:30] And an example of this would be a t equals 1 over t
+[45:33] satisfies these conditions.
+[45:38] So these results really sort of rely
+[45:43] on these really nice results from stochastic approximation,
+[45:45] because it should be a little bit surprising.
+[45:47] You can think of this as kind of there's
+[45:49] these different-- there's these mixing processes that
+[45:52] are going on, because our policy is changing,
+[45:54] our estimates are changing.
+[45:55] How can we be sure that it's essentially
+[45:57] going to be stable enough that over time, we're
+[45:59] actually going to converge to something that's both fixed--
+[46:03] like we're not just going to oscillate forever--
+[46:05] and that it is optimal?
+[46:07] So it should not be at all clear why this would necessarily work.
+[46:12] And this is where we rely on those results from stochastic
+[46:17] approximation, that also had to be extended to think about these
+[46:19] particular cases during a number of really beautiful papers from
+[46:23] the 1990s.
+[46:25] So those are the 1992 and 1994 papers that show this.
+[46:34] OK, so there's some really cool results
+[46:36] that illustrate why this is possible.
+[46:39] OK, SARSA for tabular settings under some mild conditions
+[46:43] is guaranteed to converge to Q star.
+[46:46] So now let's see if we can do off-policy learning.
+[46:49] So off-policy learning is the idea
+[46:51] that now we're going to be trying to estimate and evaluate
+[46:53] a policy using experience gathered from following
+[46:56] a different policy.
+[46:57] So, so far, we've been thinking about Monte Carlo methods
+[47:00] and SARSA, where we're at least sort
+[47:02] of trying to always approximate the value of the most
+[47:05] recent policy or averaged over all those policies.
+[47:08] But now we're going to explicitly
+[47:09] be trying to estimate Q star at all time points.
+[47:14] OK.
+[47:15] So in Q-learning, we are going to try to directly estimate
+[47:20] the value of pi star--
+[47:22] which remember, we don't know, because if we
+[47:23] knew what pi star was, then we wouldn't
+[47:25] have to do any of this learning--
+[47:26] with another behavior policy.
+[47:28] Pi b.
+[47:29] So we're going to be acting in one way.
+[47:30] And we're going to be trying to use
+[47:32] that data to estimate the value of an alternative policy.
+[47:36] And that's what Q-learning does.
+[47:39] So in Q-learning, the key difference
+[47:42] is that instead of trying to think about what
+[47:44] is the action we actually took on the next time step,
+[47:47] we're just going to figure out what is the best action I could
+[47:50] have taken, because we know for the Q star value,
+[47:54] it is the estimate of the optimal expected reward
+[47:58] you could get if you take the current action
+[48:00] and then act optimally from now on.
+[48:03] So really, you would normally like
+[48:04] to have something like this.
+[48:06] So sum over s prime probability of s prime given s, a,
+[48:09] times V star of s prime.
+[48:13] So you would have in the Bellman equation.
+[48:15] And what we're going to do here, what Q-learning does
+[48:18] is it approximates that by this max.
+[48:24] And that is different than what SARSA does,
+[48:26] because SARSA used the actual action.
+[48:30] And Q-learning says, I don't really
+[48:32] care what actual action you took.
+[48:33] I care about what is the best thing you could have done there,
+[48:35] because that's giving me a better
+[48:37] estimate of the maximum expected discounted sum of rewards
+[48:39] I'd get from that state till the end of time.
+[48:44] So that is what Q-learning is doing.
+[48:46] So it looks really similar to the SARSA update.
+[48:49] But our target is going to be the reward I got,
+[48:51] plus the best reward that I think I could have achieved
+[48:54] from that next state.
+[48:58] All right.
+[48:59] So then we get an algorithm that looks extremely
+[49:02] similar to what we saw before.
+[49:03] But we have this max over the next action.
+[49:07] And then I'll just make sure--
+[49:09] I think I forgot to write down here.
+[49:14] So whether we're doing Monte Carlo or SARSA or Q-learning,
+[49:17] in all of these cases, we're interleaving gathering some data
+[49:20] under our current epsilon greedy policy,
+[49:23] and then using it to update a Q value.
+[49:25] And because we don't know what the actual Q-function is,
+[49:28] we're sort of doing this weighted approximation
+[49:30] between our current estimate of the Q-function and the target
+[49:35] that we just put in.
+[49:37] And we do this over and over and over again.
+[49:43] So similar to SARSA, the conditions
+[49:45] to make sure that Q-learning in the tabular case--
+[49:47] so things get a lot more complicated
+[49:50] once we go into the function approximation case.
+[49:55] But in order for tabular Q-learning
+[49:58] with e-greedy exploration to converge the optimal Q star,
+[50:01] you again need to visit everything infinitely often.
+[50:03] Your step sizes has to satisfy the Robbins-Munro sequence.
+[50:07] And one important thing to notice here
+[50:11] is that you can estimate Q star without being GLIE, which
+[50:20] is different than SARSA, because you're always doing this max.
+[50:26] So even if you act completely randomly,
+[50:29] so just like infinite exploration, not being greedy,
+[50:32] you could learn Q star, because in your Q star estimate here,
+[50:38] you're always doing this max a.
+[50:41] So that's an important difference compared to SARSA.
+[50:46] But if you actually want to use that information
+[50:48] to make good decisions in the world,
+[50:49] you need to become greedy over time
+[50:51] and be using that information to actually select the best action
+[50:54] according to your Q-function.
+[50:57] And for e-greedy algorithms with Q-learning,
+[50:59] you normally do k over epsilon over time.
+[51:01] So you're getting more and more deterministic.
+[51:03] And you're taking your estimate of what Q star is
+[51:06] and using it to make decisions.
+[51:11] Yeah, we're now going to go into function approximation.
+[51:14] I'm just going to pause there in case people had any questions.
+[51:21] Yeah.
+[51:23] So for either using SARSA or Q-learning,
+[51:26] will it converge-- does it converge
+[51:28] to a stochastic policy or a deterministic policy?
+[51:32] Great, great question.
+[51:34] So if there are no ties in your Q-function,
+[51:37] as in like for any action there or any state,
+[51:40] there is a uniquely best action, it'll
+[51:42] converge to a deterministic policy.
+[51:45] If there are ties, it'll generally
+[51:47] pick between those arbitrarily.
+[51:48] There'll be an infinite number of optimal policies
+[51:50] if there are ties in your Q-function.
+[51:53] Great question.
+[51:58] All right.
+[51:58] So now what we're going to do is we're
+[51:59] going to layer on function approximation on top.
+[52:01] So this was all assuming that we just
+[52:03] had this table where you could write down
+[52:05] the value for every state and action separately.
+[52:08] And now we want to use function approximation.
+[52:10] So we can start to do problems like Atari.
+[52:14] So the motivation for doing this-- and I
+[52:16] know for those of you who've taken machine learning,
+[52:19] this is probably clear, but it's nice to think
+[52:20] about what this means in the context of reinforcement
+[52:23] learning.
+[52:23] So what are the things that we might be storing
+[52:25] or trying to manipulate?
+[52:27] That might be the dynamics or reward model, the value
+[52:29] function, the state action value function, or the policy.
+[52:33] And if you were thinking about pixel space,
+[52:35] you do not want to write that down as like one different value
+[52:39] for every-- bless you-- for every different possible image
+[52:42] in the world.
+[52:43] So we're going to want compact representations like what
+[52:46] we can do with neural networks, so that we reduce the memory we
+[52:49] need to write down those dynamics models, the value
+[52:52] function, or Q or the policy.
+[52:54] We reduce the computation.
+[52:55] And ideally, we might even be able to reduce the experience.
+[52:59] And I think this last point maybe
+[53:01] is a particularly interesting one to think about.
+[53:03] So you can imagine, if your agent is learning
+[53:05] to play an Atari game or play Breakout,
+[53:08] it might want to know that, oh, well, if these pixels are
+[53:11] slightly different here, most of the time,
+[53:13] you might still take the same decision.
+[53:15] And so then instead of having to learn from scratch
+[53:18] what to do in each state, you can get
+[53:19] this sort of generalization.
+[53:21] And that could be really important in terms
+[53:23] of reducing the amount of data we
+[53:24] need to learn to make good decisions.
+[53:29] All right.
+[53:29] So how do we do this?
+[53:31] What we're going to try to do is we're
+[53:33] going to essentially do the same thing as what we did before.
+[53:35] But we're also going to have to incorporate a function
+[53:38] approximation step.
+[53:39] So let's just think about how we would do this
+[53:40] if we had an Oracle.
+[53:42] So what I mean by this is we're not
+[53:44] thinking yet right now about all the learning
+[53:47] and like gathering data.
+[53:48] We're just assuming how do we fit a function to represent
+[53:50] our Q-function.
+[53:52] So let's imagine that you had an Oracle that for any state
+[53:55] and action, it would give you the true value
+[53:57] for a particular policy and that state and action.
+[54:00] So it would tell you like that's three or that's seven.
+[54:03] So then you could say, OK, now I've just
+[54:05] got a supervised learning problem,
+[54:07] I've got input tuples of states and actions.
+[54:09] And I have output values of my Q-function.
+[54:12] And what I want to do now is just learn a function to--
+[54:16] a regression function to say, given the state and action,
+[54:18] what is the output?
+[54:20] So imagine that you're in a case where
+[54:23] we have a continuous set of states,
+[54:25] and we only have one action.
+[54:28] Then you might just have all these different points.
+[54:32] And maybe you just want to learn a function that predicts
+[54:35] the Q for every single state.
+[54:39] And you just learn like a parametric function.
+[54:41] Or it could be a deep neural network.
+[54:44] And in general, just like in supervised learning,
+[54:46] the objective is going to be to find the best
+[54:47] approximate representation of Q, given some weights
+[54:50] or given some neural network architecture.
+[54:53] So we've got some neural net.
+[54:58] And we're just going to fit this to try
+[55:01] to-- if we had these points.
+[55:04] But of course, we don't have these points.
+[55:05] And we're going to see how we're going to handle it.
+[55:07] We don't have these points.
+[55:08] But this is the intuition is that if you had these, then
+[55:10] you could do the function approximation step by saying,
+[55:14] OK, well, how do I--
+[55:15] I'm going to handle generalization
+[55:16] by using a linear function or a deep neural network to say,
+[55:19] for each of these states and actions, what is the output?
+[55:25] So just to highlight here in this class,
+[55:27] generally, we will be focusing on methods
+[55:29] that use stochastic gradient descent to try
+[55:31] to fit these functions.
+[55:32] And again, I expect most of this is familiar for you guys
+[55:35] if you've done machine learning.
+[55:36] If you haven't, you can come talk to me or any of the TAs.
+[55:41] Generally, we're going to just use mean squared error.
+[55:43] And we're going to try to fit a function that minimizes
+[55:47] the mean squared error.
+[55:48] We're going to do gradient descent to find a local minimum.
+[55:50] And we're going to do stochastic gradient descent just
+[55:54] to compute an approximate gradient.
+[55:58] Right.
+[56:00] So in this case--
+[56:04] and I have here is just to write that out really quickly.
+[56:07] You would have something like this.
+[56:08] You'd have w, J, and--
+[56:12] it's just the derivative of this.
+[56:17] I'm sorry.
+[56:17] Like that.
+[56:21] So I'm going to take this equation star.
+[56:23] And I'm just going to take the derivative of it, which
+[56:25] is going to be two.
+[56:48] So we're just going to take the derivative of this.
+[56:50] And essentially, that just means we're
+[56:51] going to have to take the derivative
+[56:52] through our Q-function representation,
+[56:54] like using autodiff for deep neural networks.
+[56:58] And then we can use this to update our weights.
+[57:02] All right, so we'll do stochastic gradient descent
+[57:04] to do this.
+[57:06] And the main thing is that that's
+[57:09] what we're going to be doing to plug-in in order to do policy
+[57:12] evaluation or to do control.
+[57:16] So of course, in general, we don't have those.
+[57:17] We don't have for each state and action, what the Q value was.
+[57:21] If it was, we wouldn't need to do any learning.
+[57:23] We need to learn that from data.
+[57:25] And so the idea is that we're going
+[57:27] to do model-free state action, value function approximation.
+[57:31] So just like what we've been seeing before,
+[57:33] we're doing model-free state action value function.
+[57:37] Now we're going to actually do that, but just
+[57:39] do an approximation, where instead of writing it down
+[57:41] as a table, we're going to write it down with these parameters
+[57:43] function-- parametrized functions.
+[57:46] OK, so the idea now is like similarly,
+[57:52] we just saw before all these methods,
+[57:53] either where we use Monte Carlo methods or temporal difference
+[57:56] methods to try to do these approximations.
+[57:59] Now what we're going to do is that when we do the estimate
+[58:02] update step, we're also going to fit the function approximator.
+[58:06] So just like in the algorithms we
+[58:08] saw before where we do like policy evaluation and policy
+[58:10] improvement, now when we do the policy evaluation,
+[58:13] we're also going to just refit like our whole Q-function,
+[58:16] for example.
+[58:18] OK, so let's see how that could work.
+[58:21] So for Monte Carlo value function approximation,
+[58:24] we're going to remember that our return
+[58:26] G is an unbiased but noisy sample of the expected return.
+[58:30] So we can think of us having this state, action return,
+[58:34] state, action, return, et cetera.
+[58:36] And so you can substitute in those Gs for the true Q pi
+[58:41] when you're doing your fitting.
+[58:44] So let's see what that would look like.
+[58:47] So in this case, remember what you would like here
+[58:51] when we're doing our function approximation
+[58:53] is that this is the real Q of the policy,
+[58:57] but we don't know what the real policy, real Q value is.
+[58:59] So we're going to plug-in r, observed return.
+[59:04] So, we want-- would like Q of s, a.
+[59:14] But we don't have that.
+[59:15] So we're going to plug-in the return that we just observed.
+[59:18] And then we'll just do the derivative--
+[59:20] we'll be plugging that in for our derivative.
+[59:22] And then update our weights using
+[59:24] that derivative with respect to minimizing
+[59:26] the mean squared error.
+[59:29] OK, so this would just be for policy evaluation.
+[59:32] If you have a fixed policy, you would just
+[59:34] do this at each time point.
+[59:35] So after you see--
+[59:37] after you get a return, then you would update your Q-function.
+[59:40] And you would do this many, many times.
+[59:43] And for some of you, this might start to look redundant.
+[59:45] But I think it's just useful to see
+[59:46] that essentially the structure of all of these algorithms,
+[59:48] whether it is policy evaluation or tabular or function
+[59:52] approximation, is extremely similar.
+[59:54] We are just either sampling an episode or sampling a tuple.
+[59:58] We are going to do one step, which
+[60:00] is like policy evaluation, where we update
+[60:02] our estimate of the Q-function, maybe optionally do
+[60:05] function approximation fitting.
+[60:07] And then we're going to use that to figure out how to act next
+[60:10] if we are doing control.
+[60:12] We'll see an example of that shortly.
+[60:15] OK, so that is Monte Carlo.
+[60:18] OK.
+[60:18] Oops.
+[60:24] OK.
+[60:24] All right.
+[60:25] For temporal difference learning, it's very similar.
+[60:27] But now we are going to have this weighted sum where we
+[60:31] plug-in--
+[60:33] we bootstrap.
+[60:34] So we plug-in our current estimate of the value of s
+[60:36] prime.
+[60:37] So this is the same update we saw before.
+[60:39] This was for tabular cases and now we're
+[60:42] going to do it for function approximation.
+[60:45] OK.
+[60:47] So let's first just see how we do it
+[60:48] for function approximation.
+[60:50] It's just useful, I think, when we look at this,
+[60:52] to think about all the different ways we're doing approximations.
+[60:54] We are sampling to approximate the expected
+[60:57] value over the next state.
+[60:58] We are bootstrapping to plug-in what the value of those states
+[61:01] are.
+[61:02] And now we're also going to do function approximation,
+[61:04] because we're going to represent the value of a function
+[61:07] with some weights.
+[61:08] OK.
+[61:08] So we're going to have these weights.
+[61:11] All right.
+[61:13] And again, we can just do stochastic gradient descent
+[61:17] to fit our weight function to represent that value function.
+[61:22] OK.
+[61:27] So you'll get something like this,
+[61:28] where as long as if you're in a terminal state,
+[61:31] you'll restart the episode.
+[61:32] Otherwise, you'll just be doing these computing the gradient
+[61:35] with respect to your minimizing your mean squared error
+[61:38] and updating your weights.
+[61:44] And then we'll see how we do this for control.
+[61:49] So for control, it's going to be very similar.
+[61:53] Now, what we'll make sure to do is
+[61:55] we're always going to be using the Q-function instead
+[61:57] of the value function.
+[61:59] And we're now often going to be doing off-policy learning again,
+[62:03] like Q-learning.
+[62:05] So we'll again do stochastic gradient descent.
+[62:08] With respect to our Q-function, we're
+[62:09] going to sample the gradient.
+[62:11] And we'll have very--
+[62:12] an algorithm that's very similar to the one we've seen before.
+[62:16] So we can either use SARSA where we have our Q-function, where
+[62:22] we always plug-in what is the actual action we took next.
+[62:25] Or we can have Q-learning where we plug-in
+[62:28] a max over the next Q-function.
+[62:33] And raise your hand if you've implemented deep Q-learning
+[62:35] before.
+[62:37] OK.
+[62:38] So one person, but most people not.
+[62:39] Yeah.
+[62:40] OK.
+[62:40] So you can imagine in general this is any form of function
+[62:43] approximator.
+[62:44] But often this is going to be like a deep neural network.
+[62:48] OK.
+[62:50] Now, one thing I just want to highlight here is that, again,
+[62:53] just being in terms of being concerned whether all of this
+[62:56] is going to work, there's a lot of approximations
+[62:58] that are happening here, so particularly for Q-learning.
+[63:01] And it's led to what Sutton and Barto, the authors
+[63:05] of the book that is the optional textbook for the class
+[63:07] called The Deadly Triad.
+[63:10] And what they say is that if you are doing bootstrapping, meaning
+[63:13] that you're plugging in an estimate of what
+[63:15] is the value of the next state and you're doing function
+[63:18] approximation, like you're using a deep neural network
+[63:20] or a linear function, and you're doing off-policy learning where
+[63:24] you are acting in a different way than the data
+[63:26] you're getting, under those cases,
+[63:28] you may not converge at all.
+[63:31] Like just your Q-function may oscillate.
+[63:33] You may not converge to anything.
+[63:36] And you are certainly not guaranteed
+[63:38] to converge to Q star.
+[63:41] So it's just good to keep in mind that that could occur.
+[63:46] I think for some intuition for why this can occur--
+[63:49] the Bellman operator, if you think back
+[63:50] a couple of lectures ago, we proved as a contraction,
+[63:53] meaning that as we apply it repeatedly,
+[63:55] we went to this fixed point in the tabular setting.
+[63:59] But the problem is that when you do a Bellman backup,
+[64:01] that operator is a contraction, meaning
+[64:03] that if you apply the Bellman operator to different things,
+[64:05] their distance gets smaller afterwards.
+[64:08] Value function approximation fitting
+[64:10] can be an expansion, which means if you take two things
+[64:13] and then you try to do value function approximation,
+[64:16] like you align to this one and align to this one,
+[64:18] the distance between two points afterwards
+[64:20] can actually get bigger than before you did the value
+[64:22] function approximation.
+[64:24] So there's a really beautiful example
+[64:25] of this in a paper by Jeff Gordon from 1995.
+[64:29] I will just-- Jeff Gordon 1995 has a really nice example
+[64:36] of this where you just can kind of visually see,
+[64:38] when you have these two functions and these points,
+[64:40] that after you do this value function approximation,
+[64:42] you've actually made the distance between them bigger.
+[64:46] And so that means that you have this thing, where you're
+[64:48] kind of alternating between something which you know
+[64:50] is a contraction and driving you towards a fixed point,
+[64:54] and something which might actually amplify differences.
+[64:57] And so because of that, it's not always the case
+[64:59] that you're guaranteed to converge to a fixed point.
+[65:02] So this is something important to know.
+[65:04] However, I think it's also kind of a--
+[65:07] it's an important part of the history of the field in that,
+[65:10] in the 1990s, there was a bunch of work showing that this could
+[65:13] occur that even with some really simple settings like linear
+[65:17] value function approximators, we just approximate things with
+[65:19] a line, and that sometimes you could get these kind
+[65:22] of oscillations or lack of convergence.
+[65:24] And so people were really concerned about using
+[65:26] function approximators with reinforcement learning.
+[65:29] But then what happened is that DeepMind showed well, actually
+[65:33] there are some ways to tackle this.
+[65:34] And we can do really amazing things with it.
+[65:37] And so I think it's a useful--
+[65:38] like a useful lesson from history
+[65:40] over the difference between, well, what can occur
+[65:43] and maybe some sort of not ideal cases versus what actually
+[65:47] occurs in practice.
+[65:48] And so we shouldn't let some of the negative examples
+[65:52] limit us from considering what might
+[65:54] work in some other scenarios.
+[65:56] So let's see that now.
+[65:57] Let's see DQN.
+[66:00] OK.
+[66:00] So the idea with DQN is we're going
+[66:04] to use these ideas to actually play Atari.
+[66:05] So we're going to take in images of the game.
+[66:08] We're going to use convolutional neural networks.
+[66:10] And we're going to have a really big, deep neural network
+[66:13] to represent the Q-function and do Q-learning with it.
+[66:17] So the idea was, well, we knew that sometimes,
+[66:21] like Q-learning with value function approximation
+[66:23] can diverge.
+[66:25] And there's a number of different issues,
+[66:27] but one of them is kind of this stability thing.
+[66:29] So we know that there's correlations between samples.
+[66:32] Your data is not IID, which is what you would normally
+[66:34] want for when you're doing function approximation.
+[66:37] And the other is that you have this kind of nonstationary
+[66:39] target thing, which is like when you plug-in, say with learning,
+[66:43] you're plugging in gamma plus--
+[66:45] sorry, r plus gamma times the value of your next state.
+[66:49] And that value of the next state is constantly
+[66:50] changing as you get more data.
+[66:53] So what DQN did is they said, well,
+[66:55] look, what we're going to do is we're
+[66:57] going to use experience replay.
+[66:58] In particular, we're going to reuse tuples over time.
+[67:02] And we're also going to get fixed Q-targets.
+[67:04] And both of those things ended up
+[67:05] making a really big difference, particularly one of them.
+[67:09] We'll see in a second.
+[67:10] So the idea of experience replay is
+[67:12] to say in general, if I think about states that are nearby,
+[67:17] their Q-function might be pretty similar.
+[67:20] And if I'm doing lots of updates,
+[67:21] that's breaking my IID stuff that I want for my function
+[67:24] approximation.
+[67:25] So another thing you could do is just
+[67:27] have a replay buffer of lots of all the different tuples you've
+[67:30] seen in the past.
+[67:31] And you could just sample from one of those
+[67:33] and then compute a target value and then
+[67:36] do stochastic gradient descent.
+[67:39] And this might be really helpful anyway just
+[67:41] in terms of data efficiency, because it
+[67:43] means that instead of taking your data and using it once
+[67:46] and then throwing it away, you keep it
+[67:48] and then you can replay it.
+[67:49] Just like how we talked about batch learning last time.
+[67:53] So an experience replay can be useful,
+[67:55] because we're both replaying our data.
+[67:57] So we can squeeze more information out of it.
+[67:59] And also we can select from very different parts
+[68:01] of the past history, which makes those updates more independent.
+[68:05] OK.
+[68:06] So this is-- and in general, we're
+[68:08] not going to keep the buffer for all time.
+[68:10] We might keep the last million episodes or things like that.
+[68:14] OK, So that's one thing we could do.
+[68:18] Now, the other thing is that if we
+[68:21] think about what's happening in this case, the way
+[68:23] we change the weights is going to be--
+[68:28] in general, the weights appear here and here and here.
+[68:32] So this target value is a function of the weights itself,
+[68:36] because you're using the value function
+[68:38] approximation to represent the value of your next state.
+[68:41] And so the problem is that in general,
+[68:43] this is going to change on your next update,
+[68:45] because you've just changed your weights.
+[68:48] And this can also lead to instabilities,
+[68:51] because if you think of supervised learning, your x, y
+[68:54] pairs, your y is changing even for the same x over time,
+[68:58] because you're changing your Q-function.
+[69:01] OK, because this is a function of the weights.
+[69:03] And so as the weights change, this target value
+[69:06] is going to change even for the same input.
+[69:09] So the second idea is to have fixed Q-updates.
+[69:13] And what the idea here is-- and so remember,
+[69:15] this is like when we say the target weights--
+[69:17] this is going to be what we're using for the target weights--
+[69:21] is that the weight--
+[69:22] the weights or the parameters we're
+[69:24] using to estimate the value of the next state we reach,
+[69:28] we are going to not update those as much.
+[69:31] So we're going to have our target network
+[69:33] using a different set of weights and the weights
+[69:35] that are being updated.
+[69:36] So you can see here that we have a w minus,
+[69:39] meaning that we're trying to make this more
+[69:41] like supervised learning where we have a fixed output
+[69:43] y that is not changing, while we're trying to update our w.
+[69:48] And so if you think about the example,
+[69:51] we want to just draw it like this.
+[69:53] Here's our states, here's our Q-function.
+[69:56] Right now, we'd like to make sure
+[69:58] that these points, when we're trying
+[70:00] to fit a line that those y's are not changing a lot where
+[70:03] we're trying to fit the line.
+[70:04] And in general, because they're a function
+[70:06] of the weights themselves, they might be moving and perturbing.
+[70:09] And so what we're saying is, no, we're going to fix these.
+[70:12] So you can think of this as just being a fixed number for a while
+[70:15] and then do multiple updates on this w
+[70:18] to try to fit that function.
+[70:22] And so what that means is we just have to we keep around
+[70:26] these target weights, and we keep around the other weights.
+[70:31] And this allows us to do-- this is what
+[70:33] is called the fixed Q-updating.
+[70:35] So if you think about what this pseudocode would
+[70:37] look like in this case--
+[70:41] let's see-- is it's going to look
+[70:48] pretty similar to the things we've seen.
+[70:50] You're going to sample an action.
+[70:51] You're going to observe a word in the next state.
+[70:52] You're going to store the transition in a replay buffer.
+[70:55] So you're going to keep track of it.
+[70:56] Then you're going to sample a random mini batch of tuples
+[70:59] from the past.
+[71:00] You're going to do something, keep track
+[71:02] of the episodes terminated.
+[71:03] Otherwise, you're going to say my target
+[71:05] y that I'm going to try to fit in my function approximator
+[71:08] is my immediate reward, plus the maximum
+[71:11] of my actions of my Q-function with my target weights.
+[71:15] So I use my deep neural network to predict the value
+[71:17] of that state action pair.
+[71:19] And then I'm going to do gradient descent
+[71:20] on the difference between these predicted y's
+[71:23] and my current estimate with my current weights.
+[71:26] So this is just the function fitting part.
+[71:29] And then you repeat this.
+[71:30] And then periodically, you update your target weights.
+[71:34] OK?
+[71:35] And I just want to highlight here,
+[71:37] there's a bunch of different choices to be made.
+[71:39] You have to decide, what function approximator are you
+[71:41] using?
+[71:42] Are you using a deep neural network?
+[71:44] What's your learning rate?
+[71:45] How often to update the target weight?
+[71:47] How big should your replay buffer be?
+[71:49] There's a lot of different choices that you have to make.
+[71:55] All right.
+[71:55] Let's just take a quick second here to see if this part's--
+[71:59] like a chance to think about this part.
+[72:02] You may have just seen the answer, but that's OK.
+[72:04] Which is-- OK, in DQN, we're going
+[72:07] to compute the target value for the sampled state action
+[72:09] reward next states using a separate set of target weights.
+[72:12] So does that change the computation time?
+[72:15] Does it change the memory requirements?
+[72:18] Are you not sure?
+[72:21] Put that in here.
+[72:26] We're now going to maintain two different sets of weights
+[72:29] to do our function approximation.
+[73:30] All right.
+[73:31] Yep.
+[73:32] I see almost everyone converged to the right answer
+[73:35] very quickly.
+[73:35] It is doubling the memory requirements.
+[73:37] So you have to keep track of a second set of parameters.
+[73:41] It does not change the computation time.
+[73:43] It just changes the memory requirements.
+[73:46] So we just keep around two copies
+[73:47] of your deep neural network, one with the old weights,
+[73:50] one with the new ones.
+[73:51] And then the Q-updating with respect to that is the same.
+[73:55] All right, let's see what that actually does.
+[73:57] So the kind of the key innovations for DQN
+[73:59] where we are going to use deep neural networks that had been
+[74:02] done before, but not with--
+[74:03] I think this is the first really big example
+[74:05] with convolutional neural networks.
+[74:08] It's going to maintain these really large episodic replays.
+[74:12] And then it is also going to have these fixed targets.
+[74:16] All right.
+[74:17] So what they have here is they're
+[74:19] going to do these series of convolutions, output.
+[74:22] And they're going to output a Q value for each action.
+[74:24] And they're going to use that to make decisions.
+[74:27] And I think one of the things-- well,
+[74:29] there's multiple really remarkable things
+[74:30] about this paper.
+[74:32] One is that they got extremely good performance
+[74:34] across a really wide set of games.
+[74:36] So instead of only having a few benchmark tasks,
+[74:38] they looked at the whole suite of performance.
+[74:40] They are learning a different policy per video game,
+[74:43] but it is the same neural network architecture,
+[74:45] and I believe, all the same hyperparameters too.
+[74:48] So the idea with that is to say like,
+[74:49] could we actually have the same type
+[74:51] of architecture in the same way that we don't swap brains
+[74:54] when we do different tasks, but have the same learning
+[74:57] algorithm, learn to be able to do
+[74:59] many different types of tasks?
+[75:01] And so I think that was pretty impressive that they
+[75:03] showed that that was possible.
+[75:04] So you have the same algorithm, same hyperparameters,
+[75:06] but it could learn to do well in many different tasks.
+[75:10] I think one of the interesting things about the paper
+[75:13] is to consider what were the aspects that
+[75:15] were important for success.
+[75:16] So here's just a subset of algorithms--
+[75:19] or sorry, a subset of the domains.
+[75:21] This is a few of the games.
+[75:23] And they also compared to using a much more simple function
+[75:26] approximator.
+[75:28] And what you can see here is that the deep neural network
+[75:31] is not actually better, right?
+[75:33] Like the deep neural network does not look better
+[75:35] than the linear case.
+[75:38] So it's not clear that just using
+[75:40] a more function approximate-- like it wasn't just
+[75:43] that they used a much more careful function approximator.
+[75:48] And the second thing was whether they use this fixed Q,
+[75:51] and that helped.
+[75:53] So you can see now that they are exceeding
+[75:55] the performance of using a more simple function approximator.
+[75:59] So this idea of keeping things stable
+[76:01] is helpful in terms of oscillations.
+[76:05] But using the replay was incredibly helpful.
+[76:09] So they went from 3 or 10 up to 241, or in some--
+[76:15] something from either roughly three times
+[76:17] as good and sometimes even more like a couple orders
+[76:20] of magnitude.
+[76:21] So it was incredibly helpful to use an experience replay buffer.
+[76:25] And maybe this isn't so surprising,
+[76:27] because it means that they are just reusing their data lot.
+[76:31] But it was really, incredibly important.
+[76:34] And I think that's really helpful
+[76:35] to motivate why thinking about sample efficiency
+[76:37] and reusing your data is helpful.
+[76:41] And then combining these ideas led to even bigger benefits.
+[76:43] So it was helpful to have both the fixed targets and the replay
+[76:47] buffer.
+[76:47] But if you could only pick one, the replay buffer
+[76:49] was just enormously helpful.
+[76:53] All right.
+[76:54] So as you guys know, there's been an enormous amount
+[76:57] of interest in reinforcement learning
+[76:58] and deep reinforcement learning since.
+[77:00] There was some immediate improvements kind
+[77:02] of within the next year or two.
+[77:04] One is called Double DQN.
+[77:08] And that also is a very simple change.
+[77:10] It's maybe one or two lines.
+[77:12] And it does increase some of the requirements.
+[77:15] But for memory, but it is a really helpful approach.
+[77:21] So it tries to deal with the fact
+[77:22] that you can get some interesting maximization bias
+[77:24] issues.
+[77:25] And happy to talk about that offline.
+[77:27] So there is a few different immediate next algorithms.
+[77:29] But then there's been an enormous amount of work since.
+[77:32] And I think it really led to a huge excitement
+[77:34] in how we could couple these with really impressive function
+[77:37] approximators.
+[77:39] So just to summarize, the things that you should understand
+[77:42] is to be able to implement TD 0 of Monte Carlo
+[77:44] on-policy evaluation, so things like we talked about last time.
+[77:48] You should be able to implement Q-learning, SARSA, and MC
+[77:50] control algorithms, again in tabular settings.
+[77:53] You should understand, what are the issues that
+[77:56] can cause instability--
+[77:57] so things like function approximation, bootstrapping
+[78:00] and off-policy learning, and have an intuitive sense for why
+[78:04] that might be concerning.
+[78:05] And then also you should know some of the key features in DQN
+[78:08] that were critical.
+[78:09] And then next week we're going to start
+[78:11] to talk about a very different way
+[78:12] to do things, which is just policy gradient methods.
+[78:15] It is similar again to this.
+[78:17] You can see how important policy iteration is.
+[78:19] It's going to be similar to policy iteration
+[78:21] and kind of similar to policy iteration of Monte
+[78:24] Carlo in certain ways and directly
+[78:25] trying to work with the policy.
+[78:27] I'll see you then.

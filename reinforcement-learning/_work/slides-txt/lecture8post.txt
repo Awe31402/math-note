@@ -1,0 +1,324 @@
+    Lecture 8: Imitation Learning and RLHF
+    Emma Brunskill
+    CS234 Reinforcement Learning.
+    Spring 2024
+  Refresh Your Understanding L8N1
+   Select all that are true
+    (a)   Maximizing a lower bound on the performance gap between a new policy and and
+    old policy can ensure monotonic convergence
+    (b)   Behavior cloning requires knowing the dynamics model
+    (c)   DAGGER uses demonstrations from experts but no further interactions
+    (d)   Not sure
+  Refresh Your Understanding L8N1 Solutions
+   Select all that are true
+    (a)   Maximizing a lower bound on the performance gap between a new policy and and
+    old policy can ensure monotonic convergence
+    (b)   Behavior cloning requires knowing the dynamics model
+    (c)   DAGGER uses demonstrations from experts but no further interactions
+    (d)   Not sure
+  How Can RL Enable This?
+  Class Structure
+    Last time: Policy search continued and Imitation Learning
+    This time: Imitation Learning and RLHF
+    Next time: Author of Direct Preference Optimization (best paper runner up at top
+    ML conference) guest lecture
+  Today
+    Imitation Learning
+    Max entropy inverse RL
+    Human feedback
+    RLHF
+  Learning from Demonstrations
+    Expert provides a set of demonstration trajectories: sequences of states and
+    actions
+    Imitation learning is useful when it is easier for the expert to demonstrate the
+    desired behavior rather than:
+    Specifying a reward that would generate such behavior,
+    Specifying the desired policy directly
+  Problem Setup
+    Input:
+    State space, action space
+    Transition model P(s 0 | s, a) (sometimes)
+    No reward function R
+    Set of one or more expert’s demonstrations (s0 , a0 , s1 , s0 , . . .)
+    (actions drawn from expert’s policy ⇡ ⇤ )
+    Behavioral Cloning:
+    Can we directly learn the expert’s policy using supervised learning?
+    Inverse RL:
+    Can we recover R?
+    Apprenticeship learning via Inverse RL:
+    Can we use R to generate a good policy?
+  Recall: Feature Matching
+    Want to find a reward function such that the expert policy outperforms other
+    policies.
+    For a policy ⇡ to be guaranteed to perform as well as the expert policy ⇡ ⇤ , sufficient
+    if its discounted summed feature expectations match the expert’s policy [Abbeel &
+    Ng, 2004].
+    More precisely, if
+    kµ(⇡)         µ(⇡ ⇤ )k1  ✏
+    then for all w with kw k1  1 (uses Holder’s inequality):
+    |w T µ(⇡)         w T µ(⇡ ⇤ )|  ✏
+    where here µ is used to represent the features experienced under ⇡
+  Recall: Ambiguity
+    There is an infinite number of reward functions with the same optimal policy.
+    There are infinitely many stochastic policies that can match feature counts
+    Which one should be chosen?
+  Learning from Demonstration / Imitation Learning Pointers
+    Many di↵erent approaches
+    Two of the key papers are:
+    Maximumum Entropy Inverse Reinforcement Learning (Ziebart et al. AAAI 2008)
+    Generative adversarial imitation learning (Ho and Ermon, NeurIPS 2016)
+          Max Entropy Inverse RL. Ziebart et al. 2008. Note: Much of this
+    presentation follows the slides from Katerina Fragkiadaki’s Deep
+    Reinforcement Learning and Control Lecture on Maximum Entropy
+    Inverse RL.
+  Principle of Maximum Entropy
+    P              0             0
+    Recall that entropy of a distribution p(s) is                           s 0 p(s = s ) log p(s = s )
+    Principle of max entropy: The probability distribution which best represents the
+    current state of knowledge is the one with the largest entropy, given the constraints
+    of precisely stated prior data.
+    Intuitively: consider all probability distributions consistent with observed data, and
+    select the probability distribution with the maximum entropy.
+  Principle of Maximum Entropy for IRL
+    P              0             0
+    Recall that entropy of a distribution p(s) is                           s 0 p(s = s ) log p(s = s )
+    Principle of max entropy: The probability distribution which best represents the
+    current state of knowledge is the one with the largest entropy, given the constraints
+    of precisely stated prior data.
+    Intuitively: consider all probability distributions consistent with observed data, and
+    select the probability distribution with the maximum entropy.
+    In the linear reward case, this is equivalent to specifying the weights w that yield a
+    policy with the max entropy constrained to matching the feature expectations:
+    X                                X                           1 X                   X
+    max             P(⌧ ) log P(⌧ )s.t.              P(⌧ )µ(⌧ ) =                 µ(⌧i )                 P(⌧ ) = 1
+    P
+    ⌧                                ⌧
+    |D| i2D                 ⌧
+    (1)
+    where µ(⌧ ) are the features for trajectory ⌧ and D is the observed expert data
+    Ziebart et al., 2008
+  Matching Rewards
+    In the linear reward case, this is equivalent to specifying the weights w that yield a
+    policy with the max entropy constrained to matching the feature expectations:
+    X                                X                           1 X                   X
+    max             P(⌧ ) log P(⌧ )s.t.                  P(⌧ )µ(⌧ ) =             µ(⌧i )                 P(⌧ ) = 1
+    P
+    ⌧                                ⌧
+    |D| i2D                 ⌧
+    (2)
+    where µ(⌧ ) are the features for trajectory ⌧ and D is the observed expert data
+    In general, would like to find a policy ⇡ that induces a distribution over trajectories
+    p(⌧ ) which has the same expected reward as the expert’s demonstrations P̂(⌧ ) given
+    a reward function r
+    X                         X                  X                 X
+    max        p(⌧ ) log p(⌧ ) s.t.       p(⌧ )r (⌧ ) =   P̂(⌧ )r (⌧ )         p(⌧ ) = 1
+    p(⌧ )
+    ⌧                                    ⌧                        ⌧                    ⌧
+    (3)
+    Ziebart et al., 2008
+  Matching Rewards to Learning Policies
+    In the linear reward case, this is equivalent to specifying the weights w that yield a
+    policy with the max entropy constrained to matching the feature expectations:
+    X                        X                 1 X                X
+    max         P(⌧ ) log P(⌧ )s.t.     P(⌧ )µ(⌧ ) =          µ(⌧i )          P(⌧ ) = 1
+    P
+    ⌧                        ⌧
+    |D| i2D              ⌧
+    (4)
+    where µ(⌧ ) are the features for trajectory ⌧ and D is the observed expert data
+    In general, would like to find a policy ⇡ that induces a distribution over trajectories
+    p(⌧ ) which has the same expected reward as the expert’s demonstrations P̂(⌧ ) given
+    a reward function r
+    X                         X                  X                 X
+    max        p(⌧ ) log p(⌧ ) s.t.       p(⌧ )r (⌧ ) =   P̂(⌧ )r (⌧ )         p(⌧ ) = 1
+    p(⌧ )
+    ⌧                                   ⌧                         ⌧           ⌧
+    (5)
+    To do so, will alternate between computing a reward function, using that reward
+    function to learn an optimal policy, and then updating the trajectory / state
+    frequencies needed to update the reward function
+    Note: in original maximum entropy inverse RL paper, assumed dynamics / reward
+    model is known
+    Ziebart et al., 2008
+  From Maximum Entropy to Probability over Trajectories
+  Maximizing Entropy Over ⌧ ⌘ Maximize Likelihood of Observed Data
+  Under Max Entropy (Exponential Family) Distribution (Jaynes 1957)
+  Maximize (over r )) Likelihood of Observed Data Under Max Entropy
+  From Trajectories to States
+  State Densities
+  Maximum entropy inverse RL
+   Note: Assuming known dynamics model and linear rewards
+      1   Input: expert demonstrations D
+      2   Initialize r
+      3   Compute optimal ⇡(a|s) given r e.g. with value iteration)
+      4   Compute state visitation frequencies p(s|[ , T )
+      5   Compute gradient on reward model
+    rJ( ) =                                 (6)
+      6   Update          with one gradient step
+      7   Go to step 3
+  Check Your Understanding: L8N2 Maximum entropy inverse RL
+   Note: Assuming known dynamics model and linear rewards
+      1   Input: expert demonstrations D
+      2   Initialize r
+      3   Compute optimal ⇡(a|s) given r e.g. with value iteration)
+      4   Compute state visitation frequencies p(s( , T )
+      5   Compute gradient on reward model
+    rJ( ) =                                 (7)
+      6   Update          with one gradient step
+      7   Go to step 3
+    What steps in the above algorithm rely on knowing the dynamics model? (select all)
+    (1) Computing the optimal policy
+    (2) Computing the state visitation frequencies
+    (3) Computing the gradient
+    (4) No steps required it
+    (5) Not sure
+  Check Your Understanding: L8N2 Maximum entropy inverse RL Solutions
+   Note: Assuming known dynamics model and linear rewards
+    1 Input: expert demonstrations D
+    2 Initialize r
+    3 Compute optimal ⇡(a|s) given r   e.g. with value iteration)
+    4 Compute state visitation frequencies p(s( , T )
+    5 Compute gradient on reward model
+    rJ( ) =                                 (8)
+      6   Update with one gradient step
+      7   Go to step 3
+       What steps in the above algorithm rely on knowing the dynamics model? (select all)
+       (1) Computing the optimal policy
+       (2) Computing the state visitation frequencies
+       (3) Computing the gradient
+       (4) No steps required it
+       (5) Not sure
+   1 and 2
+  Max Entropy IRL Summary
+    Max entropy approach has been hugely influential
+    Initial formulation (Ziebart et al) using linear rewards and assumed dynamics model
+    is known
+    Check your understanding: was this needed in behavioral cloning?
+    Finn et al. 2016 (Guided cost learning: Deep inverse optimal control via policy
+    optimization) showed how to use general reward/cost functions and removed the
+    need to know the dynamics model
+  Imitation Learning Summary
+    Imitation learning can greatly reduce the amount of data need to learn a good policy
+    Challenges remain and one exciting area is combining inverse RL / learning from
+    demonstration and online reinforcement learning
+    For a look into some of the theory between imitation learning and RL, see Sun,
+    Venkatraman, Gordon, Boots, Bagnell (ICML 2017)
+  Imitation learning: What You Should Know
+    Define behavior cloning and how it di↵ers from reinforcement learning
+    Understand principle of maximum entropy, the resulting distribution over
+    trajectories, and how this can be used to learn a reward function and fit a policy
+      Human Feedback and Reinforcement Learning from Human Preferences
+  Human Input to Train RL Agents
+    There are many ways for humans to help train RL agents
+    This is relevant if we want RL agents that can match human performance and/or
+    human values
+  Training a Robot Through Human and Environmental Feedback
+      Teachable robots: Understanding human teaching behavior to build more e↵ective robot learners. AL
+   Thomaz, C Breazeal. Artificial Intelligence 2008
+  Learning a Reward Model from Human Feedback While Training an Agent
+      Interactively shaping agents via human reinforcement: The TAMER framework. W Knox, P Stone. 2008.
+   ICKC
+  Human Input for Training and Aligning RL Policies
+      DAGGER/ Constant Teaching                                                            Demonstrations Only
+    Human E↵ort
+  Human Input for Training and Aligning RL Policies: Sweet Spot?
+      DAGGER/ Constant Teaching                             Pairwise Labels                Demonstrations Only
+    Human E↵ort
+  Comparing Recommendation Ranking Systems
+      Slide from Yisong Yue
+   http://www.yisongyue.com/courses/cs159/lectures/dueling_bandits_lecture.pdf
+  Active Learning of Preferences for Human Robot Interaction
+       Active preference-based learning of reward functions. D Sadigh, AD Dragan, S Sastry, SA Seshia. RSS
+   2017
+  Pairwise Comparisons
+    Often easier for people to make than hand writing a reward function
+    Often easier than providing scalar reward (how much do you like this ad?)
+  Bradley-Terry Model (1952)
+    Already saw with no other assumptions, the latent reward model is not unique
+    Now focus on a particular structural model
+    First consider simpler setting of k-armed bandits1 : K actions b1 , b2 , . . . bk . No
+    state/context.
+    Assume a human makes noisy pairwise comparisons, where the probability she
+    prefers bi bj is
+    exp (r (bi ))
+    P(bi     bj ) =                                  = pij                 (9)
+    exp (r (bi )) + exp (r (bj ))
+    Transitive: pik is determined from pij and pjk
+       1
+      We will see more on bandits later in the course
+      See: The K -armed dueling bandits problem. Y Yue, J Broder, R Kleinberg and T. Joachims. Journal of
+   Computer and System Sciences. 2012.
+  Definitions
+   Condorcet Winner
+   An item bi is a Condorcet winner if for every other item bj , P(bi                      bj ) > 0.5.
+   Copeland Winner
+   An item bi is a Copeland winner if it has the highest number of pairwise victories against
+   all other items. The score for an item is calculated as the number of items it beats minus
+   the number of items it loses to.
+   Borda Winner
+   An item bi is a Borda winner if it maximizes the expected score, where the score against
+   item bj is 1 if bi bj , (P(bi bj ) > 0.5) 0.5 if bi = bj , and 0 if bi Bj .
+    Historically algorithms for k-armed or dueling (k=2) bandits focused on finding a
+    copeland winner.
+                                                  Preference learning
+  Fitting the Parameters of a Bradley-Terry Model
+    First consider k-armed bandits2 : K actions b1 , b2 , . . . bk . No state/context.
+    Assume a human makes noisy pairwise comparisons, where the probability she
+    prefers bi bj is
+    exp (r (bi ))
+    P(bi     bj ) =                                  = pij                 (10)
+    exp (r (bi )) + exp (r (bj ))
+       2
+    We will see more on bandits later in the course
+  Fitting the Parameters of a Bradley-Terry Model
+    First consider k-armed bandits3 : K actions b1 , b2 , . . . bk . No state/context.
+    Assume a human makes noisy pairwise comparisons, where the probability she
+    prefers bi bj is
+    exp (r (bi ))
+    P(bi       bj ) =                                  = pij                  (11)
+    exp (r (bi )) + exp (r (bj ))
+    Assume have N tuples of form (bi , bj , µ) where µ(1) = 1 if the human marked
+    bi bj , µ(1) = 0.5 if the human marked bi = bj , else 0 if bj bi
+    Maximize likelihood with cross entropy
+    X
+    loss =             µ(1) log P(bi                          bj ) + µ(2) log P(bj    bj )     (12)
+    (bi ,bj ,µ)2D
+       3
+    We will see more on bandits later in the course
+  Preference to Reward Modeling for RL
+    Can also do this for trajectories
+    Consider two trajectories, ⌧ 1 (s0 , a7 , s14 , . . .) and ⌧ 2 (s0 , a6 , s12 , . . .)
+    P
+    Let R 1 = Ti=0 1 ri1 be the (latent, unobserved) sum of rewards for trajectory ⌧ 1 and
+    similarly for R 2 .
+    Define the probability that a human prefers ⌧ 1              ⌧ 2 as
+    h         i              P
+    exp ti=01 ri1
+    P̂ ⌧ 1    ⌧2 =    P                 P        ,                  (13)
+    exp ti=01 ri1 + exp ti=01 ri2
+  Preference to Reward Modeling for RL
+    Can also do this for trajectories
+    Consider two trajectories, ⌧ 1 (s0 , a7 , s14 , . . .) and ⌧ 2 (s0 , a6 , s12 , . . .)
+    P
+    Let R 1 = Ti=0 1 ri1 be the (latent, unobserved) sum of rewards for trajectory ⌧ 1 and
+    similarly for R 2 .
+    Define the probability that a human prefers ⌧ 1           ⌧ 2 as
+    h         i            P
+    exp t 1 ri1
+    P̂ ⌧ 1    ⌧2 =    Pt 1 1 i=0 Pt 1 2 ,                           (14)
+    exp i=0 ri + exp i=0 ri
+    Use learned reward model, and do PPO with this model
+  Reinforcement Learning from Human Feedback
+    Learning to backflip
+    ”needed 900 bits of feedback from a human evaluator to learn to backflip”
+    https://player.vimeo.com/video/754042470?h=e64a40690d&badge=
+    0&autopause=0&player_id=0&app_id=58479
+    Christiano et al. 2017. Deep RL from Human Preferences https://arxiv.org/pdf/1706.03741.pdf
+                                           From Backflips to ChatGPT. 4
+       4
+    Slides from part of Tatsu Hashimoto’s Lecture 11 in CS224N
+  From Backflips to ChatGPT
+    Next set of slides are from part of Tatsu Hashimoto’s Lecture 11 in CS224N
+High-level instantiation: ‘RLHF’ pipeline
+• First step: instruction tuning!
+• Second + third steps: maximize reward (but how??)

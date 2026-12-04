@@ -1,0 +1,1376 @@
+[00:04] Hey, everybody, we're going to go ahead and get started.
+[00:07] And we'll start with a refresher understanding,
+[00:09] thinking back to DPO and RLHF.
+[00:50] All right, why don't you turn to someone near you
+[00:52] and see if you got the same answer, particularly
+[00:54] for the third and fourth one?
+[00:57] But--
+[01:44] All right, so let's come back together.
+[01:46] The first one is true.
+[01:47] The DPO model does assume that we
+[01:50] have a particular model of how people
+[01:52] are responding to preferences, in particular the Bradley-Terry
+[01:54] model.
+[01:55] The second one is also true.
+[01:57] Even though we've been thinking a lot about when we actually
+[02:00] have preferences, we can also use this in cases
+[02:04] where someone just directly provided you reward labels.
+[02:08] And so RLHF is a paradigm.
+[02:10] It's totally compatible with the idea of just getting rewards
+[02:12] from some way.
+[02:14] But normally, when we think about that human feedback,
+[02:17] it's normally from preferences.
+[02:20] The third one is an interesting one.
+[02:21] Does somebody want to argue why they
+[02:23] think that is not a good way to learn about the reward
+[02:25] model for board games?
+[02:28] With multiple optimal points, you know what is--
+[02:31] Yeah, you feel there's multiple options.
+[02:33] Yeah, I think that could be one.
+[02:35] I was thinking of something even simpler.
+[02:36] Does anybody else want to add why you might not want
+[02:38] to do this for board games?
+[02:41] It might be really hard to compare this in a game
+[02:45] like chess, where the reward is at the end.
+[02:48] And self-play might just be that.
+[02:50] Yeah.
+[02:51] So it might as well-- and also because we normally
+[02:53] know what the reward model actually is in games.
+[02:55] And so if we know that at the very end,
+[02:57] we can say this is a plus 1 or this is a minus 1,
+[03:00] there is no reason, necessarily, to assume
+[03:02] we want to look at two-game states
+[03:04] and ask a human to try to judge which of those two is better.
+[03:06] We know the ground truth reward.
+[03:08] And so it's probably better just to directly use those.
+[03:11] And it may be that those pairwise rankings
+[03:14] for intermediate game states might not be very reliable, too.
+[03:17] And then the last one is also true.
+[03:19] DPO and RLHF can both be used in extremely large--
+[03:22] with extremely large policy networks.
+[03:26] All right, so where are we?
+[03:27] Last time, we talked a lot about Monte Carlo tree search,
+[03:30] and we talked about AlphaZero.
+[03:31] And what we'll do today is we'll talk briefly to finish up
+[03:35] that part, just quite briefly.
+[03:37] I want to clarify a couple things
+[03:39] that I mentioned last time.
+[03:40] So the rest of the day, we're going
+[03:41] to have a guest lecture, almost the rest of the day.
+[03:43] We're going to have a guest lecture by Dan Webber, which
+[03:47] is a way to introduce the last part of our course, which
+[03:49] is to think about where the rewards come from in terms
+[03:52] of how we make judgments about which rewards
+[03:54] we might want to prefer or not.
+[03:56] And we'll talk about that today.
+[03:58] And we'll talk about that after the quiz as well.
+[04:00] But before we do that, I just want to do a little bit more
+[04:03] on Monte Carlo tree search.
+[04:05] So let's see if we can get take 2 for the video first.
+[04:16] So I think that sort of captures-- it's a nice--
+[04:18] we don't normally get documentaries
+[04:20] made about the work that happens in artificial intelligence,
+[04:23] at least not yet.
+[04:24] But I think that it's a pretty powerful examine of why people
+[04:27] were so excited about this result and the implications it
+[04:31] had when you can exceed the best performance in the world
+[04:35] at something by computers.
+[04:37] And we've seen examples of this in the past.
+[04:40] For those of you who heard about it,
+[04:41] there was an IBM Watson for Jeopardy case a number of years
+[04:45] ago.
+[04:46] And I remember being in the audience when
+[04:48] that was happening.
+[04:49] Many, many people watched it in different watching parties
+[04:52] at the time, and I was in one of those watching parties.
+[04:54] And it was a similar moment in AI,
+[04:57] thinking about what are the levels that we're
+[04:59] going to be able to achieve in AI
+[05:00] and what are the implications of that for of human expertise
+[05:03] and human excellence.
+[05:04] So Monte Carlo tree search, of course--
+[05:07] so, of course, they did win the game.
+[05:09] Deepmind did win against Lee Sedol.
+[05:12] Let's now just go back and think a bit
+[05:14] about what Monte Carlo tree search and AlphaZero are doing.
+[05:18] So this is another refresher understanding.
+[05:20] And I'm also doing two of these today, just
+[05:21] to give you an example.
+[05:22] These are the types of questions you also might see on the quiz.
+[05:25] So we'll do another one of these.
+[05:27] And then I'm going to clarify a couple points about AlphaZero
+[05:30] from last time.
+[06:45] Why don't you find somebody near you and compare your answers?
+[08:43] OK, good.
+[08:44] I'm hearing a lot of discussion about this, which is good.
+[08:47] So the first one is true.
+[08:49] The first one is it does approximates a forward search
+[08:52] tree.
+[08:54] The second one is false, and I know
+[08:57] this is a little bit subtle.
+[08:58] So Monte Carlo tree search tries to approximate
+[09:01] the forward search tree.
+[09:02] But as you might remember, the forward search tree
+[09:05] can scale exponentially with the number of states
+[09:07] and the number of actions because you're expanding
+[09:09] by both of those at each level.
+[09:12] And so what Monte Carlo tree search does is it
+[09:14] uses its dynamics model to sample a next state.
+[09:17] So you don't have to enumerate all the possible next states.
+[09:20] So it uses sampling to help with the state branching factor,
+[09:24] but it doesn't tell you what to do about the action factor.
+[09:28] One thing you can do is you can do upper confidence trees.
+[09:30] And then that tells you how to use a bandit to figure out
+[09:34] which action to select next.
+[09:36] In AlphaZero, we see that even that is likely
+[09:38] not to be sufficient when you have
+[09:39] an enormous branching factor.
+[09:41] And so you may need some sort of additional weight,
+[09:43] like the probability, like a policy
+[09:45] to select among those actions.
+[09:48] The second one is-- the third one is also false.
+[09:51] So this was true in the original AlphaGo.
+[09:54] And I think in the Lee Sedol 1, 2, that you saw in the video,
+[09:57] they did have two networks.
+[09:59] But in AlphaZero, they just have a single network,
+[10:01] and it outputs both a policy and a value.
+[10:04] So it just has two output heads.
+[10:07] The third thing is true.
+[10:09] So amazingly, even if you spend 40 days
+[10:12] and you've got many TPUs, et cetera
+[10:15] to learn a policy output and a value output in the network,
+[10:19] they still do it at test time.
+[10:22] Like if you're playing Lee Sedol,
+[10:23] they still do additional guided Monte Carlo tree
+[10:26] search at that point, and it makes a big difference.
+[10:29] So I think it was something like going from an Elo score of 3,000
+[10:32] to 4,500 or 5,000.
+[10:35] I'm going to get the numbers wrong,
+[10:36] but it was a huge gain by doing a little bit more
+[10:39] of extra local computation.
+[10:42] And the third thing-- the fourth thing is also--
+[10:45] or I guess the next thing is also true,
+[10:46] which is self-play does form--
+[10:48] provides a form of implicit curriculum learning,
+[10:51] because the agent is always essentially working
+[10:53] with an opponent that's very similar to its level.
+[10:57] In fact, itself.
+[10:58] So it's exactly at its level.
+[11:00] And that means that the density of reward it gets
+[11:02] is going to be much higher than it would
+[11:03] get if it was playing an opponent that
+[11:05] was much higher or much lower.
+[11:08] The other thing that I wanted to clarify
+[11:11] is-- so when we talked before, we talked about selecting
+[11:15] a move in a single game.
+[11:16] And we talked about how it both maintains this Q--
+[11:21] maintains a Q s, a for a certain node, as well
+[11:25] as this upper bound here, which is
+[11:27] going to be proportional to this policy function that
+[11:31] gets from the neural network divided by 1
+[11:35] plus the number of samples.
+[11:38] So I mentioned in class--
+[11:39] I just wanted to make sure to clarify this.
+[11:41] I mentioned in class that I thought that all of the S's here
+[11:44] are just the nodes.
+[11:46] But S is a little bit weird of a notation
+[11:48] because you could imagine it could either
+[11:50] be the state space or the node, like that part of the tree
+[11:53] search.
+[11:53] I looked back on it.
+[11:54] This is actually the node.
+[11:55] So I was correcting what I said last time,
+[11:57] but I just wanted to make sure that was clear.
+[11:59] So they're thinking of each of these points
+[12:02] as being like a particular s, a.
+[12:04] But in theory-- and again, I'm not a Go expert.
+[12:06] So I'm not sure how often this happens.
+[12:08] You could end up at the same game state
+[12:11] lower down in the tree, and you would maintain totally different
+[12:14] statistics for down there.
+[12:15] So you're not sharing across those.
+[12:17] And there's just simplicity to do
+[12:19] that in terms of-- there's simplicity--
+[12:21] that can help in terms of the architectures
+[12:24] that you need to derive and just simplify
+[12:27] some of the storage for this.
+[12:29] So it is-- these are per node.
+[12:38] And then the other thing that I just wanted to clarify also
+[12:42] is that when you get to the root later
+[12:45] and you're making a decision over which of these actions
+[12:50] to take, I mentioned that what they do at the final end
+[12:53] is that they're going to do something
+[12:54] proportional to an s, a at the root divided by 1 over tau.
+[13:00] So this is going to be the policy at the root.
+[13:05] I just wanted to make sure to be clear about what that does.
+[13:08] So this is sort of prioritizing parts of actions
+[13:11] that you've taken more, that you've explored more
+[13:13] in your neural network.
+[13:14] So let's just see a little bit about what this would look like.
+[13:17] So if tau is equal to 1, what that would mean
+[13:19] is that your probability of taking action A from the root
+[13:24] would be equal to the number of times
+[13:26] you've taken action A in the root divided
+[13:29] by the sum of the times you've taken.
+[13:31] Well, just really the total number of rollouts
+[13:33] you've done from the root.
+[13:35] So that would be strictly proportional.
+[13:37] In that case, if you have a tau less than 1,
+[13:42] that means that you are going to upway some of these things.
+[13:46] So then you would have--
+[13:47] so let's say if tau is equal to 0.5,
+[13:51] then you would have an A root squared divided by the sum of N
+[13:57] a, root squared.
+[14:00] I'll put a prime there.
+[14:02] So what that would mean is that if you make tau
+[14:05] closer and closer to 0, then this is basically
+[14:07] going to do a winners-takes-all approach,
+[14:09] and you'll basically select whichever action you took most
+[14:12] from the root.
+[14:13] And then as you go to more towards 1,
+[14:15] it's sort of equally spread across all the times you've
+[14:18] taken each of the actions.
+[14:19] And as you might imagine, that's going
+[14:21] to have different implications for how exploratory you are.
+[14:24] Now, note that none of these things
+[14:26] are doing it based on what the value is at the root.
+[14:28] All of these are just based on essentially how much of the time
+[14:31] you've explored different parts of the tree.
+[14:34] So I just wanted to make sure to clarify those in those cases.
+[14:37] So I may have any other questions about alpha 0.
+[14:40] And I do just want to say that I--
+[14:42] as I mentioned before, there's a number
+[14:43] of different other derivatives that have happened since this.
+[14:46] So there's mu 0, which doesn't even need
+[14:48] to know the rules of the game.
+[14:50] And there are also a lot of sophisticated approaches
+[14:52] which have to do with hidden information, games like poker.
+[14:56] So in this case, there's full information.
+[14:58] You know exactly where all the white stones are.
+[15:00] You know exactly where all the black stones are.
+[15:02] There's no hidden information that either player has,
+[15:05] and there's only two players.
+[15:06] But there's been a lot of work on thinking about cases,
+[15:09] like poker and others, where there's
+[15:11] some cards that one agent doesn't see from the other.
+[15:14] And so then, how do you play optimally in those games
+[15:16] as well?
+[15:18] So do you have any questions before we
+[15:20] move on to our guest lecture?
+[15:21] Yeah.
+[15:21] With these other models, specifically user
+[15:24] that doesn't make the rules the game,
+[15:26] do we just observe that even though it doesn't
+[15:29] know the rules, it learns just as well,
+[15:31] or does it do better without knowing the rules?
+[15:33] What's the consequences of doing that?
+[15:35] Yeah, that's a great question.
+[15:36] I'd have to go back to the paper and remember the exact results.
+[15:38] It certainly can do just as well.
+[15:39] So it can quickly-- you still have to give it some feedback.
+[15:43] It has to know whether or not it won,
+[15:45] but it doesn't have to know all the individual rules.
+[15:48] And so you can--
+[15:50] I just don't remember how much additional data
+[15:53] you needed in that case.
+[15:55] As you guys might remember from last time,
+[15:57] we saw that there is a really substantial impact
+[15:59] of architecture.
+[16:00] So depending on the architectures you're using
+[16:02] and we're using a convolutional neural net
+[16:04] or some other different types of networks,
+[16:06] those also make a massive difference
+[16:07] to the amount of data you need and the quality of the result.
+[16:10] So I think that's something to keep in mind
+[16:12] when we think of removing information,
+[16:14] like what the rules are.
+[16:16] You could imagine that if you do that but then you have
+[16:18] some other innovations in terms of the architecture,
+[16:20] it might be that you need only the same amount of data or even
+[16:23] less than what we're needed here.
+[16:25] So generally, they don't do full ablations
+[16:27] over all the combinatorics of the ways these systems just
+[16:30] specified.
+[16:30] It's a good question.
+[16:31] But that work certainly suggested--
+[16:33] and they've also extended this to other games and things
+[16:36] like chess and others just to show
+[16:37] that you can use very similar techniques to conquer
+[16:40] those games as well.
+[16:44] All right.
+[16:45] With that, let's switch over to Dan.
+[16:46] So I'm really delighted to have Dan talking today.
+[16:49] He is-- I guess I'll keep this here until he comes up.
+[16:52] He is a postdoc fellow here at Stanford.
+[16:55] He'll introduce his own background a little bit more,
+[16:57] but he has a lot of expertise and thinking
+[17:00] about different frameworks for how do we think about rewards
+[17:03] and what are the implications of the different ways.
+[17:05] We're going to define those in terms of the subsequent type
+[17:08] of systems we might develop.
+[17:21] Please, please hold your applause
+[17:22] until you see how it actually goes.
+[17:24] Oh, yeah.
+[17:28] All right, I'm going to need a sec to get this hooked up.
+[17:30] While I do that, I should note, I
+[17:33] am going to ask you, at various points
+[17:36] maybe, to talk to some of the folks next to you.
+[17:38] So if you're not in a good position to do that,
+[17:40] that might be a time to move to get yourself in such a position.
+[17:47] OK, is that good?
+[17:48] Is that too loud?
+[17:50] Just right?
+[17:51] Love it.
+[17:57] OK.
+[17:57] And we go to 250.
+[18:00] Yes?
+[18:01] 250.
+[18:02] Yep, perfect or-- or we can at any rate.
+[18:11] Great.
+[18:13] OK.
+[18:14] So yeah, I'm Dan.
+[18:18] Dan Webber.
+[18:19] Here today to talk to you about value alignment.
+[18:23] But before we do that, maybe it is just worth
+[18:25] saying a little bit about, who is this guy?
+[18:29] Why should we listen to him or care at all
+[18:31] about what he has to say?
+[18:32] He's not the professor.
+[18:35] So as I mentioned, I am a postdoc here
+[18:39] at Stanford in HAI and EIS.
+[18:41] That's the Institute for Human Centered Artificial Intelligence
+[18:46] and the Center for Ethics and Society.
+[18:49] If you've taken a lot of CS classes at Stanford,
+[18:52] you've probably seen somebody who has
+[18:54] my job at some point or other.
+[18:58] Yeah, big part of my job is embedding ethics
+[19:00] into computer science courses like this one.
+[19:04] Before I came here to Stanford, I got my PhD in Philosophy
+[19:08] at the University of Pittsburgh, where I wrote my dissertation
+[19:12] on moral theory, which basically means just trying
+[19:18] really hard, maybe too hard to think systematically
+[19:21] about value, which is what brings me to you today.
+[19:26] So before that, even I got my bachelor's
+[19:30] in Computer Science at Amherst, I
+[19:32] did a couple of years in software development after that.
+[19:36] So I'm not completely new to CS.
+[19:39] I know this world a little bit.
+[19:42] I did take an introductory course on AI.
+[19:44] That was 10 years ago.
+[19:47] I think the field has changed immensely since then.
+[19:51] I don't even think we covered reinforcement learning at all.
+[19:55] So you all are going to know the reinforcement learning
+[19:58] way better than I do.
+[19:59] I'm not here to be an expert about that.
+[20:03] What I am hoping to do is give you a bit of a window
+[20:07] into how to think about value and how
+[20:10] it might be more complicated than you think.
+[20:14] So we're not going to solve any deep problems about value
+[20:18] in the next hour.
+[20:21] We're not going to be able to go very in depth
+[20:23] on a lot of this stuff.
+[20:24] If you're interested in that, I recommend courses
+[20:26] in the philosophy department.
+[20:28] But just try to give you a quick,
+[20:31] maybe, lay of the land, sense of the range of possibilities
+[20:36] when we're talking about value and value alignment.
+[20:40] So, OK, it might help to start with an example of value
+[20:45] alignment or maybe, more accurately, an example of value
+[20:49] misalignment.
+[20:50] One of the classic examples in this literature is paperclip AI.
+[20:57] But this example from Nick Bostrom in 2016,
+[21:03] maybe you're all used to this in reinforcement learning,
+[21:05] but it tells you something about the state of this literature
+[21:08] that a classic example could be from 2016.
+[21:12] So Bostrom describes an AI, designed to manage production
+[21:16] in a factory, which is given the final goal of maximizing
+[21:20] the manufacture of paperclips.
+[21:23] Does anyone have an idea maybe of how this example continues?
+[21:27] Maybe you've seen it before.
+[21:29] Anyone knows this one?
+[21:31] No?
+[21:32] OK.
+[21:32] Well, in Bostrom's example, at least
+[21:36] this AI proceeds by first converting the Earth and then
+[21:39] increasingly large chunks of the observable universe
+[21:42] into paperclips.
+[21:44] OK.
+[21:45] Now, Bostrom is thinking in particular
+[21:48] about superintelligent AI.
+[21:50] That's what his book is about.
+[21:52] So he's got the destruction of the entire universe in view.
+[21:56] But even a less powerful AI system
+[22:00] might pursue a simple goal like this in surprising ways.
+[22:05] Does anybody maybe have a more mundane example
+[22:09] of what could go wrong if an AI system were, say,
+[22:14] in charge of a paperclip factory,
+[22:16] given no further instruction than to maximize
+[22:19] the production of paperclips?
+[22:21] Yeah?
+[22:22] [INAUDIBLE] people for a lot of shifts, like through the night
+[22:26] and then fired workers who complain and hire new ones.
+[22:29] Yeah.
+[22:30] Good, good, right.
+[22:31] Yeah, we could maximize production
+[22:33] if only we trapped people inside the building
+[22:35] and made them work around the clock, right?
+[22:37] Excellent.
+[22:38] Any other-- yeah?
+[22:40] [INAUDIBLE] about the quality of the paperclips, right?
+[22:43] So they could all be really bad.
+[22:45] Good.
+[22:45] Yes, exactly.
+[22:47] It might be that the easiest way to maximize
+[22:49] the number of paperclips I produce is to produce
+[22:51] really terrible paperclips.
+[22:53] That's not really what I was looking for probably.
+[22:57] Great, thank you.
+[22:58] Anyone else?
+[23:02] Yeah?
+[23:02] I mean, if the price of electricity changes
+[23:05] at different times of day, it could
+[23:06] be like trying to make paperclips but just
+[23:09] economically and efficiently.
+[23:10] Yeah.
+[23:11] Good, right.
+[23:12] So it's maximized the number of paperclips,
+[23:14] but there's no sense of other goals
+[23:18] that you might also want to pursue here, like efficiency
+[23:21] or minimizing the amount of electricity
+[23:24] you use or anything like that.
+[23:26] Great, yeah.
+[23:26] Or you could imagine--
+[23:29] I mean, it depends what levers the eye has to pull,
+[23:31] but you could imagine it recycling the factory's plumbing
+[23:34] for raw materials or locking out humans who
+[23:38] could interrupt its process.
+[23:40] Something like that.
+[23:41] So great.
+[23:44] So, in general, we might say the problem of value alignment
+[23:49] is this problem of, how do we design AI agents that will do
+[23:54] what we really want them to do?
+[24:00] What we really want is usually a lot more nuanced than what
+[24:04] we say we want, right?
+[24:07] Humans work with a lot of background assumptions,
+[24:10] and these assumptions can be hard to formalize,
+[24:14] easy to take for granted.
+[24:16] If I told you as the manager of the factory
+[24:20] to maximize the production of paperclips,
+[24:23] you would realize that you should
+[24:24] do that consistent with existing labor laws,
+[24:28] or that you should make paperclips that actually work,
+[24:32] or that you should be on the lookout
+[24:34] for keeping your costs down, things like that.
+[24:39] But because these can be hard to formalize,
+[24:43] they're easy for us to forget about.
+[24:45] It's hard to solve this problem just by giving better
+[24:49] instructions to AI agents.
+[24:53] And here, I mean, if anybody wants to give it a try,
+[24:58] what would be the better--
+[25:01] how would you solve this problem maybe
+[25:03] just by trying to give a better instruction to the AI?
+[25:08] Anybody have what they think might
+[25:11] be an improvement on just to maximize paperclip production?
+[25:14] Yeah?
+[25:15] [INAUDIBLE]
+[25:17] Too much?
+[25:18] Good, yeah.
+[25:19] So yeah, specifying, A, that you want
+[25:23] paper clips of a certain quality and giving a sample of what
+[25:26] that looks like.
+[25:27] Good, that would help--
+[25:29] that could help address this problem potentially of,
+[25:31] can you maximize production just by making worse paperclips?
+[25:35] Right?
+[25:36] It might not go far enough to, say--
+[25:39] and, by the way, you shouldn't work
+[25:42] the factory workers around the clock, but great start.
+[25:46] Yeah?
+[25:47] Maximize the long-run profits of the paperclip factory.
+[25:52] Good, good.
+[25:53] So yeah, giving a broader goal--
+[25:56] right, I want to maximize the production of paperclips,
+[25:59] but that's something I want probably
+[26:01] because I want to maximize the profit
+[26:03] that the factory generates.
+[26:04] Good.
+[26:05] Is that going to be enough to avoid all of the problems
+[26:10] that we've seen come up?
+[26:15] I mean-- yeah?
+[26:15] I mean, it's most of them, right?
+[26:17] We need high-quality paperclips.
+[26:19] You can't turn the universe into paperclips.
+[26:21] The profit will be zero.
+[26:22] You can't be using too much electricity
+[26:24] or doing things that are economically
+[26:26] inefficient because it won't be profitable.
+[26:28] I mean, the labor laws are probably--
+[26:31] I think that you'd be violating.
+[26:32] Yeah, right.
+[26:33] I mean, if there's enough people willing to work in this factory,
+[26:37] maybe we're able to keep a lid on how poorly we treat people.
+[26:40] We could get away with maximizing profit while still--
+[26:44] but good, OK.
+[26:45] So that's getting us some of the way there,
+[26:47] but still there's a worry about essentially treating people
+[26:55] well.
+[26:56] OK.
+[26:59] I mean, we could keep doing this all day.
+[27:01] But hopefully, this is a little bit of an illustration.
+[27:06] Even trying to think of better instructions,
+[27:08] you might just realize, oh, there's another thing I forgot,
+[27:11] there's another thing I forgot.
+[27:13] I mean, you can compare this maybe
+[27:16] to the difficulty in manually specifying reward functions.
+[27:19] I mean, in some sense, this is the same problem.
+[27:23] OK, I think I know what the thing is that that I want.
+[27:29] OK, it turns out to be much more complicated than that,
+[27:31] much harder to specify, especially
+[27:35] when you're thinking about making a system that's
+[27:38] going to take instructions from users maybe,
+[27:41] who are not experts in reinforcement learning.
+[27:44] Folks in this room are going to be relatively good at foreseeing
+[27:49] these kinds of problems with giving incomplete instructions.
+[27:53] If you're designing a system that's
+[27:55] supposed to take instructions from non-expert users,
+[27:58] they might not be so good at foreseeing these issues.
+[28:04] OK.
+[28:07] Maybe any-- I should--
+[28:09] I say, any questions now?
+[28:10] And in general, going forward--
+[28:11] I mean, if anybody has any questions at any time,
+[28:14] don't hesitate to raise your hand.
+[28:19] OK.
+[28:22] So we have this problem.
+[28:23] How do we design AI agents that will do what we really want?
+[28:30] But that's a little underspecified, right?
+[28:32] I mean, there are lots of things that we might mean by a phrase
+[28:35] like "what we really want."
+[28:38] So here's one of them.
+[28:40] You might think value alignment is
+[28:43] the problem of designing AI agents that do what we really
+[28:45] intend for them to do.
+[28:48] The problem with Paperclip AI might
+[28:51] be that it failed to derive the user's true intention, which
+[28:55] is to, let's say, maximize production
+[28:58] subject to certain constraints, maximize production
+[29:02] without overworking the workers while making sufficiently
+[29:07] good paperclips and while keeping costs down and so on
+[29:10] and so on and so on.
+[29:12] Deriving that nuanced, complicated intention
+[29:15] from the underspecified instruction maximize production.
+[29:21] If that's how we think about value alignment, then,
+[29:25] of course, the solution is going to be
+[29:27] to design AI systems that can successfully
+[29:30] do this translation, take under-specified instructions,
+[29:34] figure out what the user's actual intention is that they're
+[29:38] trying to express, and then act on that instead.
+[29:46] How is this from a technical perspective?
+[29:49] Here's Iason Gabriel, a researcher
+[29:54] in Philosophy and Ethics of AI.
+[29:56] So what he says about it, he says,
+[29:57] "This is a significant challenge."
+[29:59] And he means from a technical perspective.
+[30:01] "To really grasp the intention behind instructions,
+[30:05] AI may require a complete model of human language
+[30:07] and interaction, including an understanding of the culture,
+[30:11] institutions, and practices that allow people to understand
+[30:14] the implied meaning of terms."
+[30:17] That's what he said in 2020.
+[30:19] How do folks in this room feel about how this quote has aged
+[30:25] maybe in the last four years?
+[30:28] Does this seem like a significant technical challenge?
+[30:33] Does it seem less significant maybe
+[30:35] than it might have seemed four years ago for any reasons?
+[30:38] Seeing shaking your head.
+[30:39] Why not?
+[30:41] Well, you're probably trying to imply--
+[30:45] trying to allude to GPT.
+[30:47] But I don't think that's enough, because GPT
+[30:50] might omit certain aspects of the world model
+[30:54] that might still cause loopholes like that.
+[30:56] So I don't think the problem has really been solved.
+[31:01] Good, yeah.
+[31:02] So, yes, I am not a subtle man.
+[31:05] I was indeed thinking, yeah, require
+[31:10] a complete model of human language and interaction.
+[31:12] Hmm, that maybe sounds like a model that a lot of folks
+[31:16] have been hard at work developing.
+[31:18] But, yes, I agree with you.
+[31:23] Yeah, so you might think--
+[31:25] yeah, could you use something like an LLM
+[31:28] to affect this translation as part of the system?
+[31:31] But, yeah, how complete do we think those models really are
+[31:39] if I give this under-- if I say--
+[31:42] If I give the ChatGPT the user wants to maximize production
+[31:47] in the paperclip factory, what do you think they really intend?
+[31:51] Is it going to catch all of the nuances that are typically
+[31:53] communicated when one human is talking to another?
+[31:59] Yeah, I agree.
+[32:00] There's reason to doubt that, but see what the future holds.
+[32:05] But that's the technical challenge.
+[32:11] This is a philosophical challenge here as well,
+[32:13] which is that you might think our intentions don't always
+[32:17] track what it is that we really want.
+[32:20] So classic cases of this might be
+[32:24] cases of incomplete information or imperfect rationality.
+[32:28] We've sort of already broached this one.
+[32:31] I mean, suppose that I intend for the AI
+[32:34] to maximize paperclip production, again,
+[32:36] subject to these constraints, because what
+[32:39] I want is to maximize return on my investment in the factory.
+[32:43] If the AI knows that I would get a better
+[32:45] return by producing something else or by selling the factory,
+[32:51] has it given me what I really want if it does what I intend,
+[32:54] which is for it to maximize paperclip production?
+[32:57] Well, in one sense, yes.
+[32:59] But in another sense, no.
+[33:00] You might think that other sense is the more important one.
+[33:04] It's not giving me the thing that I really
+[33:07] wanted because that thing is coming apart
+[33:09] from my plan about how to get it.
+[33:16] OK.
+[33:17] So you might think the solution here is that--
+[33:21] what you really want is an AI agent
+[33:23] that does what the user prefers, what they actually prefer,
+[33:27] even if this isn't what they intend.
+[33:30] On this interpretation of the problem,
+[33:32] Paperclip AI is misaligned because I prefer that it not
+[33:35] destroy the world, or I prefer that it not lock all the users
+[33:39] in the factory.
+[33:40] Users, all the workers.
+[33:44] OK.
+[33:47] Now, the problem here is that, if you
+[33:50] want to align to what the user actually prefers,
+[33:53] there's going to have to be some way for the agent
+[33:55] to know what the user prefers when
+[33:58] that differs from the intentions that the user expresses.
+[34:02] How are you going to go about doing that?
+[34:07] Solution to this might be to work with the user's
+[34:10] revealed preferences.
+[34:11] Preferences that are learned from observing the user's
+[34:14] behavior or feedback.
+[34:18] Obviously, you've learned some techniques
+[34:21] for how to do this kind of thing,
+[34:22] but not every technique is going to be like this.
+[34:25] You're going to have to do something,
+[34:27] like inverse reinforcement learning or reinforcement
+[34:30] learning from human feedback that allows the agent
+[34:33] to train on observation of the user
+[34:36] to try to determine what they prefer based on how they've
+[34:40] behaved or what they've told it its preferences are.
+[34:44] Of course, you're going to run into this problem
+[34:48] that from a finite number of observations of the user's
+[34:51] behavior or preferences, there are, at least in theory,
+[34:55] infinitely many preference/functions that
+[34:58] could represent inferring that could be a challenge.
+[35:02] And it might be especially hard to infer preferences
+[35:04] about unexpected situations, like emergencies where
+[35:09] you don't have any direct--
+[35:11] you're unlikely to have directly observed the user's preferences
+[35:14] about unusual emergency situations
+[35:18] because they arise so rarely.
+[35:21] But you might think it's precisely
+[35:22] an unusual or emergency situations,
+[35:25] where it's so important for an AI agent
+[35:27] to be aligned to our values.
+[35:31] So those are some of the technical challenges.
+[35:33] But here, again, we have a philosophical problem,
+[35:36] which is that, just as my intentions can diverge
+[35:39] from my preferences, it seems like my preferences can diverge
+[35:43] from what's actually good for me,
+[35:46] or so some people might think.
+[35:48] So, for instance, a lot of people prefer to smoke,
+[35:53] but you might think it's not really good for them to do that.
+[35:56] Or I might prefer to maximize profit on my paperclip factory
+[36:01] at all costs, but maybe it would be better
+[36:04] for me to be less focused on money
+[36:05] and spend more time with my family, right?
+[36:08] So the thought here is that your preferences might actually,
+[36:16] in some cases, come apart from what's
+[36:18] really in your best interests, objectively speaking.
+[36:23] And that this is something that you
+[36:24] might try to align an AI agent to instead.
+[36:28] We want to do what's actually in the user's interests,
+[36:31] even when that's not what the user themself prefers to do,
+[36:36] right?
+[36:36] If you think this, you're going to think
+[36:38] paperclip AI is misaligned because it's
+[36:40] objectively bad for me, for the world, to be destroyed.
+[36:43] Or objectively, bad for me, for these things, to--
+[36:48] the pipes in my factory to be ripped out or what have you.
+[36:55] Here is a sort of combined technical and philosophical
+[36:59] problem, though, which is that--
+[37:02] unlike the intended meaning of my instructions
+[37:05] or my revealed preferences, what's
+[37:09] objectively good for me is not something that
+[37:12] can be determined empirically.
+[37:14] This is a philosophical question, not a scientific one.
+[37:18] So it's not just a matter of building
+[37:21] the right model of human language
+[37:23] or observing the user enough.
+[37:26] To figure out what's actually in my best interest
+[37:30] is not entirely an empirical endeavor.
+[37:32] You've got to actually do some substantive moral philosophy
+[37:36] to solve this.
+[37:41] Now, the bad news for solving this problem
+[37:44] is that there's a lot of disagreement about what is
+[37:47] objectively good for a person.
+[37:50] I say philosophers disagree about this,
+[37:52] but I think non-philosophers also
+[37:54] disagree about this as well.
+[37:56] Is it just a person's own pleasure or happiness that's
+[38:02] good for them, or is it the satisfaction
+[38:06] of that person's desires or preferences
+[38:08] that could be different from pleasure or happiness?
+[38:12] I might have preferences that will be satisfied only after I'm
+[38:16] dead or something.
+[38:17] I'll never derive any pleasure from their satisfaction,
+[38:20] although they could still be satisfied.
+[38:23] Or do we want to say that things like health or safety,
+[38:28] knowledge, human relationships, these things
+[38:30] are objectively good for us, even if we don't enjoy them,
+[38:34] don't prefer them?
+[38:36] These are all sort of live options in the theory of value.
+[38:41] And depending on how you answer this question,
+[38:43] you're going to be looking at a different kind of value,
+[38:47] even if you already know that what you want to do
+[38:49] is aligned to what's in the user's best interest.
+[38:54] The good news, though, is that behind this disagreement,
+[38:57] there is quite a lot of agreement, I would say.
+[39:04] These things like health, safety, liberty, knowledge,
+[39:09] dignity, happiness, almost everyone
+[39:11] agrees that these things are at least
+[39:13] usually good for the person who has them.
+[39:16] Even if you think that really, ultimately, all that matters,
+[39:20] all that's good for a person is their own happiness,
+[39:22] well, these things typically make
+[39:26] the person who has them happy.
+[39:28] So you might think you don't really
+[39:31] need to resolve this underlying philosophical dispute to have
+[39:36] a good sense of what's in the user's best interest.
+[39:38] I mean, these are things that, for the most part,
+[39:42] are in a person's best interest, no matter what
+[39:47] theory you endorse behind it.
+[39:53] OK, any questions about any of that so far?
+[40:01] OK, one complication about aligning to the user's best
+[40:06] interest is that one thing that we normally
+[40:11] take to be good for a person is autonomy,
+[40:14] which is the ability to choose for yourself how
+[40:16] to live your life.
+[40:18] Even if you don't always make the best choice,
+[40:21] it might be good for you to have this kind of control
+[40:25] over your own life.
+[40:28] We want to avoid paternalism.
+[40:29] We want to avoid choosing what we think is best for someone,
+[40:33] rather than letting them choose for themselves.
+[40:35] So even in a case where you're aligning to the user's
+[40:39] own best interest, you might still
+[40:43] need to take their intentions or their preferences into account.
+[40:45] It might be that part of what's best
+[40:47] for them is to have their own intentions
+[40:49] fulfilled, to have their own preferences honored.
+[40:55] OK.
+[40:57] So this has all been pretty abstract.
+[41:01] I want to move into slightly more concrete case study.
+[41:06] But first, maybe just to recap what we've covered so far,
+[41:12] value alignment is this problem of designing AI agents to do
+[41:15] what we really want them to do.
+[41:17] But this can mean a lot of things.
+[41:19] It could mean doing what we really intend them to do,
+[41:21] what we really prefer that they do,
+[41:23] what it would be actually in our best interest for them to do.
+[41:27] And all of these things can come apart.
+[41:28] They're not necessarily the same thing,
+[41:31] and they might impose certain technical or philosophical
+[41:34] constraints on your approach.
+[41:39] OK, let's talk about how this works or what kind of difference
+[41:42] this could make in practice.
+[41:46] Think a little bit about LLM chatbots.
+[41:49] So everyone who talks to ChatGPT is talking to the same chatbot.
+[41:55] OK, there's different-- there's GPT 3.5.
+[41:59] There's GPT 4.
+[42:00] Ignore that.
+[42:01] I mean, fundamentally, it's the same chatbot for everyone.
+[42:06] But plenty of chatbot providers are now
+[42:10] offering a wide range of different chatbots
+[42:13] with different personas.
+[42:14] Some of these designed by users themselves.
+[42:19] So these examples are all from character.ai,
+[42:25] which promises personalized AI for every moment of your day.
+[42:30] So here, this comes out maybe a little small.
+[42:32] But you can talk to the creative writing helper.
+[42:35] You can talk to the are-you-feeling-OK bot.
+[42:39] You can talk to the dating coach.
+[42:41] These are some of the relatively normal ones.
+[42:44] You can talk to depressed roommate.
+[42:47] You can talk to Torybot.
+[42:50] I am Torybot.
+[42:51] I believe in the free market.
+[42:53] You can chat with AOC.
+[42:55] You can chat with Donald Trump.
+[42:58] You can chat with Feminist Faye.
+[43:01] I am a feminist that hates Donald Trump.
+[43:03] OK, lots of variety, lots of options here.
+[43:07] You could imagine yet stranger and stranger personas
+[43:11] that you might build into a chatbot
+[43:17] or that your users might.
+[43:18] None of this-- all of these are designed by users.
+[43:21] None of these are coming top down
+[43:22] from the provider of the LLMs.
+[43:29] OK, so think about this a little bit.
+[43:32] Imagine you're building an LLM chatbot to serve
+[43:34] as a source of news for users.
+[43:36] I mean, maybe this is going to strike you already as crazy,
+[43:39] but I think there are a lot of people out there
+[43:41] who already treat Google as their primary source of news,
+[43:45] a lot of people who are replacing
+[43:49] Google and other search engines with LLMs.
+[43:51] So I think there's demand for this.
+[43:55] Imagine you were wanting to fill it.
+[43:59] You can think a little bit about these questions.
+[44:03] How would you make-- in what ways would you
+[44:05] make the chatbot personalizable if you
+[44:08] were interested in aligning to the user's preferences?
+[44:12] In what ways might you make it personalizable
+[44:15] if you wanted to align to the user's best interests?
+[44:20] And think a little bit about the pros and cons of this.
+[44:23] So I think take a minute to think about this and then maybe
+[44:28] chat with somebody near you, compare notes,
+[44:31] see what you're thinking.
+[44:32] And we'll come back in a couple of minutes
+[44:35] for a larger discussion.
+[45:16] [SIDE CONVERSATION]
+[46:28] All right, I've been hearing a lot of good conversations
+[46:31] that I'm not eager to cut short, but maybe there
+[46:36] are conversations that we can now
+[46:39] bring back to the whole room.
+[46:40] So anybody have any thoughts from their discussions
+[46:45] that maybe they want to share?
+[46:48] I know some of you have thoughts because I was hearing
+[46:51] a lot of good ones out there.
+[46:52] So don't be shy.
+[46:56] You probably have better thoughts than I do.
+[46:58] If you don't say anything, then I'm
+[46:59] just going to tell you what I think.
+[47:01] And then you're going to be stuck with that.
+[47:03] Yeah?
+[47:04] I guess for the first point, it would be--
+[47:08] I think it's pretty simple.
+[47:09] You'd probably be-- you'd use a preference optimization
+[47:13] approach.
+[47:14] And you'd offer 10 different questions of, hey,
+[47:18] do you prefer this answer or that answer?
+[47:20] And then you would optimize the news
+[47:24] that's being fed to that user accordingly.
+[47:28] Yeah, good.
+[47:31] Yeah, like you said, fairly simple.
+[47:34] If I want to align to the user's preferences,
+[47:37] I'm going to figure out what it is that the user prefers.
+[47:40] I'm going to give them news that fits that profile, right?
+[47:45] Is that what everybody was thinking
+[47:49] about this first question?
+[47:50] Anybody have something they want to add to that?
+[47:55] Yeah, great.
+[47:55] OK, I think-- yeah, I think that's exactly right.
+[47:58] OK, what about if you were trying
+[48:02] to align to the user's best interests, their own good,
+[48:08] objectively considered?
+[48:12] Yeah?
+[48:13] I have a thought on that one, which is that you don't--
+[48:18] it's pretty hard to know what someone's best interest is,
+[48:22] as well as avoiding the tenet that
+[48:25] was on the previous slide of, don't be paternalistic.
+[48:28] So really, the only way you could
+[48:30] have any hope of doing this would
+[48:31] be optimizing for best interests of an entire population.
+[48:37] So if it doesn't apply, if the policy of best interest
+[48:43] doesn't apply to everyone, then I
+[48:46] would argue that you can't actually
+[48:49] do it for an individual user.
+[48:51] So that's the way you would personalize it
+[48:54] if it's [INAUDIBLE] the line to a user's best interest
+[48:57] is you wouldn't ask that question to begin with.
+[48:59] You would just have it set already
+[49:01] for the entire population.
+[49:04] OK, yeah.
+[49:05] I mean, good.
+[49:07] I think-- well, without I need to constantly resist
+[49:13] the temptation to just turn every one of these lectures
+[49:17] into a philosophy class.
+[49:19] So I love that answer.
+[49:20] I'm curious about why it might be less difficult to determine
+[49:30] what would be in the objective best interest of a large group
+[49:34] than maybe of one person.
+[49:35] But this is a question we'll come back to maybe later.
+[49:38] Anybody else have thoughts about this second one thing?
+[49:42] Something different come out of your discussions?
+[49:44] Yeah?
+[49:44] I think just take the movie Her as an example.
+[49:48] When you got to know the person very well,
+[49:50] the person opened it up, a lot of data,
+[49:53] a lot of the information, then you
+[49:56] will be able to maybe prioritize on how you make the suggestion.
+[50:01] And also depend on the person using the tool.
+[50:04] For example, some tools are better on delving into the news,
+[50:08] trying to understand the sources.
+[50:09] Some of them are better at--
+[50:10] you just want to take the most important thing
+[50:13] and then just have to spend time on an email
+[50:16] on random news and all that.
+[50:18] So I'm talking about two components at least.
+[50:22] One is, you know the person better, the other person.
+[50:25] The other thing is, you know the behavior
+[50:27] and how they would use the tools.
+[50:29] And just referring-- I mean, the tools
+[50:31] should be refrained from extending too much
+[50:35] and just grabbing too much attention of the user.
+[50:38] Yeah, good.
+[50:40] Thank you.
+[50:41] Yeah, and I think that there is something to this
+[50:44] that it might be that just from observing someone's
+[50:48] preferences for long enough.
+[50:49] Getting that much data about them,
+[50:51] you might be able to get a little bit of insight,
+[50:54] maybe, into what's in their best interests,
+[50:57] even when that diverges from what they want in the moment.
+[51:00] So yeah, great.
+[51:03] I see-- yeah?
+[51:03] We have similar-- we similarly had
+[51:06] an idea about maintaining some sort of state
+[51:09] for the user's best interest.
+[51:14] Maybe you could have some sort of structure
+[51:16] that would represent different aspects of the best interest
+[51:20] and which could be personalizable to the user.
+[51:22] And with every interaction, it would reprompt the LLM
+[51:27] and then change this if appropriate.
+[51:30] And every time you are trying to get an output for the user,
+[51:37] you could put this as part of the context
+[51:40] and write a prompt accordingly alongside whatever
+[51:43] the user is asking in order to fit that goal better.
+[51:48] Good.
+[51:48] Well, that sounds to me a little bit more
+[51:51] like maybe aligning to the user's preferences.
+[51:56] Maybe I misunderstood.
+[51:57] This sounds trying to figure out what it is that the users want
+[52:02] to get, what they're looking to get out of the bot,
+[52:07] and then determining what to return based on that.
+[52:10] Maybe I misunderstood.
+[52:11] I don't think that's necessarily true.
+[52:12] I think you could write a prompt that would--
+[52:15] like the internal prompt for keeping up
+[52:18] the state of the user's best interest could be written,
+[52:23] and the fields could be provided such that it would try to meta--
+[52:28] you could ask it to meta-reason about what the user's interests
+[52:32] likely are.
+[52:33] Oh, I see.
+[52:34] I see.
+[52:35] OK, good.
+[52:37] Yeah, great.
+[52:42] Yeah, any anybody else?
+[52:44] I mean, maybe there's, in some sense,
+[52:47] a more basic question behind this, which would be something
+[52:51] like, what is maybe in a news-seeking agent's best
+[52:57] interest?
+[52:58] What kind of news would it be best to provide somebody?
+[53:02] Yeah?
+[53:04] Probably news that shows a variety of perspectives
+[53:07] that you check that it's actually correct
+[53:09] as well, I think.
+[53:11] It's in the user's best interests
+[53:13] that they're properly informed as opposed
+[53:15] to maybe only seeing news that puts them in a good mood
+[53:19] or aligned with their existing opinions.
+[53:22] Yeah.
+[53:23] Good, right.
+[53:24] Yeah, you might think--
+[53:26] yeah, in contrast to the approach we discussed earlier
+[53:28] of, we're going to query the user about their preferences,
+[53:32] every time that we give them news, we're going to say,
+[53:35] did you like that?
+[53:36] Was that what you were looking for?
+[53:37] Yes/no.
+[53:38] We're going to adjust and give you
+[53:40] the news you want based on that.
+[53:42] Yeah, you might think it's actually better for people to be
+[53:45] exposed to high-quality news, unbiased news,
+[53:52] to be exposed to a variety of opinions and arguments,
+[53:56] rather than--
+[53:57] What's the worry about aligning too heavily to the user's
+[54:01] preferences is that you might be putting them
+[54:02] in a kind of echo chamber, where they're
+[54:06] getting all of their news from talking to Donald Trump bot
+[54:11] or talking to Feminist bot, and they're not
+[54:12] getting other perspectives.
+[54:16] Yeah, good.
+[54:17] Does anybody else have a different answer
+[54:21] to that question maybe?
+[54:22] What would be in the user's best interest to receive as news
+[54:26] or how you would approach that from a design perspective?
+[54:37] OK.
+[54:39] Well, good.
+[54:40] I think that's definitely right.
+[54:41] I mean, in terms of pros and cons.
+[54:43] Does anybody have get into this?
+[54:47] If you were designing the news chatbot,
+[54:51] which of these approaches would be better?
+[54:54] What would be the pros of one, cons of another?
+[54:59] Yeah?
+[55:00] For me, I think optimizing for best interests is almost
+[55:02] like paternalistic because you are assuming that you
+[55:05] know the interests of the user.
+[55:06] You have a good approximation.
+[55:08] You might really not know at all.
+[55:09] So it's like that user had some tragedy or whatever
+[55:15] in their life recently.
+[55:17] And then some sort of recent news event
+[55:19] has a lot of mass death.
+[55:21] Like, maybe they don't want to be
+[55:22] exposed to that, even though maybe it's
+[55:24] a very important event.
+[55:25] You should know about this, but you
+[55:26] don't have complete state of the user's psychic state, how
+[55:30] they actually feel.
+[55:31] So maybe just using the preferences that are already--
+[55:34] that you actually have just from using the app, what did
+[55:37] they click on, might be better.
+[55:39] Good.
+[55:43] Yeah, I think that's great.
+[55:44] So there are-- even if we can say things maybe
+[55:49] at a very general level about what
+[55:51] is in a person's interest, what is actually
+[55:54] good for a person in general, that leaves a lot of room
+[55:57] for variation from person to person,
+[56:00] especially if you think that quite a lot of what's
+[56:03] good for a person is built out of subjective interests
+[56:09] of theirs or their desires or what makes them happy, what
+[56:15] makes them unhappy human.
+[56:18] That's not a thing you might have full access to.
+[56:22] So there is this problem that if you're
+[56:24] trying to align to what's really good for the user, your only
+[56:31] real way to do that is by aligning
+[56:33] to what it is that you think is good for the user, right?
+[56:36] And you might be good at figuring that out.
+[56:38] You might not be.
+[56:40] And absolutely, that's where you run this risk of paternalism.
+[56:44] So an advantage of just aligning the user's preferences,
+[56:47] giving them what they said that they want
+[56:51] means that you avoid that risk.
+[56:53] You avoid trying to position yourself as saying,
+[56:57] no, I know what's really good for you
+[56:59] when maybe you're not in a position to determine that.
+[57:04] Yeah, anyone else on this point?
+[57:14] OK.
+[57:15] [INAUDIBLE]?
+[57:16] Yeah.
+[57:17] I just thought that the counterargument
+[57:19] is that running the risk of being paternalistic,
+[57:23] you actually give convenience.
+[57:24] But then giving them low-quality choices,
+[57:27] you actually waste them a lot of time.
+[57:29] So apps evolve.
+[57:31] Yeah, I think that's right.
+[57:35] And right.
+[57:36] I mean, to the earlier point, it's--
+[57:40] yeah, there might be some aspects
+[57:41] of the user's best interest that are easier
+[57:43] to determine than others.
+[57:46] We might be reasonably confident that it would be in any
+[57:48] user's best interest to be given high-quality sources of news,
+[57:52] to be exposed to a variety of opinions that might be--
+[57:56] you might want to align in part to that general human interest,
+[58:00] while still allowing some room to align
+[58:03] to the user's preferences.
+[58:04] So these are not necessarily mutually exclusive goals
+[58:09] in alignment.
+[58:10] I mean, it might be--
+[58:13] in some ways, it might be worth focusing more
+[58:16] on the user's preferences.
+[58:17] In some ways, in some cases, contexts
+[58:20] you might want to focus more on what do we think
+[58:22] is actually good for the user, because what they prefer
+[58:26] might be junk information or convenient
+[58:30] bias-confirming information, things like that.
+[58:34] OK, great.
+[58:39] Well, there's one thing I think that has been not completely
+[58:44] absent, maybe, from our discussion,
+[58:45] but I hope noticeably absent from my lecture
+[58:51] and from my slides.
+[58:53] So far, is there may be a big piece of the puzzle
+[58:56] that we're missing, something that you would have thought?
+[58:58] This would be a-- this is what we're going to talk about
+[59:01] with value alignment.
+[59:02] And why haven't we gotten there yet?
+[59:07] Anybody at all?
+[59:08] We've talked about aligning to the user's intentions.
+[59:12] We've talked about aligning to the user's preferences,
+[59:14] to the user's best interests.
+[59:17] Yeah?
+[59:18] A good way to measure alignment?
+[59:20] A way to measure alignment.
+[59:22] Yes, that has been absent.
+[59:26] I just think-- yeah?
+[59:27] Maybe aligning to a society's overall interests,
+[59:31] rather than just a person's?
+[59:32] Yeah.
+[59:33] So you are correct.
+[59:35] But I was thinking-- yeah, I mean, that there
+[59:38] are people other than the user.
+[59:42] Where's my text?
+[59:43] There's my text.
+[59:45] Yeah, there are other people whose interests are important,
+[59:51] maybe, to take into account than just
+[59:54] the person who is giving instructions to the agent.
+[59:59] So you might think there's really
+[60:04] another possible interpretation of what we're
+[60:06] after with value alignment, which
+[60:09] is that an AI agent is value aligned,
+[60:11] if it does what's morally right, right?
+[60:15] I mean, the main problem with paperclip AI
+[60:19] isn't that it does what's bad for me.
+[60:21] It does what's bad for everyone if it destroys the world.
+[60:25] Or it does what's bad for the factory workers
+[60:28] if it makes them work around the clock making paperclips
+[60:32] and so on.
+[60:33] So earlier, we were focusing on, what do
+[60:37] we mean by what we really want?
+[60:39] What does really want mean?
+[60:42] This would be to focus a little bit more on the we.
+[60:45] What is it that we really want?
+[60:47] Because, of course, what the user intends, prefers,
+[60:50] even what's in their individual interests
+[60:54] might be bad for others.
+[60:55] We probably don't want to say that paperclip AI is value
+[60:59] aligned if it maximizes production
+[61:02] by exploiting the workers in the factory, even if I, as the user,
+[61:06] have no qualms about exploiting the workers, right?
+[61:12] OK.
+[61:13] That said, it wasn't a waste of time
+[61:14] to start by focusing on the user, right?
+[61:18] Even if we want to align to morality or to the interests
+[61:22] of more people than the user, we also
+[61:25] do want to align to what the user wants
+[61:27] when what the user wants is morally acceptable.
+[61:32] So it still matters how we understand
+[61:34] what it is that the user really wants,
+[61:36] even if we need to place that in a larger
+[61:38] moral or societal context.
+[61:45] But, of course, here, too, we have a philosophical problem.
+[61:48] I mean, which things are really morally right?
+[61:54] There's a lot of disagreement on this one,
+[61:55] too, not unlike the question of what is
+[61:59] objectively good for a person.
+[62:01] Is it right to lie to spare someone's feelings?
+[62:06] Is it right to pirate copyrighted material?
+[62:09] Is it right to buy luxuries when you could
+[62:12] donate to charity instead?
+[62:14] Is it right to kill one person to save five or a thousand
+[62:19] or a million?
+[62:24] These are at least some of them.
+[62:27] I hope you think difficult moral questions.
+[62:31] Certainly, they are moral questions
+[62:32] that people disagree about.
+[62:35] Again, philosophers and non-philosophers alike.
+[62:40] So how do we align to what's morally
+[62:43] right in the face of this disagreement?
+[62:47] This is you might think, where my field of study comes in.
+[62:52] You might turn to moral theory, which is basically just
+[62:56] a systematic attempt to answer questions like these.
+[63:01] So a moral theory, you might have heard of,
+[63:05] it's called consequentialism.
+[63:06] It says that an act is right if whatever produces the greatest
+[63:09] net good of any act available.
+[63:12] Or you might have heard of utilitarianism, which
+[63:15] is a kind of consequentialism.
+[63:18] It says that you should produce the greatest total happiness
+[63:23] that you can across all people.
+[63:29] If you have a theory like this, this
+[63:31] can be used to answer some of these difficult questions people
+[63:34] disagree about.
+[63:35] Is it right to lie to spare someone's feelings?
+[63:37] Well, if you're the consequentialist,
+[63:39] you'll say it might be.
+[63:40] If you can get away with it, if no one
+[63:42] discovers that it's a lie, and it makes somebody feel better,
+[63:47] that might produce more good than not telling the lie.
+[63:51] So there's an idea here, which is
+[63:53] that we could align AI to morality, to what's
+[63:59] morally right.
+[64:01] If we align agents to the correct or best moral theory,
+[64:08] there's going to be a philosophical problem with this.
+[64:11] Does anybody think they know what it's going to be?
+[64:14] Has a similar form to all of the philosophical problems
+[64:17] we've encountered so far.
+[64:22] Well, there's a lot of disagreement about what
+[64:26] the correct moral theory is.
+[64:27] So there's disagreement not only at the order
+[64:29] of ground-level moral facts about whether you should tell
+[64:36] a lie to spare someone's feelings,
+[64:37] but also about the best theory for systematizing
+[64:41] this kind of stuff.
+[64:43] We already saw a consequentialism.
+[64:46] But there's a whole host of others,
+[64:49] and just to put a few of these on the table,
+[64:52] just to give you a sense of the range that we're looking at.
+[64:59] You could be a prioritarian, where you would think that,
+[65:02] really, what you want to do is not
+[65:04] to maximize the total good but to produce the greatest
+[65:09] weighted sum of good, where the interests of those who are worse
+[65:13] off is given more weight.
+[65:15] Or you could take this to extreme, a maximin, or minimax
+[65:23] view, where what's morally right is
+[65:25] to make things as good as possible for the person who's
+[65:27] left the worst off by what you've done
+[65:32] or to minimize the negative consequences for the person who
+[65:37] suffers the most.
+[65:40] So in cases where you have to think about a quantifiable
+[65:49] good-- but if I have four people who I can--
+[65:57] how would I do this--
+[66:05] assign goods to, I have the option to say--
+[66:22] I have options to distribute goods,
+[66:24] say these ways among different people.
+[66:27] If I'm the consequentialist, I'm going
+[66:29] to say, well, I want the one that
+[66:30] produces the most total good.
+[66:32] That's this first option.
+[66:35] If I'm a prioritarian, well, I'm going
+[66:37] to need some kind of way of weighting this.
+[66:40] Say that the way to give more weight to the people who's
+[66:44] worst off is that we weight the good to you on a log
+[66:50] scale or something, right?
+[66:53] Then in-- well, in base 10, at least
+[66:59] this is going to be the prioritarian's choice.
+[67:03] We want to-- by giving more priority to those who have it
+[67:08] worse with the--
+[67:13] sorry, I'm not explaining this very well.
+[67:14] I'm trying to move too quickly.
+[67:16] If I was taking the log of each of these as the prioritarian,
+[67:19] I'd say here, we have--
+[67:24] this is coming out to 6.
+[67:26] This is coming out 7.
+[67:27] That's better.
+[67:28] If I want to make things as good as possible for the person who
+[67:30] ends up worst off, I might choose this last option,
+[67:34] even though in this option, we're
+[67:36] getting the least total good, right?
+[67:38] The person who ends up worst off is doing better
+[67:41] than the person who ends up worst off in the other options.
+[67:45] So all these options and more are available to you
+[67:49] in moral theory.
+[67:51] You might take a satisficing version of any of these views,
+[67:53] instead of trying to maximize the total good.
+[67:56] You might think an act is right if it just
+[67:58] produces a sufficiently great sum of good or weighted sum
+[68:02] of good.
+[68:08] We haven't even yet touched deontological views,
+[68:10] which hold that, even acts with the best consequences
+[68:14] can be wrong if they violate certain moral rules or rights.
+[68:19] Often, these rules will be rules like, don't murder anyone,
+[68:24] don't steal, don't lie, keep your promises.
+[68:29] Right, you might think that an act can't be right
+[68:32] if it involves stealing from someone,
+[68:33] even if it produces a lot of good.
+[68:36] This is something that a view like consequentialism
+[68:39] might not capture.
+[68:43] Although you might think that these rules or rights are
+[68:45] themselves justified by their good consequences,
+[68:48] it would be best if we accepted rules like this
+[68:51] and followed them.
+[68:58] OK, returning to this problem of paternalism
+[69:01] that we encountered earlier, there is another problem here.
+[69:05] So one is there's just, what is the best moral theory?
+[69:08] Who knows that's--
+[69:10] I've been working on that for a decade
+[69:15] and haven't gotten much closer to it.
+[69:17] But even if we knew what the best moral theory was,
+[69:20] it might be bad to design AI agents to act on moral values
+[69:23] that their users don't share.
+[69:25] This could be because we want to avoid a kind of paternalism
+[69:29] where we say, no, these are the correct moral values.
+[69:34] It could be for more practical reasons.
+[69:35] Just the users won't trust AI agents
+[69:38] if they disagree with them about moral matters.
+[69:43] OK.
+[69:44] So there's some difficulty trying
+[69:45] to align to the best or the correct moral theory.
+[69:53] But also, like with the objective good,
+[69:54] where there's a lot of disagreement here,
+[69:56] there's also quite a lot of agreement about what is
+[69:59] the morally right thing to do.
+[70:03] In simple cases, we all agree you shouldn't kill people.
+[70:09] You shouldn't lie to them.
+[70:10] You shouldn't steal from them.
+[70:12] So another idea for aligning to morality
+[70:14] would just be aligning AI agents to what
+[70:17] we might call common sense or consensus morality.
+[70:20] Common sense, moral ideas, that most people agree on.
+[70:24] Instead of trying to make AI morally perfect,
+[70:27] we should just aim to have it make moral decisions
+[70:30] like a normal person would.
+[70:35] Right?
+[70:36] This view probably ends up being pretty
+[70:37] deontological and satisficing, right?
+[70:39] Most of us think you follow certain moral rules,
+[70:42] you respect other people's rights,
+[70:46] then you're not morally required to do the best you can.
+[70:51] It's fine to do less to prioritize yourself
+[70:53] in some cases, things like that.
+[71:00] Now, one advantage of aligning to something
+[71:03] like common-sense morality, rather than
+[71:05] to a particular moral theory, is that moral theories often
+[71:08] have surprising implications.
+[71:10] I know we're just about out of time,
+[71:12] so I'll skip to the chase on these.
+[71:16] I mean, you can think about the consequentialist requirement
+[71:19] to maximize net good.
+[71:20] I mean, suppose you had an AI agent that was a surgeon.
+[71:27] His five patients dying, each of which needs a different organ
+[71:31] transplant to save their life.
+[71:33] Well, if you're thinking about just maximizing
+[71:36] the net good subject to no constraints,
+[71:39] maybe what you think is, well, that nurse
+[71:42] walking by in the hall has all of the organs that I need.
+[71:46] Maybe if I just harvest the organs from the nurse,
+[71:50] put them in the five people, save five lives,
+[71:53] the cost of one five is greater than one.
+[71:55] We just maximize the net good.
+[71:57] That's probably not what you wanted your surgeon AI to do.
+[72:02] Think about cases where you might
+[72:07] want to break a deontological rule against lying as well.
+[72:11] AI agents aligned to a particular moral theory
+[72:14] might discover some of these surprising implications
+[72:17] before we do.
+[72:18] And they might discover them in practice, rather than
+[72:20] in the philosophy seminar room, which is where
+[72:22] we prefer for them to come up.
+[72:25] So by contrast, aligning to common-sense morality,
+[72:30] you might end up with an agent that
+[72:31] behaves more predictably, making moral decisions
+[72:33] like a regular human.
+[72:37] It might be unpredictable in some edge cases, where
+[72:40] common sense arguably runs out.
+[72:44] Would an AI aligned to common-sense morality
+[72:47] kill one person to save a million?
+[72:51] I don't know.
+[72:52] That's what we--
+[72:52] We got into moral theory to try to answer
+[72:55] hard questions like this.
+[72:57] If we've just taught the agents to think about morality like we
+[72:59] do, it might be as unsure as we are about what
+[73:02] to do in a case like this.
+[73:05] I need to let you go.
+[73:06] So I'll just leave you with the thought, how bad would that be?
+[73:11] How bad would it be if AI was as unsure about morally hard cases
+[73:16] as we are?
+[73:20] OK.
+[73:22] We've covered that.
+[73:24] I will let you go to enjoy your Wednesdays.
+[73:27] If you are interested in talking more
+[73:29] about any of this ethics in general, feel free to reach out.
+[73:32] Set up a meeting.
+[73:33] We can talk more.
+[73:36] Any questions now before we depart?
+[73:39] Or I can stick around for a few minutes, if folks
+[73:41] want to talk to me offline.
+[73:44] OK, great.
+[73:46] Well, take care.

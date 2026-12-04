@@ -1,0 +1,1616 @@
+[00:05] Hi, everybody.
+[00:06] Welcome back.
+[00:06] We're going to be talking more about policy gradient methods
+[00:09] today.
+[00:09] And we're going to start off with a quick Refresh Your
+[00:12] Understanding.
+[01:02] All right.
+[01:02] Let's go ahead and go through these.
+[01:04] So everybody said the last thing was false, which is correct.
+[01:07] It is not guaranteed to converge.
+[01:09] They're not guaranteed to converge to a global optima.
+[01:12] They're just guaranteed to converge to a local optima
+[01:14] of the policy gradient space.
+[01:17] The first one is true.
+[01:22] There are different ways to write this down,
+[01:24] but in general, what we're doing is
+[01:26] we're going to be trying to find, take steps in the policy
+[01:29] parameterization space.
+[01:30] We're parameterizing our policies by theta,
+[01:33] so that we're going to be trying to move
+[01:36] in the direction of the log of the policy parameters times
+[01:41] their value, the return you get from them.
+[01:45] The second one is false.
+[01:48] There's a bit of disagreement over this.
+[01:50] So because you can see from this first derivative,
+[01:54] we are going to look at the direction of the derivative
+[01:58] with respect to theta of the log of the policy parameters.
+[02:01] But it's weighted by the return, or weighted by the Q-function.
+[02:05] So whether we push it up or not will depend whether or not
+[02:09] we're getting high rewards when we go in that direction.
+[02:12] So this one is false.
+[02:15] And this one is also true.
+[02:19] But in general, what we're trying to do
+[02:21] is we're trying to find parts of the policy space, such
+[02:24] that when we follow that policy, we
+[02:27] visit states and actions, which have higher estimated
+[02:31] Q-function, or higher estimated rewards.
+[02:34] Do you have a question?
+[02:37] OK.
+[02:40] Great.
+[02:42] All right.
+[02:47] So last time, we started talking about policy search, which
+[02:50] was this idea of saying we're going to be directly trying
+[02:52] to search in the policy parameterized by some theta.
+[02:56] This could be a Gaussian policy class.
+[02:59] This could be softmax, or this could be, as it will often be,
+[03:02] a deep neural network.
+[03:03] And what we're going to talk about today
+[03:05] is we're going to get to finish off that part,
+[03:08] and then talk about more advanced policy gradient
+[03:11] methods.
+[03:11] And in particular, today we're going
+[03:13] to cover at least the majority of PPO.
+[03:15] So this should be enough for you to be
+[03:17] making significant progress on Homework 2.
+[03:23] So in particular, what we're going to be covering is,
+[03:25] we've talked last time a lot about likelihood ratio or score
+[03:28] function policy gradients.
+[03:29] We're going to talk more about the notion of a baseline
+[03:32] and why introducing that is not going
+[03:34] to incur any bias in the estimate of our gradient.
+[03:38] We'll talk about alternative targets,
+[03:40] and then we're going to talk about PPO.
+[03:42] And again, just to remind ourselves,
+[03:43] PPO is what they used in ChatGPT and a huge number
+[03:47] of other application areas, as well.
+[03:48] So it's a really, really useful technique.
+[03:51] All right.
+[03:52] So let's just remind ourselves, we
+[03:54] talked about how we can take a derivative with respect
+[03:56] to the value of a particular policy.
+[03:59] So this was the policy parameters.
+[04:04] And we showed that it could look like this.
+[04:09] And this was an unbiased estimate of the gradient,
+[04:13] but it could be very noisy, in part because it looks something
+[04:16] like our Monte Carlo estimates that we saw before because we're
+[04:19] looking at these returns.
+[04:21] And so we talked about a couple of different fixes,
+[04:24] or we started to talk about fixes to make it tractable.
+[04:26] So one was to leverage the temporal structure,
+[04:29] meaning that your reward on time step three
+[04:31] can't depend on your actions after time step 3.
+[04:34] And so we could use that to reduce
+[04:36] the variance of our estimator.
+[04:38] And now, the next thing we're going to talk about--
+[04:40] we start talking about this last time-- is baseline.
+[04:44] So as we talk about this, I think
+[04:46] it's just useful to keep in mind throughout this
+[04:48] that we're always trying to converge as quickly as possible.
+[04:51] So we want these estimates of the gradient
+[04:54] to be as low variance as possible
+[04:56] so we can try to be taking better steps in our policy
+[04:58] space.
+[05:02] All right.
+[05:03] So let's look at the baseline.
+[05:04] We started talking about this before
+[05:06] and we said, well, when we are thinking
+[05:08] about how to move our policy inside of the policy space,
+[05:12] we want to think about, not just how much reward we're getting,
+[05:16] but really, maybe how much reward
+[05:17] we're getting relative to other things we could be doing.
+[05:19] So we want to know how much better this policy is
+[05:21] compared to other stuff.
+[05:23] And I said, you could introduce this baseline, b of st,
+[05:29] which was only a function of the state.
+[05:31] So note, not a function of a, of theta or a.
+[05:42] Now, there's been other work, including from my lab,
+[05:44] thinking about whether we can introduce
+[05:46] baselines that may be a function of something beyond the state.
+[05:48] But for today, we're just going to assume that it's only
+[05:51] a function of the state.
+[05:52] And what we're going to prove now
+[05:53] is that, for any choice of the baseline,
+[05:55] as long as it's only a function of the state,
+[05:57] this gradient estimator is unbiased,
+[06:00] which means that we could introduce this here,
+[06:02] and we're not changing, on average, what the gradient
+[06:06] estimator is.
+[06:08] And a near optimal choice is going to be the expected return.
+[06:13] So now, we're going to, again, just
+[06:14] be trying to think about how much better is taking
+[06:17] the actions under this current policy compared
+[06:19] to other things we could do.
+[06:22] So let's see.
+[06:23] We're going to step through why adding a baseline
+[06:26] does not incur any bias in our estimate of the gradient.
+[06:31] So what we're going to do this is we're
+[06:33] going to think about how our gradient comes together.
+[06:39] OK.
+[06:40] So remember, tau here is our trajectories,
+[06:43] and then this is our gradient.
+[06:46] So the goal is to show this is equal to 0.
+[06:54] Why is that?
+[06:55] Because if we think about what this term was,
+[06:57] this first term was an estimate, unbiased estimate
+[07:01] of the gradient.
+[07:02] And now we've subtracted off this term times this term,
+[07:06] and we want to show that, in expectation, subtracting off
+[07:09] that term is 0, which means that we didn't introduce any bias.
+[07:14] OK, so let's just step through how that works.
+[07:16] So the goal is to show this as 0,
+[07:17] and we're just going to step through this.
+[07:19] So our expectation is over tau.
+[07:20] Tau is our trajectory, so let's just write it out.
+[07:23] You can write it out as the states
+[07:25] we've seen up to a time step t plus the states
+[07:30] that we see from that time step onwards
+[07:33] because that's like we're just writing out our full trajectory.
+[07:35] So we can just think of our trajectory
+[07:37] here as being s0 to t and a0 to t minus 1.
+[07:45] And that's just the full trajectory.
+[07:46] So that's tau.
+[07:47] And so we're just going to decompose this expectation.
+[07:50] So we break this up.
+[07:52] And after we've done that, we can
+[07:54] notice that we can pull one of the terms out.
+[08:07] I'm going to pull this out because this is not a function
+[08:10] of this future expectation.
+[08:21] And I could pull that out there because this is just
+[08:24] a function of the current state, and it
+[08:25] doesn't depend on the future state, so the future actions
+[08:28] that I take.
+[08:29] All right.
+[08:30] So that's what I did.
+[08:30] And then next, I'm going to notice
+[08:32] that, well, this term here is only
+[08:34] a function of the state and the action.
+[08:36] It's not, again, a function of all the future actions
+[08:38] and future states.
+[08:39] So we can just rewrite that as expectation over the action t.
+[09:03] All right.
+[09:03] So what are we going to do next?
+[09:05] The next thing we're going to do is,
+[09:06] I'm just going to write this out more fully.
+[09:10] So I'll repeat this.
+[09:15] So we've got our baseline here, st,
+[09:18] and we're going to write out what this expectation is.
+[09:20] This is an expectation over the actions.
+[09:22] What actions are we taking?
+[09:24] We're exactly taking the actions according to our policy.
+[09:37] So I've just rewritten what that expectation is.
+[09:40] The expectation we're taking over actions
+[09:41] is exactly the probability we take each action according
+[09:45] to our current policy.
+[09:47] OK, once we have that, we can play the likelihood ratio,
+[09:51] or we can think of what is this derivative.
+[09:54] This derivative is equal to bst sum over a.
+[10:01] The derivative of log is just going
+[10:04] to be the derivative of the things inside divide it
+[10:11] by this one I should have added.
+[10:17] Let me put a theta in here to make it clear that all of this
+[10:20] is a function of my current theta.
+[10:23] So I just took the derivative with respect to the log.
+[10:25] But when we see that, we realize we can cross those out.
+[10:29] So we can cross off this.
+[10:30] We can cross off this because that's the same.
+[10:34] So now what do we have?
+[10:35] We have the expectation over states.
+[10:40] b of st, sum over a, derivative.
+[10:44] Remember, we're taking the derivative with respect
+[10:47] to theta pi of at st theta.
+[10:53] So this is what this looks like so far.
+[10:55] And now what I'm going to do is I'm
+[10:56] going to switch the derivative and the sum.
+[10:59] OK?
+[11:00] So if I'm going to say this is b of st, derivative of theta,
+[11:05] sum over a.
+[11:11] OK, why was that important?
+[11:13] Because now, and let me just--
+[11:19] but we know here that the sum over all actions we could take
+[11:23] at this time step has to sum to 1,
+[11:26] because that's true for any policy.
+[11:28] So this must equal 1, which means
+[11:35] we have b of st of the derivative of theta of 1,
+[11:39] which is equal to 0, because that's a constant.
+[11:45] Let me just show it here because it's more neat.
+[11:49] So there's two main insights for how we did this proof.
+[11:54] The first was we thought about our expectation
+[11:56] over all trajectories, and we broke it
+[11:57] up to the part of the trajectory that happened before,
+[12:01] the state of interest, the st, and the part that
+[12:03] happened afterwards.
+[12:04] After we did that, we showed that we
+[12:07] could rewrite that expectation just in terms of at,
+[12:10] because we didn't care about all the future stuff.
+[12:12] This only depends on at and st. And then we take the derivative,
+[12:17] and then we can see that we can switch these,
+[12:20] and then that just becomes 1.
+[12:22] And it's a constant that doesn't depend on theta.
+[12:24] So the derivative with respect to theta is 0.
+[12:28] And so that is why introducing a baseline that only depends
+[12:32] on the state does not introduce any bias because an expectation,
+[12:35] its value is 0.
+[12:38] So that allows us to derive what we often
+[12:40] call a sort of a vanilla policy gradient method, which
+[12:42] incorporates both the temporal structure and a baseline.
+[12:46] And so the idea in this case is that we're
+[12:48] going to collect a set of-- we're
+[12:49] going to take our current policy, which
+[12:50] is parameterized by theta.
+[12:52] We're going to roll it out a number of times,
+[12:55] and then we go for each time step t in each trajectory.
+[12:59] We're going to compute the return,
+[13:00] just like our Monte Carlo estimate.
+[13:02] And then we can compute the advantage estimate,
+[13:04] which is we take that current return from that state
+[13:09] till the end of the episode minus our baseline.
+[13:12] And someone asked me about this last time.
+[13:14] Generally, we're going to change refitting
+[13:16] the baseline each time.
+[13:18] So we can re estimate the baseline.
+[13:20] Again, it doesn't matter what we pick for the baseline.
+[13:24] It will always be unbiased, but there will
+[13:25] be better or worse choices.
+[13:27] So you can imagine, if the baseline is 0,
+[13:29] it will never make any difference.
+[13:31] The goal is to, hopefully, have a baseline
+[13:33] that's pretty informative and has a value close
+[13:35] to the value of your policy.
+[13:38] And so then we'll update the policy using our policy gradient
+[13:41] estimate, which is a sum of these terms.
+[13:45] So we're going to use all of these terms, where we've
+[13:50] got that derivative with respect to the log of the policy
+[13:53] parameters times our advantage, and then repeat.
+[13:58] So this is a vanilla policy gradient algorithm.
+[14:02] Yeah.
+[14:03] There is no discount factor in the return.
+[14:06] Is that intentional, or what?
+[14:08] Yeah, good question.
+[14:09] So right now, the question is, there's no discount factor.
+[14:12] There's no discount factor right now
+[14:14] because we're assuming we're in the fully episodic case,
+[14:16] so we don't have to have a discount factor.
+[14:18] You could certainly include one if you want to.
+[14:20] Yeah, so for right now here, we don't have a discount factor.
+[14:24] Now, one thing that you might think
+[14:25] about when you're starting to look at this
+[14:27] is to say, well, a lot of this feels like the Monte Carlo
+[14:29] estimation that we did earlier in the class.
+[14:32] We've been using these G estimators, this return,
+[14:38] to estimate what is the performance
+[14:39] of the policy from this time step to the end of the episode.
+[14:43] But as you might imagine in this case,
+[14:45] that generally is a pretty noisy estimate.
+[14:48] So then the question is going to be, could we maybe do better.
+[14:55] So there's two places we could imagine.
+[14:58] I guess there's two things here that we could imagine
+[15:00] plugging in other choices for.
+[15:02] There is what is the return of the policy
+[15:05] from a particular action till the end of the episode,
+[15:08] and what is my general estimate of the performance
+[15:11] in that state.
+[15:14] So one thing you can imagine here
+[15:16] is, if we think back to Q functions and value functions,
+[15:19] maybe we could plug those in, instead of using the return
+[15:21] and using a generic baseline.
+[15:24] So you could plug in-- instead of saying,
+[15:26] what is the return from this state
+[15:27] and action to the end of the episode,
+[15:29] you could imagine plugging in the Q
+[15:31] value for the current policy from the state and action
+[15:34] to the end of the episode.
+[15:35] And we can either make gamma equal to 1 or not.
+[15:37] We're going to generally assume no for now.
+[15:42] Assume episodic.
+[15:47] So you can set gamma equal to 1.
+[15:53] And the state value function could be a good baseline.
+[16:00] And just to remember here, on this slide,
+[16:02] you can think of G as kind of being like a Q function,
+[16:04] and V as being a value function.
+[16:06] So this would be an alternative we could do.
+[16:10] OK, so let's think about how we generally could reduce variance.
+[16:14] So what we've seen so far is we're mostly
+[16:16] using Monte Carlo like returns.
+[16:18] Now, let's see if we can do something better.
+[16:22] So one thing we can do now is we're
+[16:25] going to try to plug in and use things like state action values.
+[16:28] And this is where the idea of actor critic methods
+[16:31] come in, which are also really popular in reinforcement
+[16:33] learning.
+[16:35] So the idea here is that we could
+[16:39] reduce the variance of this estimate of the value
+[16:41] function at a single st from a single rollout
+[16:44] by bootstrapping or doing function approximation
+[16:48] at that point.
+[16:49] So you could think back to deep Q-learning or something
+[16:52] like that as a way for us to approximate what the value might
+[16:55] be, or just general sort of deep learning for the value function.
+[17:01] So when we do this, we end up with what
+[17:03] is called actor critic methods.
+[17:05] The idea is that the actor is the policy.
+[17:08] So the actor is the policy often parameterized by theta.
+[17:17] And the value function, or the state action value function,
+[17:21] is the critic.
+[17:23] And it's representing a V or a Q function.
+[17:27] So that's why they're called actor critic.
+[17:28] Actor is our policy parameterization.
+[17:31] Critic is our state action value.
+[17:33] And the great thing is that we can
+[17:35] use both of those inside of a policy gradient algorithm.
+[17:39] So you are constantly updating an estimate of the state action
+[17:43] value, as well as having an explicit policy
+[17:46] parameterization.
+[17:46] And you use them together to, hopefully, increase the rate
+[17:49] at which we learn to get a good policy.
+[17:52] Now, in this case, normally what we're doing here
+[17:54] is we're gathering data using the policy.
+[17:56] And then we're using that data to fit a critic.
+[18:01] And the reason we call it a critic
+[18:03] is because the critic is sort of trying
+[18:04] to estimate the performance of an explicit representation
+[18:09] of the performance of the policy.
+[18:11] So the actor makes decisions, and the critic
+[18:13] says that's how good it was.
+[18:15] So that's why it's called actor critic.
+[18:17] A3C is a pretty popular actor critic method.
+[18:20] There's quite a lot of others.
+[18:21] So many of the reinforcement learning algorithms
+[18:23] will end up being essentially actor critic algorithms.
+[18:26] And so it'll be useful to have both representations.
+[18:28] So if you think of it, you'd have
+[18:30] a sort of a deep neural network to represent your policy,
+[18:32] and you'd have a deep neural network, a separate one-- you
+[18:35] could share parameters, but you don't
+[18:36] have to-- to represent your value function.
+[18:40] All right.
+[18:40] Once we do that, we can think of rewriting our policy gradient
+[18:45] formulas.
+[18:46] So this was what we had before.
+[18:49] We could approximate this now as saying, well,
+[18:52] what if we just plugged in instead of that return g, which
+[18:55] is that sum over the rewards, we plugged in a Q function,
+[18:58] and we plugged in a parameterized Q function
+[19:01] with a parameter w.
+[19:02] So these were our weights.
+[19:05] So now, just to highlight here, we're
+[19:06] going to have these two sets of parameters w and theta,
+[19:10] theta for the policy, w for the value function.
+[19:14] And if we let the baseline be an estimate of the V,
+[19:17] then we can just directly write down a state action advantage
+[19:21] function, where we look at the difference
+[19:25] between the Q and the V. So now V is serving as our baseline.
+[19:29] And I'll just highlight here that using the advantage
+[19:32] function was one of the first things that--
+[19:35] I got best paper maybe in 2016.
+[19:38] Right after deep Q-learning had started coming out
+[19:41] when people thought about these different adaptations,
+[19:43] one of the things that was proposed
+[19:45] is to think about trying to maximize
+[19:46] with respect to advantages.
+[19:49] But here, we're going to be using this within a policy
+[19:52] gradient approach.
+[19:55] Now, one of the things you might wonder here
+[19:57] is, OK, well, we've got these extremes.
+[19:59] On the one hand, you could have this Monte Carlo return
+[20:01] of what is the value of the state in action
+[20:03] that you get from starting that state in action
+[20:05] and rolling out to the end of the episode.
+[20:07] And the other is you could plug in a Q function.
+[20:10] Now, there might be some sort of blending between these two.
+[20:15] So these are known as n step estimators.
+[20:18] So a critic, in general, doesn't have
+[20:20] to pick sort of a temporal difference.
+[20:21] Temporal difference in the way that we've seen it so far
+[20:24] is normally-- so I'll just write down here.
+[20:26] We've seen it as TD0, which means
+[20:31] we have the immediate reward plus gamma times V of s prime.
+[20:35] So in TD0, you take you think of your immediate reward,
+[20:39] and then you plug in or bootstrap
+[20:40] immediately when you say ns on the next state.
+[20:43] And I'm going to plug-in my value for that next state.
+[20:46] So if you think back to our tree representation,
+[20:48] it's like you see one actual observed return,
+[20:50] and then you plug-in your estimate.
+[20:52] But in general, you could trade off between taking one step
+[20:56] or taking two steps, or three steps,
+[20:58] and then plugging in your estimate of the return.
+[21:02] So in particular, here's a number
+[21:05] of different types of estimators you could look at.
+[21:09] So let's call this r hat 1, which
+[21:13] is get your immediate reward.
+[21:15] This is what we've seen before, plus gamma.
+[21:16] Then you bootstrap.
+[21:18] A second one would be you take your next 2.
+[21:21] Again, your gamma can be 1 or not, and then you plug in it.
+[21:25] And sort of r hat infinity would be your normal Monte Carlo
+[21:29] return, which is you don't do any bootstrapping.
+[21:31] You just sum up all your rewards.
+[21:34] And you can think of each of these
+[21:35] as being estimates of your Q function.
+[21:38] And then you could just get advantage estimators
+[21:40] where you subtract off the V of your current state in each
+[21:43] of those settings.
+[21:46] So those are all things you could do.
+[21:47] They're called n step estimators,
+[21:49] where n is the number of time steps until you bootstrap.
+[21:53] And one of the important things to think about
+[21:55] is where you might want to trade off between these ones.
+[21:58] So we'll do just a Check Your Understanding now.
+[22:00] If we think about introducing these type
+[22:02] of blended estimators, how does bias and variance trade off?
+[22:09] So why don't we go ahead and do that now.
+[23:13] Can you select like more than one?
+[23:14] You should be able to.
+[23:15] Does that work?
+[23:31] OK, I'll give you one more minute to think about it
+[23:33] and put it in your answer.
+[23:35] And then there's a lot of variability
+[23:38] in what people are saying.
+[23:39] And so why don't you talk to your neighbor in a second?
+[23:51] All right.
+[23:51] Turn to a neighbor.
+[23:52] Compare what you got.
+[24:00] [INAUDIBLE]
+[24:24] What do you think about it?
+[24:25] [INTERPOSING VOICES]
+[24:30] Yeah?
+[24:35] you are subtracting the V function.
+[24:37] But if you think back to Monte Carlo and TD methods,
+[24:39] did they have the same bias?
+[24:41] [INTERPOSING VOICES]
+[24:52] Well, this is the question.
+[24:55] Do these both have the same bias?
+[24:57] So if you ignore subtracting a hundred [INAUDIBLE]
+[25:00] the first part of the estimate, do you
+[25:02] think the first one has higher bias or the second one?
+[25:06] Yeah, I don't know why it has high bias.
+[25:09] If you think back, the first one should
+[25:11] be like the temporal difference method,
+[25:13] and the second one should be Monte Carlo.
+[25:17] And remember, I guess, it should be clear
+[25:19] that these Vs are all estimates, so they're not converged.
+[25:23] So then the top one has higher bias.
+[25:28] Exactly.
+[25:28] The second one has lower bias because of the actual value.
+[25:34] Exactly, yeah.
+[25:35] And then what do you think that means for the variance?
+[25:38] I guess higher variance also for the top one because, I guess,
+[25:45] because it's an estimate.
+[25:47] Close.
+[25:48] Yeah, so for the first one, you're
+[25:49] totally right that it's got higher bias because you're
+[25:51] immediately bootstrapping.
+[25:52] But in general, it will have lower variance.
+[25:55] OK.
+[25:55] Is that just generally a trade off?
+[25:57] Yeah, yeah.
+[25:58] Normally, the Monte Carlo methods,
+[25:59] because you're summing them up, they're
+[26:01] normally totally unbiased.
+[26:02] But they have lots of terms.
+[26:04] So you could think of there's lots of stochasticity.
+[26:06] OK.
+[26:06] Yeah, and then the other way is normally aggressive.
+[26:08] I see.
+[26:09] OK, that makes sense.
+[26:10] Cool.
+[26:11] [INTERPOSING VOICES]
+[26:21] All right.
+[26:22] I'm going to ask if people all turn this-- yeah,
+[26:24] I'm going to ask, did it may change their mind
+[26:26] after talking to someone?
+[26:28] OK, at least a few.
+[26:29] Yep, all right.
+[26:30] So I think one of the things, too,
+[26:33] I just wanted to clarify here is that I find it easiest to--
+[26:36] I think it's often easiest to think about this
+[26:38] without subtracting the V, because the V is
+[26:41] the same in both of these.
+[26:42] So you can just focus to understand which of them
+[26:44] has high variance or high bias.
+[26:46] You can just focus on the first things.
+[26:48] And when you look at just the first things,
+[26:50] it should remind you of Monte Carlo
+[26:52] methods versus temporal different methods.
+[26:54] So the first one has low variance and high bias.
+[26:59] Does somebody want to say why?
+[27:02] So the first one, which looks kind of like a TD0 update,
+[27:06] so this one has low variance.
+[27:13] So a1, low variance, high bias.
+[27:19] Does anyone want to share why that is?
+[27:25] Which is it?
+[27:25] Sorry, it wasn't on top.
+[27:27] It wasn't, no.
+[27:31] Just to make sure, I'm going to explain what each of them has.
+[27:33] But yes.
+[27:34] Do you want to say somewhat?
+[27:35] Yeah.
+[27:36] And remind me your name.
+[27:38] I'm not entirely sure, but I think
+[27:40] that intuition, at least when I was thinking about it,
+[27:42] was that using the actual values of, for example, rt plus 1
+[27:47] is more accurate, versus if you bootstrap very early,
+[27:52] it's more of an estimate.
+[27:53] It's not as accurate.
+[27:54] Yeah, that's exactly right.
+[27:56] So it's the same as in temporal difference methods.
+[27:58] In general, it's a little misleading
+[28:00] sometimes to look at these.
+[28:01] Maybe I should put hats over all these next year.
+[28:03] But all of these Vs are just estimates.
+[28:05] They're given finite amounts of data and however many backups
+[28:08] we've done, et cetera.
+[28:09] V is an approximation.
+[28:11] So this is an estimate.
+[28:13] So this isn't true.
+[28:15] And if it's not true, it's probably biased.
+[28:18] So in general, V will not be an unbiased estimator.
+[28:22] And so this means that we're only using 1.r from the true
+[28:27] policy, and then we're immediately bootstrapping.
+[28:30] So in general, this is going to be high bias or higher bias,
+[28:33] but it's generally going to be pretty low variance.
+[28:35] And the way to think about this is that each of the rewards,
+[28:39] in general, are going to be from a stochastic process
+[28:42] because you're taking a series of steps.
+[28:44] And then at each one, you're going
+[28:46] to sample a reward from there.
+[28:48] So you only have one really random thing here,
+[28:51] and then one thing that is fixed.
+[28:53] It might be wrong, but it's fixed.
+[28:56] In contrast, this one, which looks like a Monte Carlo
+[29:00] estimate, is going to have high variance because it's
+[29:04] got all of these different rewards that
+[29:06] are all being sampled from a stochastic process.
+[29:10] So if you think of it this way, imagine
+[29:13] it's something where your robot can walk anywhere over the room.
+[29:15] And under your policy, your policy
+[29:18] can go in all of these different directions.
+[29:22] But when you actually just execute one trajectory,
+[29:26] you're just going to get one of those.
+[29:28] And so its variance generally is enormous.
+[29:30] And this might be true even if, on average,
+[29:34] you kind of have a trajectory like this or something.
+[29:37] So in general, this one is going to be really high variance,
+[29:40] but it's generally going to be low or 0 bias.
+[29:45] Why is it low or 0 bias?
+[29:46] Because this actually is a return from the policy
+[29:50] that you're executing.
+[29:52] So in expectation, this really is
+[29:55] equal to the value of that policy.
+[29:57] So it's generally low or 0 bias, but it
+[30:00] can be really high variance.
+[30:02] And so that should maybe give some intuition over--
+[30:05] and we were just discussing this.
+[30:06] In general, it's going to be, unfortunately,
+[30:08] be a trade off between low variance and low bias.
+[30:11] And so often you're going to want things in terms of n.
+[30:14] So if that's the n step, and you want
+[30:17] to minimize your mean squared error,
+[30:19] often you're going to end up wanting
+[30:21] to do something where it's a couple steps,
+[30:23] and then bootstrap to get a nice trade off
+[30:25] between bias and variance.
+[30:27] And I think we'll probably talk a little bit more
+[30:29] about that next week.
+[30:31] So I'll just highlight this here that this has low bias
+[30:38] and high variance on this one.
+[30:42] So this one has low variance and high bias.
+[30:44] The other one is the opposite.
+[30:47] All right, cool.
+[30:49] So just to think about this, so when
+[30:52] we are thinking about these targets,
+[30:54] we can go between these different ones.
+[30:56] And then, oops, sorry.
+[30:58] Somehow, these got copied.
+[30:59] OK, so these are all things that you can plug in.
+[31:03] You can make different choices over whether you
+[31:05] plug in these n step methods or others.
+[31:08] And then you can use this all as part of your actor critic policy
+[31:11] gradient method.
+[31:12] So now what we're going to do, and I'll just make it a slide
+[31:15] to delete those slides.
+[31:17] So now what we're going to go into
+[31:18] is more advanced policy gradient methods.
+[31:20] OK, so those are the basic ones, and they're
+[31:22] kind of the backbone between all of the algorithms
+[31:24] that we do now.
+[31:25] But there's been a lot of interest
+[31:27] in these types of methods and how do we scale them up,
+[31:30] and how do we make them better.
+[31:31] And we'll talk about what we mean by better here.
+[31:36] So actually, we'll probably talk about some of this next week
+[31:40] because I wanted to make sure that we
+[31:42] got through the algorithm today so that you guys can have
+[31:45] all the knowledge you need to be starting
+[31:47] to do the implementation.
+[31:48] And then we'll do more on the theory next week.
+[31:53] So policy gradients, so far, we've
+[31:54] been talking about them being great,
+[31:55] and we know that they're used in some really
+[31:57] important application areas.
+[31:58] Why do we have to go beyond the methods that we just saw?
+[32:02] Well, there's a couple of different limitations to them.
+[32:06] One is that the sample efficiency is generally poor.
+[32:11] And so in general, you have to do many rollouts
+[32:17] with the same policy in order to get a good estimate
+[32:21] of the gradient.
+[32:21] Because you want a good estimate of the gradient,
+[32:23] because otherwise, when you take a step,
+[32:24] you might get somewhere that's not as good
+[32:26] or, you don't get to the place you want to as quickly.
+[32:29] And the other, and we're going to see an example of this
+[32:32] shortly, is that the distance in the parameter space
+[32:35] doesn't necessarily equal the distance in the policy space.
+[32:39] So this is a little bit weird of an idea.
+[32:41] But the idea is that, if you have a policy parameterization,
+[32:44] whether it's like a deep neural network or others,
+[32:46] there's some parameters in there.
+[32:48] And when you change them, when you change your theta,
+[32:50] you're going to get a different policy out.
+[32:52] But whether that is really smooth, if I change theta,
+[32:56] let's say theta is a scalar.
+[32:57] So maybe theta is like 0.7.
+[32:59] If I change it to 0.75, does that
+[33:01] smoothly change how much more I take a particular action,
+[33:04] or might it be really discontinuous?
+[33:07] Might it suddenly say you were taking this action
+[33:09] with 20% probability, and I changed it a little bit,
+[33:12] and now I'm like taking that action with 90% probability.
+[33:16] The main idea here, and we'll see
+[33:17] an example of this in a second, is this part may not be smooth,
+[33:22] which means that even really small changes in your theta,
+[33:25] in your policy parameterization, might actually
+[33:28] lead to really big differences in how you're making decisions.
+[33:32] So you could imagine your robot picks up things one way,
+[33:34] and then you change your theta a little bit,
+[33:36] and suddenly, it drives off a cliff.
+[33:37] OK, not quite that extreme, but it's
+[33:41] not clear that, as we smoothly take gradient steps in theta,
+[33:44] if that's going to smoothly change
+[33:46] our policy parameterization or policy decisions.
+[33:49] So let's look at those both.
+[33:52] All right.
+[33:52] Sample efficiency.
+[33:53] So what we've been seeing so far is
+[33:55] the idea is that we take our policy,
+[33:57] we roll it out one or more times,
+[33:59] and then we take a gradient step,
+[34:01] and we take one gradient step, and then we roll out our policy
+[34:06] again.
+[34:07] And in general, it would be really
+[34:09] nice to be able to take multiple gradient steps.
+[34:12] But so far, we have not seen that.
+[34:15] And it's called on policy expectation.
+[34:17] So this is similar to SARSA and other methods
+[34:22] we've seen before, where you're learning
+[34:23] about a policy and its value by actually executing it.
+[34:27] So the problem is when we think about--
+[34:30] let me just go back to here.
+[34:34] When we think about doing these gradients,
+[34:36] we've assumed that we've gotten trajectories
+[34:38] from the policy and the theta that we're at right now.
+[34:41] And then we use that data to take a step.
+[34:44] So now we're at some point.
+[34:45] Here's our theta.
+[34:46] We're at some point, and we estimate the gradient
+[34:50] from that point.
+[34:51] So we estimate it from trajectories
+[34:54] that are generated under theta, and then we take a step.
+[34:58] Now, the problem is, now we might be here.
+[35:04] And what we would like to do is to take another step
+[35:07] before getting more data.
+[35:08] But the problem is, we don't have--
+[35:10] let's call this theta prime.
+[35:12] What we have is we have data from theta.
+[35:16] We don't have any data from theta prime.
+[35:18] So a priori, it shouldn't be clear
+[35:20] that we could take more than one step.
+[35:22] You can take one step because we have data about theta.
+[35:25] We estimate the gradient at that point.
+[35:27] Now, we would like to just be able to continue
+[35:29] to take gradient steps before we actually
+[35:31] go out in the real world and gather more data.
+[35:33] But it shouldn't be obvious how to do that yet.
+[35:36] And so when we talk about policy gradient right now,
+[35:39] we've been talking about on policy methods,
+[35:40] where we just try to estimate the gradient for the policy we
+[35:43] just executed.
+[35:46] So similar to SARSA.
+[35:49] Now, so what we would like to be able to do is--
+[35:52] so that's what we've been doing so far.
+[35:54] We collect sample trajectories from the policy,
+[35:56] then we form a sample estimate.
+[35:57] It's pretty stable.
+[35:58] We get our gradient, we take a step, we rinse and repeat.
+[36:01] Another thing we could do, thinking about Q-learning
+[36:04] or others is, well, what if we could
+[36:05] use that old data to estimate the gradient
+[36:08] at some other theta, some other policy.
+[36:10] Could we do that?
+[36:11] This is known as off policy estimates.
+[36:14] This generally can start to be pretty unstable.
+[36:17] We're going to think about different ways
+[36:18] we could even do that.
+[36:19] But we really would like that.
+[36:21] We would like to be able to use our old data,
+[36:23] take multiple gradient steps before we actually
+[36:26] have to gather data.
+[36:27] And you can imagine that might end up
+[36:29] allowing us to be much more data efficient so
+[36:31] that the total amount of times we have to gather more data
+[36:34] is much less.
+[36:35] So we're going to think about a way today,
+[36:38] and we'll talk more about this certainly
+[36:40] over the next few weeks, as well,
+[36:41] of how do we use our old data to,
+[36:43] essentially, move faster in our parameter space.
+[36:48] Here's the second big challenge.
+[36:50] So in general, we're going to be doing stochastic gradient
+[36:53] ascent with some step size.
+[36:55] We've repeatedly thought of there being some sort
+[36:57] of learning rate or step size.
+[37:00] One of the challenges-- and this was
+[37:02] important for deep Q learning.
+[37:04] We thought about it even for TD learning and stuff.
+[37:06] What was the step size?
+[37:07] How much do we update our estimate every time
+[37:09] we get new data?
+[37:11] Turns out it's much harder here.
+[37:13] Now, we saw before that, under some pretty loose,
+[37:16] loose requirements on the learning rate,
+[37:18] we could, at least in tabular cases,
+[37:21] guarantee to converge, et cetera.
+[37:24] Policy gradient methods are a little bit different.
+[37:27] Here, the step size really matters.
+[37:31] And if we take a step size that is really quite bad,
+[37:36] we can collapse in our performance.
+[37:39] Does anybody have an idea of why?
+[37:41] Why does that happen?
+[37:44] We why can we suddenly collapse?
+[37:51] So I [INAUDIBLE] might mix the optimal target,
+[37:56] and then go for the win rate.
+[37:59] Yeah, that is great.
+[38:00] Great.
+[38:01] So let's look at an example.
+[38:03] So remember, the way that we're getting our data
+[38:05] is from our policy.
+[38:09] So let's say we're trying to get to this point.
+[38:12] You have a big learning rate.
+[38:13] So we took big steps.
+[38:15] You might now get to part of the space, which is really bad,
+[38:19] really, really bad policies.
+[38:20] By really bad policies, I mean they have really bad value
+[38:23] functions.
+[38:24] If you have really bad value functions and trajectories,
+[38:28] which are visiting states and actions, which
+[38:30] all have really bad reward, it's really hard
+[38:32] to estimate a good gradient of where to go.
+[38:35] In general, you might be in a really long plateau place.
+[38:38] So this could be a really long.
+[38:40] And so the gradient here might be
+[38:42] really hard to estimate of how do I get back
+[38:44] to that local optima.
+[38:46] In general, it's not going to be impossible,
+[38:48] unless it's completely flat.
+[38:50] But it might be really close to completely flat.
+[38:54] And so that's a big problem, is that you don't necessarily
+[38:57] know how large your step size should be.
+[39:00] On the other hand, if you use a really small step sizes, that's
+[39:03] bad, too, because each time, your step size
+[39:06] is basically determining how much you change your policy
+[39:08] before you get new data.
+[39:10] And so you would like to take as big a step sizes as possible
+[39:13] that don't overstep and that allow you to quickly get
+[39:16] to the optimal local optima.
+[39:18] Now, things like of atom style optimizers,
+[39:21] et cetera, help, but it won't necessarily solve the problem.
+[39:25] And one of the challenges here is,
+[39:27] we're only getting information about the states
+[39:30] and actions that are visited under our policy.
+[39:33] And you just might get to regions
+[39:34] where there's very little information
+[39:36] to estimate those gradients.
+[39:39] Here's another challenge.
+[39:40] And this relates to that we're taking steps in the theta space,
+[39:46] not directly in terms of the actions
+[39:48] we take when we update our policy.
+[39:50] So let's think about a parameterization, which
+[39:54] is a pretty simple parameterization.
+[39:55] So this is a logistic function.
+[40:03] And this is 1 over 1 plus e to the minus w.
+[40:10] So in this case, this is the parameterization.
+[40:14] It's kind of like a softmax.
+[40:15] You just have some probability of going to one action,
+[40:17] and the rest of the probability goes to the other,
+[40:20] and you've parameterized it with theta.
+[40:22] So if theta is equal to 0, it's 50/50.
+[40:26] You'll either take a1 or a2.
+[40:28] If theta is equal to 2, you suddenly take a2 is much less.
+[40:32] And if theta is equal to 4, you basically never take a2.
+[40:37] And that's just because of how our relationship goes from theta
+[40:43] to pi of a.
+[40:47] In this parameterization, it's pretty extreme.
+[40:50] So as we make sort of small, relatively small changes
+[40:52] to theta, I didn't make theta a million or anything.
+[40:56] I've basically shifted, even with 0, to 2, to 4,
+[40:59] I've radically shifted how much of my probability mass
+[41:02] goes on to a1.
+[41:05] And that's just to illustrate this issue of smoothness
+[41:08] that, as I make what might be considered relatively
+[41:10] small changes in my theta space, that
+[41:12] might make my policy near deterministic.
+[41:15] And we know that if our policy is deterministic,
+[41:18] we can't learn anything about other actions.
+[41:21] So let me just make this a little smaller
+[41:23] so you can see the question.
+[41:24] So the challenge in this case is that step size can matter
+[41:28] a lot in terms of efficiency.
+[41:30] We don't necessarily know what the right step size is,
+[41:32] and it may be hard for us to know
+[41:34] how small changes in our parameter space
+[41:37] relate to changes in the action distributions
+[41:39] we actually follow.
+[41:40] And so what we'd really like to do here
+[41:42] is to actually come up with an update rule that
+[41:45] doesn't over-change the policy too quickly,
+[41:47] but still allows us to make rapid progress.
+[41:50] So we'd like to move as far as we can in a way
+[41:53] that we think is, really, ideally,
+[41:55] is going to just directly increase
+[41:57] the value of our policy.
+[42:00] And I guess I'll say, well, we'll see a bit more of that.
+[42:03] And also, ideally, we would like this all to be monotonic.
+[42:06] We would like it so that if we think back to the policy
+[42:08] improvement algorithms that we've
+[42:09] seen before, policy improvement algorithms for the tabular
+[42:13] case where we knew how the world worked
+[42:15] had this great property that every time we
+[42:17] updated our policy, we got a better policy or we were done.
+[42:21] Now, the world is much more complicated now.
+[42:23] We've got these sort of continuous parameterizations.
+[42:26] We're not guaranteed to get to the optimal policy,
+[42:29] but it would be really cool if we could still
+[42:31] guarantee that we're going to just get
+[42:32] sort of monotonic improvement, unless we get to a local optima.
+[42:37] And the things that I've shown you so far
+[42:40] don't necessarily have that property because they'll still
+[42:42] converge to a local optima, but you might
+[42:44] overstep, like we see here.
+[42:46] So you might go over.
+[42:48] You might be having monotonic improvement and then crash,
+[42:52] and then you have to go back and forth.
+[42:54] So we have not guaranteed monotonic improvement so far.
+[42:56] But that would be really nice and that
+[42:58] could be important in a lot of real world domains,
+[43:00] like you'd imagine.
+[43:01] If you were using this for health care applications,
+[43:04] you would really like to have monotonic improvement,
+[43:06] and not suddenly performance crash.
+[43:09] All right.
+[43:10] So let's think about how we might be able to get here.
+[43:13] And you can think of a lot of this lecture is motivating
+[43:16] the things that you're going to be doing in Homework 2,
+[43:19] including the theory.
+[43:21] So in general, what we'd like to have is
+[43:23] we'd like to have an update step that uses all the data that we
+[43:26] just got as efficiently as possible,
+[43:28] and that takes steps that sort of respect
+[43:30] this distance in the policy, like the decision space, as
+[43:34] opposed to just smoothness in the parameter space.
+[43:38] And in order to do that, we need to understand
+[43:41] how does the performance of two policies relate.
+[43:44] So we have data from one policy, and we're considering
+[43:47] trying to move to a new policy.
+[43:49] And we'd really like to know, OK, given the data
+[43:51] that I have from policy one, what
+[43:53] does it tell me about how good policy two might be?
+[43:55] Because ideally, policy one's data
+[43:58] would allow us to tell us which policy two I should
+[44:01] move to next.
+[44:02] So this is what you're proving in Homework 2.
+[44:05] You're going to prove the performance difference lemma.
+[44:09] And the performance difference lemma,
+[44:10] it allows us to relate the performance of one policy
+[44:17] to the performance of another policy, given
+[44:19] data from one of the policies.
+[44:22] Let me just state this out.
+[44:23] So what does this say?
+[44:25] This is the value of one policy, policy one, policy pi prime.
+[44:33] I'm just using j here, but this is
+[44:36] value V. You can think of this as just V.
+[44:39] So what is that equal to?
+[44:40] That is equal to the expectation over trajectories that
+[44:45] are sampled using pi prime.
+[44:48] And again, if this is finite, can use gamma equal to 1.
+[44:58] We sum over the distribution of trajectories
+[45:02] you could get if you followed policy pi 1 times the advantage
+[45:08] under policy pi.
+[45:12] So this part here is just equal to the difference between if you
+[45:19] took an action minus.
+[45:30] But note here, because this expectation here
+[45:34] is over pi prime, the way we're selecting these actions,
+[45:37] I'll just write it out a little bit more.
+[45:42] Imagine we have deterministic policies.
+[45:46] So it's like we're thinking about the Q value,
+[45:48] if we first take an action according to policy pi prime
+[45:51] and then follow policy pi for the rest of time,
+[45:54] versus what we would have gotten if we just followed policy
+[45:57] pi the whole time.
+[45:58] So you can think of it as sort of breaking down
+[46:00] the difference in the value between two policies
+[46:02] into a series of small differences of,
+[46:05] well, how much gain would I have gotten at this state
+[46:07] if I had taken pi prime's action instead of the one I actually
+[46:10] took.
+[46:11] OK, what about here?
+[46:12] And then you of want to sum up all those additions.
+[46:15] Every day, I'm happier because I went
+[46:16] to Stanford instead of Harvard.
+[46:18] And I just add up all of those, and that tells me
+[46:20] over the course of my whole career how much happier.
+[46:22] I will have been, hypothetically.
+[46:25] OK, so this here is over trajectories.
+[46:29] Now we're going to make a transformation
+[46:30] and move it into state action distributions.
+[46:34] Because what this is going to be here-- so now,
+[46:38] this was over trajectories.
+[46:40] We're going to rewrite this just in terms of state action
+[46:44] distributions.
+[46:45] What we're going to say is, all right,
+[46:47] as we think about adding up all these advantages, what
+[46:49] I'm going to do is I'm going to cluster together
+[46:51] all the advantages that have to do with the same state.
+[46:54] So I think of there as being a distribution
+[46:57] over states I might reach and actions I might
+[47:00] take under policy pi prime.
+[47:02] So if I just follow this policy, I'm going to visit some states,
+[47:05] and I'm just going to think about what
+[47:07] is the advantage in each of those states weighed
+[47:10] by how frequently I visit them.
+[47:13] So we're sort of transforming things
+[47:14] from thinking of it as being trajectories and thinking
+[47:17] about weighting over time steps, to weighting
+[47:19] over a finite set or a space of states and actions.
+[47:24] And so we'll have a distribution.
+[47:26] It might be like, I visit state 1 half the time.
+[47:29] I visit state 7 only 1 in 10,000 times.
+[47:32] So this allows us to reweight the advantages.
+[47:37] What does this distribution look like?
+[47:39] This looks like the following.
+[47:41] Essentially, you just think of what is my--
+[47:43] so here, we're allowing us to have discount factors
+[47:45] because we're looking for the infinite case.
+[47:47] But you can adjust this.
+[47:48] What this is just saying is that, well,
+[47:51] my weighted distribution for state
+[47:53] s is equal to, well, how likely was I to be in state
+[47:56] s on time step 1 under that policy.
+[47:59] Well, how likely was I to be in state s in time step
+[48:03] 2 under that policy?
+[48:04] What if I was in time step 3?
+[48:06] And so you just sum up all of those.
+[48:08] And as you could imagine, in the infinite horizon case,
+[48:12] those could easily go to infinity, particularly
+[48:14] if you have states you can visit a lot.
+[48:16] And so the discount factor here makes
+[48:18] sure this becomes a distribution.
+[48:20] So we want this still to be normalized.
+[48:22] And then similarly, this is also with respect to taking
+[48:26] the actions under pi prime.
+[48:28] So you'll be proving this in the homework,
+[48:31] but we'll see how this can be helpful.
+[48:35] So why are we making you do this?
+[48:38] So the nice thing is it's going to define
+[48:41] the performance of pi prime in terms of advantages from pi.
+[48:45] OK, so that seems good because we're like, well,
+[48:47] we have an existing policy.
+[48:51] But the problem is it still requires trajectories
+[48:54] sampled from pi prime.
+[48:55] So you could think of pi as potentially
+[48:57] being the policy we have right now,
+[48:58] and maybe we can estimate the Q function for it.
+[49:00] We can estimate its advantages.
+[49:02] And now, we want to figure out how good would be
+[49:05] this new policy we might take.
+[49:07] But the problem is we don't have any trajectories
+[49:09] for the new policy.
+[49:10] We only have data from the old policy.
+[49:12] So we really want to get to something
+[49:14] where we can estimate how good is pi prime using data only
+[49:17] from pi.
+[49:18] That's our goal.
+[49:19] So our goal, estimate j pi prime only from data from pi.
+[49:37] So you can think of pi prime as the new policy.
+[49:39] So what we really want to do is take a step
+[49:41] so that our new policy is the best
+[49:44] one we could get to in terms of its improvement
+[49:46] over the previous policy.
+[49:48] And we want to be able to do that by only using
+[49:50] an estimate from our old data.
+[49:52] And it shouldn't be clear yet how we could do that.
+[49:54] This is looking promising, but we still seem like we need data.
+[49:58] So this is still data from the new policy.
+[50:06] So let's look at it from a different angle.
+[50:08] So this thing d, d pi of s is a distribution over states.
+[50:13] It's a discounted future state distribution.
+[50:17] And we're going to use that to rewrite the relative performance
+[50:21] of policy performance identity.
+[50:23] So why is this relative?
+[50:24] It's because it's with respect to the performance
+[50:27] of our current policy.
+[50:28] So that's why we have a subtraction there.
+[50:32] We're going to rewrite that there.
+[50:36] I want to see if I have it.
+[50:37] OK, yeah.
+[50:38] So I'm going to step through this.
+[50:39] So what we can do at this point is we can rewrite it as follows.
+[50:44] So right now, remember, this is in the time
+[50:47] or the trajectory notation.
+[50:52] So I'm going to, again, rewrite this
+[50:55] so that I'm going to move it into the state action
+[50:57] representation.
+[50:58] So instead of thinking about as trajectories,
+[51:00] I'm going to think about it as what's
+[51:02] the distribution over states and actions that I'm visiting.
+[51:04] So I'm going to write it as follows.
+[51:08] 1 over 1 minus gamma sub over--
+[51:13] I should write this as the expectation.
+[51:17] Expectation over s prime according to pi [INAUDIBLE]
+[51:30] and then under--
+[51:31] I should write it this way.
+[51:40] OK, what have I done there?
+[51:42] So this should look pretty similar to the previous slide.
+[51:44] What I've said is, OK, this is the discounted future state
+[51:47] distribution.
+[51:48] I saw on the previous slide that I can rewrite this expression
+[51:56] as 1 over 1 minus gamma, e times s times this d times a.
+[52:02] So that's what I'm doing now.
+[52:06] So I've rewritten it in terms of this state action distribution.
+[52:09] And this is where I'm in this problematic case
+[52:12] that I've got the wrong--
+[52:14] let me make sure I put a quote there.
+[52:16] So this is just to be really clear.
+[52:19] This is over pi prime.
+[52:21] So this is all with respect to the new policy.
+[52:24] So now I'm going to note the following.
+[52:27] OK, so what does this look like?
+[52:29] This looks like it's 1 over 1 minus gamma,
+[52:32] the expectation over s prime sampled according to d pi prime.
+[52:37] And then what is this expectation?
+[52:40] So this is going to be sum over a pi of a, given s pi prime.
+[52:49] That's horrible notation.
+[52:50] Let's try this again.
+[52:56] That's what this means.
+[52:57] I'm taking an expectation for each of the states.
+[53:00] I'm taking an expectation with respect to here.
+[53:04] Let me just try to make this neat.
+[53:08] There we go.
+[53:09] OK, so I'm saying, imagine I sample states from my d pi
+[53:14] prime distribution.
+[53:16] How do I do this expectation over a sampled from p prime?
+[53:19] Well, I just sum over all the actions,
+[53:21] look at the probability of me taking
+[53:22] that action for that state under p prime times my advantage.
+[53:27] So now, the key thing we're going to do
+[53:29] is we're going to try to change this so that we are using more--
+[53:33] we're going to try to get to a point
+[53:35] where we only need data from pi.
+[53:37] So the first thing we're going to do here
+[53:39] is we're just going to rewrite this, and I'm going to multiply
+[53:42] and divide by the same thing.
+[53:46] So I'm going to say this is pi prime of a given s,
+[53:49] divided by pi of a given s, times pi of a given s.
+[53:54] OK, I have not done anything, except for I've multiplied
+[53:57] and divided by the same thing.
+[53:58] Why did I do that?
+[54:00] Well, the good thing is I know how to get samples from this.
+[54:03] I have samples from this.
+[54:05] This is from my old data.
+[54:06] This is from the actual policy that I took before.
+[54:09] OK, so what this says I can write this as, I've got 1 over 1
+[54:12] minus gamma e of s according to d pi prime.
+[54:17] And then I have this expectation over a sampled
+[54:21] according to pi, not pi prime, of my reweighted advantages.
+[54:30] And what do I reweigh them by?
+[54:32] I reweigh them exactly by the probability
+[54:34] I take that action under the new policy versus the old policy.
+[54:38] And that's OK because I'm going to assume that I have access
+[54:40] to the policy parameterization of the new policy.
+[54:43] I'm just trying to figure out how good it is.
+[54:45] I don't have samples from it, but if you tell me,
+[54:48] hey, this is the action you took in that state,
+[54:50] I can say, OK, well, that's how likely I would have taken that
+[54:53] under my new policy.
+[54:54] So I can do that reweighting.
+[54:56] And this is an instance of something
+[54:57] called importance sampling.
+[54:59] And we're going to see a lot more about that soon.
+[55:01] So this is the first step I can do.
+[55:03] So this is great.
+[55:03] Right?
+[55:04] Because now, I don't need to have samples from actions
+[55:07] taken by my new policy.
+[55:09] I can just reweight the data I already have.
+[55:12] So that's super cool.
+[55:13] But there's a problem.
+[55:14] This is still pi prime.
+[55:17] So I still don't have any data over states from my pi prime.
+[55:23] All right.
+[55:24] So this is that just written out more neatly.
+[55:27] We'll see a lot more on that in the future.
+[55:29] But we still have this big problem
+[55:31] because we don't have any states from pi prime.
+[55:35] We have data from pi.
+[55:39] So what are we going to do about that?
+[55:41] Well, we're just going to ignore it.
+[55:46] Always an option.
+[55:47] So we're just going to ignore that and proceed.
+[55:53] And this is what this is going to happen
+[55:55] in the rest of the class for the rest of this lecture.
+[55:58] We're just going to pretend that those states are the same.
+[56:03] Now, as you might imagine, that is going to slightly induce
+[56:07] some error in my estimate.
+[56:09] When might that be bad?
+[56:11] Well, it might be really bad if the two policies would actually
+[56:13] visit totally different parts of the state space.
+[56:18] But if they visit things that are really close,
+[56:20] maybe it's not going to be that bad.
+[56:22] OK?
+[56:22] So let's imagine that you have policy 1,
+[56:24] and it goes, since this is your robot,
+[56:26] and it goes to most of this part of the space,
+[56:28] and then you change your policy.
+[56:30] And maybe it also goes to that part of the space,
+[56:32] and it goes a little over here, too.
+[56:34] But there's quite a bit of overlap.
+[56:36] The places where it would be bad is
+[56:38] something like if your policy goes like this, your new policy.
+[56:42] And then there's no overlap in your state space.
+[56:45] So it's going to turn out that if pi and pi prime are close,
+[56:48] and we're going to define what we mean by close,
+[56:51] then this is actually not a bad approximation.
+[56:54] It's not perfect.
+[56:55] It's not too bad.
+[56:56] So in the paper, they prove that we can bound
+[57:02] how bad this approximation is.
+[57:05] So in general, we're going to define
+[57:08] this to be L, math script L, of pi with respect to pi prime.
+[57:13] If this was perfect, this thing would be 0
+[57:17] because this would exactly equal this difference.
+[57:20] So this minus this would be--
+[57:23] these two things would exactly be 0.
+[57:26] But what it turns out is that how far off this approximation
+[57:32] is depends--
+[57:34] bless you-- on the KL divergence in the policies.
+[57:38] And I'll define what KL divergence is in a second.
+[57:40] So in particular, it depends on the KL divergence with respect
+[57:43] to--
+[57:45] let me just undo that so I can just do this part.
+[57:47] With respect to states if you were sampling them
+[57:50] according to d pi.
+[57:52] Now, d pi is good because d pi is the actual discounted states
+[57:56] that we visit under our current policy.
+[57:58] That means we actually have data about it.
+[58:00] So I always like to work with my-- in my lab,
+[58:03] we always try to instantiate our theoretical bounds because I
+[58:05] feel like it's super informative to be like,
+[58:07] is this 10 to the 10, or is this 0.5.
+[58:11] And one of the big questions often
+[58:13] that comes up when we try to do this
+[58:14] is that sometimes you can't instantiate your bounds at all
+[58:17] because it will depend on constants you don't know.
+[58:19] So it's a beautiful theorem, but you can't even
+[58:21] check how big it is.
+[58:22] The nice thing about this is it's checkable.
+[58:26] At least this part is because you
+[58:28] can look at your actual trajectories
+[58:29] from your current policy.
+[58:31] And if you have a new policy, pi prime,
+[58:33] you can see and evaluate what your KL divergence will be.
+[58:36] So this is actually evaluatable.
+[58:37] So we'll see.
+[58:39] What is C?
+[58:42] So C is a constant.
+[58:44] Any information about its value?
+[58:46] No.
+[58:47] We're not going to need it for now.
+[58:49] But in the paper, you can read about exactly what that is.
+[58:53] Yes, good question, though.
+[58:55] OK, let's see what KL divergence is.
+[58:57] So what this says, just at a high level,
+[58:59] is that this approximation is not totally insane
+[59:03] if the policies are close.
+[59:05] In fact, this is going to be a pretty good approximation.
+[59:08] So as we're going to see, this is tight
+[59:11] if the policies are identical, which is exactly what you'd
+[59:13] expect this to be tight.
+[59:15] So if your two policies are identical,
+[59:17] their difference should be 0.
+[59:18] And this bound would tell you it's 0.
+[59:20] All right.
+[59:21] What is KL divergence?
+[59:22] Some of you guys might have seen this before,
+[59:23] but in case some people might be new.
+[59:25] So what KL divergence allows us to do
+[59:27] is to compare two probability distributions.
+[59:31] So in our case, what this is going to be is over actions
+[59:36] we will take.
+[59:37] So pi of a given s, versus pi of a given s.
+[59:41] So both of these are probability distributions
+[59:44] that sum to 1 for a particular state.
+[59:46] And so in our case, what we would be summing over here,
+[59:50] x would be a.
+[59:51] So we'd be summing over all of these.
+[59:53] If you have the same probability distribution,
+[59:57] the KL divergence is 0.
+[59:59] Otherwise, it's strictly positive.
+[60:00] It's good to know it's not symmetric
+[60:03] because we've made a choice here in the ordering.
+[60:07] These are good properties to know about.
+[60:09] It comes up all the time in reinforcement learning.
+[60:13] So in our case, we can look at, for a particular state s,
+[60:16] what is the KL divergence and what the policies would
+[60:18] do for that particular state.
+[60:20] So that's what we've got there.
+[60:22] So it says, essentially, how different
+[60:24] are the actions you would take.
+[60:25] Now, why is this good?
+[60:27] Well, we've been spending some time saying, hey,
+[60:29] we really don't want to think just
+[60:30] about how close we are in theta space.
+[60:33] We really want to get to thinking about how different are
+[60:35] our actual policies, how different are
+[60:37] the actual decisions we make in particular states.
+[60:40] And the nice thing is, what this bound
+[60:42] says is that the difference between two policies
+[60:47] is not just about how close you are in some parameter space.
+[60:51] It's really about how different are
+[60:53] the decisions you make in all the states you'd
+[60:55] reach under your current state distribution.
+[60:58] And so if you'd make all the same decisions
+[61:00] in the states you're already reaching,
+[61:02] your policy value is going to be really similar.
+[61:05] If you would make very different decisions,
+[61:07] then your policy value might be really different,
+[61:09] because you'd go off and explore really different parts
+[61:11] of the state space.
+[61:14] So this is really elegant.
+[61:17] And now, we have something where we can just use our old data.
+[61:22] So we have our old data.
+[61:24] We can use it to estimate what the performance
+[61:27] improvement would be if we try to get to a new policy.
+[61:31] And so what you might imagine in this case
+[61:33] is you could use it to search over or decide
+[61:35] which new policy to try.
+[61:37] This allows you to compute it for lots of different pi prime.
+[61:40] It doesn't just have to be the pi prime for one gradient step.
+[61:44] It says, in general, even outside of policy gradient
+[61:47] methods, you can evaluate the value of changing your policy
+[61:52] to pi prime with respect to your current performance
+[61:55] by this expression.
+[61:56] And this will be more or less tight
+[61:58] depending on how different your policy is
+[62:00] at making decisions in states that you would currently reach.
+[62:04] And we'll talk more about this.
+[62:06] We haven't talked about this yet, so we will talk about--
+[62:18] This also relates to some really nice literature from the last 20
+[62:22] years of thinking about how do we do monotonic policy
+[62:25] improvement in policy gradient methods and policy search
+[62:28] methods.
+[62:29] It also relates to the notion of a trust region, which
+[62:32] is this idea of, when you're changing your policy,
+[62:36] how far can you go and still sort
+[62:37] of trust the performance of it and trust
+[62:39] you can get improvement.
+[62:40] So there's a bunch of different nice papers related to this.
+[62:43] OK, let's talk about the algorithm.
+[62:46] Proximal policy optimization is going
+[62:48] to be inspired by all the things that we just talked about.
+[62:50] So what we want to do is, it wants
+[62:52] to be able to take multiple gradient steps,
+[62:55] and it wants to be able to do this in a way
+[62:56] so that we don't overstep.
+[62:59] We try to focus on policy parameterization in terms
+[63:03] of the actual decisions that we make.
+[63:05] So there are two different variants.
+[63:07] One is it solves an unconstrained optimization
+[63:10] problem where it uses this approximation.
+[63:14] So that's the approximation we had on the previous slides.
+[63:17] I'll just write down, from prior slides, where we use data
+[63:23] from the current policy, and we add up these weighted advantage
+[63:27] functions.
+[63:28] So what it says is, well, the thing you want to do
+[63:30] is you want to pick the policy that maximizes our estimated
+[63:33] difference, subject to a constraint on the KL divergence.
+[63:37] Because it's realizing that L approximation is
+[63:41] going to get worse and worse as the KL divergence
+[63:43] gets really large.
+[63:44] So it's directly incorporating this bound.
+[63:54] So it's thinking, OK, I want to think about what this is,
+[63:57] but then I also have to consider the fact
+[63:58] that my estimate might be off by as much
+[64:00] as this square root of KL.
+[64:04] So you really want to improve with respect to something
+[64:07] that considers both of those.
+[64:09] So this is one version of policy.
+[64:12] This is not the way most people do PPO.
+[64:15] We'll see the other really common one.
+[64:17] But it's a nice baseline to know about.
+[64:19] And here, when we think about what
+[64:21] that KL is, as you might have noticed,
+[64:24] KL is defined for a single state.
+[64:27] So for a single state, we can say
+[64:29] what is the distribution over actions I take
+[64:30] in one policy versus another.
+[64:32] But of course, we have lots of states.
+[64:34] And so what we can do here is we can
+[64:36] take an expectation over the KL, over all the states we visit.
+[64:40] And that was part of the theoretical bound, too.
+[64:43] Another really important thing you can see here
+[64:46] is this waiting between trying to optimize this policy
+[64:52] improvement, while respecting this KL penalty.
+[64:56] And you can change this over each iteration
+[64:59] to approximately satisfy the KL divergence constraint.
+[65:03] So this does not guarantee that you will.
+[65:06] This does not guarantee that you're
+[65:08] going to get monotonic improvement,
+[65:09] but it's trying to get towards that.
+[65:12] So let's see how that works.
+[65:14] So this is the algorithm.
+[65:15] What it does is, you can compute the advantages
+[65:17] using any advantage estimation algorithm.
+[65:20] You compute your policy update, and you
+[65:22] can do K steps with that.
+[65:24] So the nice thing is that you can use your old data here,
+[65:28] and you can take multiple gradient steps.
+[65:33] After you do this, you can also check
+[65:35] if your KL divergence for your new resulting policy is large.
+[65:39] If it is, then you may increase the penalty.
+[65:42] If it's small, you can decrease the penalty.
+[65:46] And that just allows us to trade off
+[65:48] between how much we pay attention to this KL divergence
+[65:50] constraint versus not.
+[65:54] And as I noted here, you might violate the KL constraints,
+[65:57] but most of them, they don't, empirically.
+[66:01] This is one reasonable thing to do based on everything
+[66:03] we've seen.
+[66:04] Now we're going to see something else, which
+[66:06] is inspired by that is a much more common thing to do,
+[66:08] which is, well, let me just highlight here.
+[66:11] Multiple gradient steps is really good.
+[66:14] So one of the benefits is that we're not just
+[66:17] taking a single gradient step.
+[66:18] We're taking multiple.
+[66:19] So just to really highlight that.
+[66:21] All right.
+[66:22] What is the other thing we want to do here?
+[66:24] We haven't talked about natural gradients.
+[66:27] But for any of you that are familiar with these,
+[66:30] they're another way to try to think
+[66:31] about taking gradient steps.
+[66:33] We're not going to talk about that for now.
+[66:35] So the other thing we could do is equipped objective.
+[66:39] So what we're going to look at in this case is,
+[66:42] remember how we talked about we had this kind of ratio
+[66:44] between this is what we're using to weight our advantage
+[66:47] function, was the difference between how likely
+[66:50] you were to take that action under our old policy
+[66:52] versus our new.
+[66:53] And we're using it to weight our advantage function.
+[66:57] What the clipping does is it says,
+[66:59] well, I don't want this to get too high or too low.
+[67:04] OK?
+[67:05] This could become really high or really low
+[67:07] when my policies are really different.
+[67:10] If my policy is really--
+[67:13] you can imagine that, if my policy puts
+[67:16] really low probability on something
+[67:18] that the current policy puts high probability on,
+[67:21] this ratio here is going to go towards-- this r is
+[67:24] going to go to about 0.
+[67:27] And if this puts very high, let's say this is 1,
+[67:31] and this puts very low probability on that,
+[67:33] this could be extremely large.
+[67:35] This could be like 10 to the 6.
+[67:37] It could be very, very large.
+[67:39] And both of those are being used to weight the advantage
+[67:42] function.
+[67:43] Right?
+[67:43] So your advantage function could be getting shrunk towards 0,
+[67:46] or it could be getting blown up by a factor of, say, 10 to the 6
+[67:49] if you have a big difference in the actions you
+[67:51] would take under one policy versus another.
+[67:54] And in general, we don't like things
+[67:55] where we're thinking of policy gradients, where
+[67:57] we might have terms that are exploding or vanishing.
+[68:02] And that's part of the point of the KL divergence constraint
+[68:04] is to say, you want your policies to stay close.
+[68:07] So the clipping is sort of inspired by this general idea,
+[68:10] but says, well, maybe something similar we can
+[68:11] is we're just going to clip.
+[68:13] We're just going to say you can't have weighted advantage
+[68:16] terms that are going towards infinity, or minus infinity,
+[68:20] or 0.
+[68:22] And so if this ratio is too extreme,
+[68:25] I'm just going to clip it.
+[68:26] I'm going to not allow it to be less than 1 minus epsilon,
+[68:30] or greater than 1 plus epsilon.
+[68:33] And epsilon is just a hyperparameter.
+[68:35] And essentially, it's sort of meaning
+[68:37] that your policy might change further than that,
+[68:40] but that's not going to benefit your loss function.
+[68:43] So this, again, is going to constrain your policy class
+[68:47] to stay within this region, for which it's
+[68:50] making similar decisions.
+[68:53] So we're still really focusing on what
+[68:54] actions are we actually taking.
+[68:56] Are we taking similar actions in these states,
+[68:58] as we would be normally, regardless of how much
+[69:01] my theta is changing?
+[69:03] And then you just do your policy update
+[69:05] by taking an argmax over this.
+[69:07] So this is your clipped objective function.
+[69:11] All right.
+[69:11] So let's see how this works.
+[69:13] Let's think about what it's doing.
+[69:15] So we'll do a quick Check Your Understanding.
+[69:19] So this shows you what L clip does.
+[69:23] This is L clip, as well.
+[69:25] And what I'd like you to think about
+[69:27] is, what does this look like, depending on the advantage
+[69:31] function.
+[69:32] So L. Let me just write it down.
+[69:35] L clip.
+[69:37] OK, so this is r.
+[69:40] So on the x-axis is r.
+[69:42] And then on the y-axis is L clip.
+[69:44] And what this is asking you to think about,
+[69:46] this is from their paper, is to think about what does clipping
+[69:51] do in terms of your loss.
+[69:55] And so I'd like you to think about,
+[69:57] in this case, which of these two, if either,
+[70:02] match within the advantage function as positive
+[70:04] or the advantage function as negative.
+[70:07] So a here is the advantage.
+[70:09] Let me just make that clear.
+[70:11] A is equal to the advantage.
+[70:13] So just think of this for a single term.
+[70:16] Consider for one term.
+[70:21] So just this part.
+[70:24] So just for one single rta, what is happening here?
+[70:31] And just to be clear here, what we're doing in this case
+[70:33] is we're taking the minimum between the normal thing we do,
+[70:36] which is this reweighted advantage
+[70:37] function times a clip of the r times the advantage function.
+[71:04] And feel free to flip back and forth
+[71:06] or play with numbers, just to get
+[71:09] some intuition of what is this doing to our loss function.
+[71:19] Or I shouldn't say loss.
+[71:21] Our objective function, in this case,
+[71:23] because we're trying to take the argmax of it.
+[71:25] So we're thinking of this as sort
+[71:26] of an approximation of how much is our policy going to improve
+[71:29] when we change our theta.
+[71:30] So we're going to want to take a max of this over with respect
+[71:33] to a new policy theta.
+[71:35] And we want to think about, this is
+[71:36] sort of bounding what that new performance benefit could be,
+[71:42] and how does that vary with respect to the advantage.
+[72:28] Nobody thinks it depends on the value of e, which is correct.
+[72:32] So this does not depend on the value of e.
+[72:36] Why don't you turn to your neighbor
+[72:37] and see if you got the same thing?
+[72:44] [INTERPOSING VOICES]
+[74:30] Cool.
+[74:30] It looks like talking converged most people, which is great.
+[74:34] So the first one is correct.
+[74:39] So this is a greater than 0.
+[74:42] This is a less than 0.
+[74:44] Does someone want to explain why?
+[74:50] Most of you that voted got it right.
+[74:57] Well, it is quite simple because the simply
+[75:01] let a coefficient to the value.
+[75:05] So it has a positive slope, and it
+[75:07] is positive and negative slope.
+[75:09] Then it's negative.
+[75:11] Yeah, so if we just focus on this for a
+[75:13] being equal to greater than 0, what
+[75:16] will happen is, as that ratio r gets higher, and higher,
+[75:20] and higher, you'll just linearly go up
+[75:22] because it's just something between 0 and 1
+[75:25] that's getting larger and larger.
+[75:28] r can never be negative.
+[75:29] So it's just useful to see in this case.
+[75:32] So as it's getting larger and larger,
+[75:33] it's just going to increase your L clip value.
+[75:36] But at some point, you're going to run up against this part.
+[75:40] And so at this part, you're going to clip it,
+[75:44] and you can't get higher anymore.
+[75:47] Remember, in general, we're always
+[75:48] trying to maximize L clip.
+[75:50] In this case, when the advantage is negative,
+[75:52] you're trying to reduce the amount of probability mass
+[75:56] you put on that action, because you don't
+[75:58] want to take that anymore.
+[75:59] I got a negative advantage, so I need to stop doing that.
+[76:02] So essentially, you want to be sweeping,
+[76:04] changing your policy in the opposite direction.
+[76:06] You'd really like to be able to push r all away to 0
+[76:08] and say, I never want to do that action again.
+[76:10] It gave me a negative advantage.
+[76:12] But you can't do that because that might change, radically
+[76:15] change your policy.
+[76:17] And so once you get to 1 minus epsilon, you cap it,
+[76:20] and you can't further shrink it to 0.
+[76:24] Great.
+[76:25] OK.
+[76:29] And another way to see this as from the paper
+[76:31] is, you can think about these different types of constraints
+[76:34] and different clipping.
+[76:35] And essentially, again, it's sort
+[76:36] of making the objective pessimistic as you get really
+[76:38] far from theta.
+[76:40] Now, just in the last couple of minutes,
+[76:42] I want to make sure to show some plots.
+[76:44] So this is just the same algorithm,
+[76:47] but we're doing clipping.
+[76:49] I will just note here that next week, so next time,
+[76:55] we'll discuss--
+[76:56] next time, we're going to discuss the choice of a further.
+[76:59] Just like what we saw earlier today,
+[77:01] you can do n step estimators, et cetera.
+[77:03] And you can do what's called generalized advantage
+[77:05] estimation.
+[77:06] You don't need to know that for this.
+[77:08] We won't cover that for today, but we'll
+[77:09] cover it more next week.
+[77:10] So just to note, there's some additional choices here.
+[77:13] But let's just look at what the performance is.
+[77:16] So at this point, TRPO and some other algorithms were out there.
+[77:21] They have the PPO clipping in purple.
+[77:24] This is a number of different MuJoCo domains,
+[77:26] similar to MuJoCo domains you're going to be working with.
+[77:29] And what you can see here is that, in general,
+[77:32] so TRPO has this trust region idea,
+[77:35] and it's similar in some ways to what they're doing in PPO.
+[77:39] But trust region policy optimization
+[77:41] is quite a bit more complicated.
+[77:43] And what you can see here is that this light purple, which
+[77:45] is PPO, this is the number of steps,
+[77:49] is generally doing just much better than these other ones.
+[77:53] So they're not claiming they're going to get to a better optima.
+[77:57] They're just saying, we're going to be
+[77:58] able to get there much faster with much less data.
+[78:00] And in some of these cases, this is really
+[78:02] an enormous performance improvement
+[78:05] for the same amount of data.
+[78:07] So this is one of the reasons why it became extremely popular,
+[78:12] is it is a pretty simple algorithm to implement,
+[78:15] and it has extremely good performance in many cases.
+[78:19] Now, so you can go to the original paper, proximal policy
+[78:24] optimization algorithms, or go to the blog post from 2017.
+[78:28] I do think one thing that's good to know,
+[78:30] and really, throughout much of our recent history,
+[78:33] is to also understand what are the implementation details.
+[78:36] So this is optional.
+[78:37] You don't have to read it, but there
+[78:38] was a nice paper that followed up
+[78:39] from this work because, again, PPO
+[78:42] has been hugely influential from some colleagues at MIT that
+[78:46] said, well, really, which of these things are most important.
+[78:49] Because in general, in these algorithms,
+[78:51] there will be these things, but then there's
+[78:52] also some hyperparameters or architecture choices, et cetera.
+[78:55] And so knowing how these choices are made often
+[78:58] do make a big difference in reality.
+[79:01] And so that's always good to know.
+[79:02] It's whether or not is it an algorithmic improvement,
+[79:04] or are there additional things that we're
+[79:06] not treating as part of the algorithm
+[79:07] but actually are really important
+[79:09] for practical performance.
+[79:10] So you should know everything now
+[79:11] that you need to for making good progress on Homework 2.
+[79:15] And we'll continue to discuss this next week.
+[79:17] Thanks

@@ -1,0 +1,819 @@
+    Lecture 5: Policy Gradient I
+    Emma Brunskill
+    CS234 Reinforcement Learning
+    Spring 2024
+    With many slides from or derived from David Silver and John
+    Schulman and Pieter Abbeel
+    Additional reading: Sutton and Barto 2018 Chp. 13
+  L5N1 Refresh Your Knowledge. Comparing Policy
+  Performance
+    Consider doing experience replay over a finite, but extremely large, set
+    of (s,a,r,s’) tuples). Q-learning is initialized to 0 everywhere and all
+    rewards are positive. Select all that are true
+    1   Assume all tuples were gathered from a fixed, deterministic policy π.
+    Then in the tabular setting, if each tuple is sampled at random and
+    used to do a Q-learning update, and this is repeated an infinite number
+    of times, then there exists a learning rate schedule so that the resulting
+    estimate will converge to the true Q π .
+    2   In situation (1) (the first option above) the resulting Q estimate will be
+    identical to if one computed an estimated dynamics model and reward
+    model using maximum likelihood evaluation from the tuples, and
+    performed policy evaluation using the estimated dynamics and reward
+    models.
+    3   If one uses DQN to populate the experience replay set of tuples, then
+    doing experience replay with DQN is always guaranteed to converge to
+    the optimal Q function.
+    4   Not sure
+  L5N1 Refresh Your Knowledge. Comparing Policy
+  Performance
+    Consider doing experience replay over a finite, but extremely large, set
+    of (s,a,r,s’) tuples). Q-learning is initialized to 0 everywhere and all
+    rewards are positive. Select all that are true
+    1   Assume all tuples were gathered from a fixed, deterministic policy π.
+    Then in the tabular setting, if each tuple is sampled at random and
+    used to do a Q-learning update, and this is repeated an infinite number
+    of times, then there exists a learning rate schedule so that the resulting
+    estimate will converge to the true Q π .
+    2   In situation (1) (the first option above) the resulting Q estimate will be
+    identical to if one computed an estimated dynamics model and reward
+    model using maximum likelihood evaluation from the tuples, and
+    performed policy evaluation using the estimated dynamics and reward
+    models.
+    3   If one uses DQN to populate the experience replay set of tuples, then
+    doing experience replay with DQN is always guaranteed to converge to
+    the optimal Q function.
+    4   Not sure
+  Class Structure
+    Last time: Learning to Control in Tabular MDPs to Deep RL /
+    Generalization to scale RL
+    This time: Policy Search
+    Next time: Policy Search Cont.
+  RL Algorithms Involve
+    Optimization
+    Delayed consequences
+    Exploration
+    Generalization
+  Do We Need ”RL” at All? Can we Just do Online
+  Optimization?
+    Policy gradient methods have been very influential
+    In NLP (Sequence Level Training with Recurrent Neural Networks
+    built on REINFORCE)
+    End-to-End Training of Deep Visuomotor Policies
+    https://arxiv.org/abs/1504.00702
+    In homework 2 you will be implementing Proximal Policy
+    Optimization (PPO) which was used in training ChatGPT
+  Policy-Based Reinforcement Learning
+    In the last lecture we approximated the value or action-value function
+    using parameters w ,
+    Vw (s) ≈ V π (s)
+    Qw (s, a) ≈ Q π (s, a)
+    A policy was generated directly from the value function
+    e.g. using ϵ-greedy
+    In this lecture we will directly parametrize the policy, and will typically
+    use θ to show parameterization:
+    πθ (s, a) = P[a|s; θ]
+    Goal is to find a policy π with the highest value function V π
+    We will focus again on model-free reinforcement learning
+  Value-Based and Policy-Based RL
+    Value Based
+    learned Value Function
+    Implicit policy (e.g.
+    ϵ-greedy)
+    Policy Based
+    No Value Function
+    Learned Policy
+    Actor-Critic
+    Learned Value Function
+    Learned Policy
+  Types of Policies to Search Over
+    So far have focused on deterministic policies or ϵ-greedy policies
+    Now we are thinking about direct policy search in RL, will focus
+    heavily on stochastic policies
+  Example: Rock-Paper-Scissors
+    Two-player game of rock-paper-scissors
+    Scissors beats paper
+    Rock beats scissors
+    Paper beats rock
+    Let state be history of prior actions (rock, paper and scissors) and if
+    won or lost
+    Is deterministic policy optimal? Why or why not?
+  Example: Rock-Paper-Scissors, Vote
+    Two-player game of rock-paper-scissors
+    Scissors beats paper
+    Rock beats scissors
+    Paper beats rock
+    Let state be history of prior actions (rock, paper and scissors) and if
+    won or lost
+  Example: Aliased Gridword (1)
+    The agent cannot differentiate the grey states
+    Consider features of the following form (for all N, E, S, W)
+    ϕ(s, a) = 1(wall to N, a = move E)
+    Compare value-based RL, using an approximate value function
+    Qθ (s, a) = f (ϕ(s, a); θ)
+    To policy-based RL, using a parametrized policy
+    πθ (s, a) = g (ϕ(s, a); θ)
+  Example: Aliased Gridworld (2)
+    Under aliasing, an optimal deterministic policy will either
+    move W in both grey states (shown by red arrows)
+    move E in both grey states
+    Either way, it can get stuck and never reach the money
+    Value-based RL learns a near-deterministic policy
+    e.g. greedy or ϵ-greedy
+    So it will traverse the corridor for a long time
+  Example: Aliased Gridworld (3)
+    An optimal stochastic policy will randomly move E or W in grey states
+    πθ (wall to N and S, move E) = 0.5
+    πθ (wall to N and S, move W) = 0.5
+    It will reach the goal state in a few steps with high probability
+    Policy-based RL can learn the optimal stochastic policy
+  Policy Objective Functions
+    Goal: given a policy πθ (s, a) with parameters θ, find best θ
+    But how do we measure the quality for a policy πθ ?
+    In episodic environments can use policy value at start state V (s0 , θ)
+    For simplicity, today will mostly discuss the episodic case, but can
+    easily extend to the continuing / infinite horizon case
+  Policy optimization
+    Policy based reinforcement learning is an optimization problem
+    Find policy parameters θ that maximize V (s0 , θ)
+  Policy optimization
+    Policy based reinforcement learning is an optimization problem
+    Find policy parameters θ that maximize V (s0 , θ)
+    Can use gradient free optimization
+    Hill climbing
+    Simplex / amoeba / Nelder Mead
+    Genetic algorithms
+    Cross-Entropy method (CEM)
+    Covariance Matrix Adaptation (CMA)
+  Human-in-the-Loop Exoskeleton Optimization (Zhang et
+  al. Science 2017)
+    Figure: Zhang et al. Science 2017
+    Optimization was done using CMA-ES, variation of covariance matrix
+    evaluation
+  Gradient Free Policy Optimization
+    Can often work embarrassingly well: ”discovered that evolution
+    strategies (ES), an optimization technique that’s been known for
+    decades, rivals the performance of standard reinforcement learning
+    (RL) techniques on modern RL benchmarks (e.g. Atari/MuJoCo)”
+    (https://blog.openai.com/evolution-strategies/)
+  Gradient Free Policy Optimization
+    Often a great simple baseline to try
+    Benefits
+    Can work with any policy parameterizations, including
+    non-differentiable
+    Frequently very easy to parallelize
+    Limitations
+    Often less sample efficient because it ignores temporal structure
+  Policy optimization
+    Policy based reinforcement learning is an optimization problem
+    Find policy parameters θ that maximize V (s0 , θ)
+    Can use gradient free optimization:
+    Greater efficiency often possible using gradient
+    Gradient descent
+    Conjugate gradient
+    Quasi-newton
+    We focus on gradient descent, many extensions possible
+    And on methods that exploit sequential structure
+  Policy Gradient
+    Define V (θ) = V (s0 , θ) to make explicit the dependence of the value
+    on the policy parameters [but don’t confuse with value function
+    approximation, where parameterized value function]
+    Assume episodic MDPs (easy to extend to related objectives, like
+    average reward)
+  Policy Gradient
+    Define V πθ = V (s0 , θ) to make explicit the dependence of the value
+    on the policy parameters
+    Assume episodic MDPs
+    Policy gradient algorithms search for a local maximum in V (s0 , θ) by
+    ascending the gradient of the policy, w.r.t parameters θ
+    ∆θ = α∇θ V (s0 , θ)
+    Where ∇θ V (s0 , θ) is the policy gradient
+                                         
+    ∂V (s0 ,θ)
+    ∂θ1
+    
+    ∇θ V (s0 , θ) =                 ..    
+    .
+    
+                          
+    ∂V (s0 ,θ)
+    ∂θn
+    and α is a step-size parameter
+  Example: Training AIBO to Walk by Finite Difference
+  Policy Gradient1
+    Goal: learn a fast AIBO walk (useful for Robocup)
+    Adapt these parameters by finite difference policy gradient
+    Evaluate performance of policy by field traversal time
+      1
+    Kohl and Stone. Policy gradient reinforcement learning for fast quadrupedal
+   locomotion. ICRA 2004. http://www.cs.utexas.edu/ ai-lab/pubs/icra04.pdf
+  Summary of Benefits of Policy-Based RL
+   Advantages:
+    Better convergence properties
+    Effective in high-dimensional or continuous action spaces
+    Can learn stochastic policies
+   Disadvantages:
+    Typically converge to a local rather than global optimum
+    Evaluating a policy is typically inefficient and high variance
+   Shortly will see some ideas to help with this last limitation
+  Table of Contents
+   3    Score functions and Policy Gradient
+    Differentiable Policies
+    Temporal Structure
+    Baseline
+    Alternatives to MC Returns
+  Computing the gradient analytically
+    We now compute the policy gradient analytically
+    Assume policy πθ is differentiable whenever it is non-zero
+    Assume we can calculate gradient ∇θ πθ (s, a) analytically
+    What kinds of policy classes can we do this for?
+  Differentiable Policy Classes
+    Many choices of differentiable policy classes including:
+    Softmax
+    Gaussian
+    Neural networks
+  Value of a Parameterized Policy
+    Now assume policy πθ is differentiable whenever it is non-zero and we
+    know the gradient ∇θ πθ (s, a)
+    hP                       i
+    T
+    Recall policy value is V (s0 , θ) = Eπθ   t=0 R(s  ,
+    t ta ); π θ 0 where
+    , s
+    the expectation is taken over the states & actions visited by πθ
+    We can re-express this in multiple ways
+    P
+    V (s0 , θ) =        a πθ (a|s0 )Q(s0 , a, θ)
+  Value of a Parameterized Policy
+    Now assume policy πθ is differentiable whenever it is non-zero and we
+    know the gradient ∇θ πθ (s, a)
+    hP                        i
+    T
+    Recall policy value is V (s0 , θ) = Eπθ   t=0 R(st , at ); πθ , s0 where
+    the expectation is taken over the states & actions visited by πθ
+    We can re-express this in multiple ways
+    P
+    V (s0 , θ) = Pa πθ (a|s0 )Q(s0 , a, θ)
+    V (s0 , θ) = τ P(τ ; θ)R(τ )
+    where τ = (s0 , a0 , r0 , ..., sT −1 , aT −1 , rT −1 , sT ) is a state-action
+    trajectory,
+    P(τ ; θ) is used to denote the probability over trajectories when
+    executingPpolicy π(θ) starting in state s0 , and
+    R(τ ) = Tt=0 R(st , at ) the sum of rewards for a trajectory τ
+    To start will focus on this latter definition. See Chp 13.1-13.3 of SB
+    for a nice discussion starting with the other definition
+  Likelihood Ratio Policies
+    Denote a state-action trajectory as
+    τ = (s0 , a0 , r0 , ..., sT −1 , aT −1 , rT −1 , sT )
+    Use R(τ ) = T
+    P
+    t=0 R(st , at ) to be the sum of rewards for a trajectory τ
+    Policy value is
+    " T                       #
+    X                              X
+    V (θ) = Eπθ                 R(st , at ); πθ =             P(τ ; θ)R(τ )
+    t=0                             τ
+    where P(τ ; θ) is used to denote the probability over trajectories when
+    executing policy π(θ)
+    In this new notation, our goal is to find the policy parameters θ:
+    X
+    arg max V (θ) = arg max       P(τ ; θ)R(τ )
+    θ                          θ
+    τ
+  Likelihood Ratio Policy Gradient
+    Goal is to find the policy parameters θ:
+    X
+    arg max V (θ) = arg max                      P(τ ; θ)R(τ )
+    θ                         θ
+    τ
+    Take the gradient with respect to θ:
+    X
+    ∇θ V (θ) = ∇θ       P(τ ; θ)R(τ )
+    τ
+  Likelihood Ratio Policy Gradient
+    Goal is to find the policy parameters θ:
+    X
+    arg max V (θ) = arg max                      P(τ ; θ)R(τ )
+    θ                         θ
+    τ
+    Take the gradient with respect to θ:
+    X
+    ∇θ V (θ) = ∇θ         P(τ ; θ)R(τ )
+    τ
+    X
+    =          ∇θ P(τ ; θ)R(τ )
+    τ
+    X P(τ ; θ)
+    =                       ∇θ P(τ ; θ)R(τ )
+    τ
+    P(τ ; θ)
+    X                          ∇θ P(τ ; θ)
+    =          P(τ ; θ)R(τ )
+    τ
+    P(τ ; θ)
+    | {z }
+    likelihood ratio
+    X
+    =          P(τ ; θ)R(τ )∇θ log P(τ ; θ)
+    τ
+  Likelihood Ratio Policy Gradient
+    Goal is to find the policy parameters θ:
+    X
+    arg max V (θ) = arg max                      P(τ ; θ)R(τ )
+    θ                         θ
+    τ
+    Take the gradient with respect to θ:
+    X
+    ∇θ V (θ) =         P(τ ; θ)R(τ )∇θ log P(τ ; θ)
+    τ
+    Approximate with empirical estimate for m sample trajectories under
+    policy πθ :
+    m
+    X
+    ∇θ V (θ) ≈ ĝ = (1/m)                           R(τ (i) )∇θ log P(τ (i) ; θ)
+    i=1
+  Decomposing the Trajectories Into States and Actions
+    Approximate with empirical estimate for m sample paths under policy
+    πθ :
+    m
+    X
+    ∇θ V (θ) ≈ ĝ = (1/m)                          R(τ (i) )∇θ log P(τ (i) )
+    i=1
+    ∇θ log P(τ (i) ; θ) =
+  Decomposing the Trajectories Into States and Actions
+    Approximate with empirical estimate for m sample paths under policy
+    πθ :
+    m
+    X
+    ∇θ V (θ) ≈ ĝ = (1/m)                             R(τ (i) )∇θ log P(τ (i) )
+    i=1
+                                                                 
+    −1
+    TY
+    ∇θ log P(τ (i) ; θ)       = ∇θ log                 µ(s0 )                  πθ (at |st ) P(st+1 |st , at )
+                                                                          
+    | {z }                  | {z } |          {z        }
+    t=0
+    Initial state distrib.           policy    dynamics model
+    −1
+    "                  T
+    #
+    X
+    = ∇θ log µ(s0 ) +                      log πθ (at |st ) + log P(st+1 |st , at )
+    t=0
+    T
+    X −1
+    =                ∇θ log πθ (at |st )
+    |      {z        }
+    t=0
+    no dynamics model required!
+  Decomposing the Trajectories Into States and Actions
+    Approximate with empirical estimate for m sample paths under policy
+    πθ :
+    m
+    X
+    ∇θ V (θ) ≈ ĝ = (1/m)                             R(τ (i) )∇θ log P(τ (i) )
+    i=1
+                                                                 
+    −1
+    TY
+    ∇θ log P(τ (i) ; θ)       = ∇θ log                 µ(s0 )                  πθ (at |st ) P(st+1 |st , at )
+                                                                          
+    | {z }                  | {z } |          {z        }
+    t=0
+    Initial state distrib.           policy    dynamics model
+    −1
+    "                  T
+    #
+    X
+    = ∇θ log µ(s0 ) +                      log πθ (at |st ) + log P(st+1 |st , at )
+    t=0
+    T
+    X −1
+    =            ∇θ log πθ (at |st )
+    |      {z        }
+    t=0
+    score function
+  Score Function
+    A score function is the derivative of the log of a parameterized
+    probability / likelihood
+    Example: let π(s; θ) be the probability of state s under parameter θ
+    Then the score function would be
+    ∇θ log π(s; θ)                         (1)
+    For many policy classes, it is not hard to compute the score function
+  Softmax Policy
+    Weight actions using linear combination of features ϕ(s, a)T θ
+    Probability of action is proportional to exponentiated weight
+    T              T
+    X
+    πθ (s, a) = e ϕ(s,a) θ /(  e ϕ(s,a) θ )
+    a
+    The score function is ∇θ log πθ (s, a) =
+  Softmax Policy
+    Weight actions using linear combination of features ϕ(s, a)T θ
+    Probability of action is proportional to exponentiated weight
+    T              T
+    X
+    πθ (s, a) = e ϕ(s,a) θ /(  e ϕ(s,a) θ )
+    a
+    The score function is
+    ∇θ log πθ (s, a) = ϕ(s, a) − Eπθ [ϕ(s, ·)]
+  Gaussian Policy
+    In continuous action spaces, a Gaussian policy is natural
+    Mean is a linear combination of state features µ(s) = ϕ(s)T θ
+    Variance may be fixed σ 2 , or can also parametrised
+    Policy is Gaussian a ∼ N (µ(s), σ 2 )
+    The score function is
+    (a − µ(s))ϕ(s)
+    ∇θ log πθ (s, a) =
+    σ2
+  Likelihood Ratio / Score Function Policy Gradient
+    Putting this together
+    Goal is to find the policy parameters θ:
+    X
+    arg max V (θ) = arg max                         P(τ ; θ)R(τ )
+    θ                         θ
+    τ
+    Approximate with empirical estimate for m sample paths under policy
+    πθ using score function:
+    m
+    X
+    ∇θ V (θ) ≈ ĝ = (1/m)                          R(τ (i) )∇θ log P(τ (i) ; θ)
+    i=1
+    m                       T −1
+    (i)   (i)
+    X                       X
+    (i)
+    = (1/m)                R(τ          )          ∇θ log πθ (at |st )
+    i=1                    t=0
+    Do not need to know dynamics model
+  L5N2 Check Your Understanding L5: Score functions
+    m                       T −1
+    (i)   (i)
+    X                       X
+    (i)
+    ∇θ V (θ) = (1/m)                      R(τ          )          ∇θ log πθ (at |st )
+    i=1                    t=0
+   The likelihood ratio / score function policy gradient (select one):
+    (a) requires reward functions that are differentiable
+    (b) can only be used with Markov decision processes
+    (c) Is useful mostly for infinite horizon tasks
+    (a) and (b)
+    a,b and c
+    None of the above
+    Not sure
+  L5N2 Check Your Understanding L5: Score functions
+  Solution
+    m                       T −1
+    (i)   (i)
+    X                       X
+    (i)
+    ∇θ V (θ) = (1/m)                      R(τ          )          ∇θ log πθ (at |st )
+    i=1                    t=0
+   The likelihood ratio / score function policy gradient (select one):
+       (a) requires reward functions that are differentiable
+       (b) can only be used with Markov decision processes
+       (c) Is useful mostly for infinite horizon tasks
+       (a) and (b)
+       a,b and c
+       None of the above
+       Not sure
+  Score Function Gradient Estimator: Intuition
+    Consider generic form of R(τ (i) )∇θ log P(τ (i) ; θ):
+    ĝi = f (xi )∇θ log p(xi |θ)
+    f (x) measures how good the sample x is.
+    Moving in the direction ĝi pushes up the logprob of the sample, in
+    proportion to how good it is
+    Valid even if f (x) is discontinuous, and unknown, or sample space
+    (containing x) is a discrete set
+  Score Function Gradient Estimator: Intuition
+    ĝi = f (xi )∇θ log p(xi |θ)
+  Score Function Gradient Estimator: Intuition
+    ĝi = f (xi )∇θ log p(xi |θ)
+  Policy Gradient Theorem
+    The policy gradient theorem generalizes the likelihood ratio approach
+   Theorem
+   For any differentiable policy πθ (s, a),
+   for any of the policy objective function J = J1 , (episodic reward), JavR
+    1
+   (average reward per time step), or 1−γ    JavV (average value),
+   the policy gradient is
+    ∇θ J(θ) = Eπθ [∇θ log πθ (s, a)Q πθ (s, a)]
+    Chapter 13.2 in SB has a nice derivation of the policy gradient
+    theorem for episodic tasks and discrete states
+  Table of Contents
+    Differentiable Policies
+   4    Policy Gradient Algorithms and Reducing Variance
+    Temporal Structure
+    Baseline
+    Alternatives to MC Returns
+  Likelihood Ratio / Score Function Policy Gradient
+    m                   T −1
+    (i)   (i)
+    X                   X
+    ∇θ V (θ) ≈ (1/m)                      R(τ (i) )             ∇θ log πθ (at |st )
+    i=1                t=0
+    Unbiased but very noisy
+    Fixes that can make it practical
+    Temporal structure
+    Baseline
+  Policy Gradient: Use Temporal Structure
+    Previously:
+    T −1              T −1
+    "                !                                 !#
+    X                 X
+    ∇θ Eτ [R] = Eτ                     rt                 ∇θ log πθ (at |st )
+    t=0               t=0
+    We can repeat the same argument to derive the gradient estimator for
+    a single reward term rt ′ .
+    t′
+    "                           #
+    X
+    ∇θ E[rt ′ ] = E rt ′    ∇θ log πθ (at |st )
+    t=0
+    hP                         i
+    T
+    To see this, recall V (s0 , θ) = Eπθ    t=0 R(st , at ); πθ , s0 where the
+    expectation is taken over the states & actions visited by πθ
+  Policy Gradient: Use Temporal Structure
+    Previously:
+    T −1              T −1
+    "                !                                 !#
+    X                 X
+    ∇θ Eτ [R] = Eτ                     rt                 ∇θ log πθ (at |st )
+    t=0               t=0
+    We can repeat the same argument to derive the gradient estimator for
+    a single reward term rt ′ .
+    t′
+    "                           #
+    X
+    ∇θ E[rt ′ ] = E rt ′    ∇θ log πθ (at |st )
+    t=0
+    Summing this formula over t, we obtain
+    t′
+    "T −1                            #
+    X X
+    V (θ) = ∇θ E[R] = E        rt ′    ∇θ log πθ (at |st )
+    t ′ =0      t=0
+  Policy Gradient: Use Temporal Structure
+    Previously:
+    T −1              T −1
+    "                !                                    !#
+    X                 X
+    ∇θ Eτ [R] = Eτ                     rt                 ∇θ log πθ (at |st )
+    t=0               t=0
+    We can repeat the same argument to derive the gradient estimator for
+    a single reward term rt ′ .
+    t′
+    "                           #
+    X
+    ∇θ E[rt ′ ] = E rt ′    ∇θ log πθ (at |st )
+    t=0
+    Summing this formula over t, we obtain
+    t′
+    "T −1                            #
+    X X
+    V (θ) = ∇θ E[R] = E         rt ′    ∇θ log πθ (at |st )
+    t ′ =0       t=0
+    "T −1                             T −1
+    #
+    X                                X
+    =E               ∇θ log πθ (at , st )            rt ′
+    t=0                            t ′ =t
+  Policy Gradient: Use Temporal Structure
+    PT −1 (i)                   (i)
+    Recall for a particular trajectory τ (i) ,                  t ′ =t rt ′ is the return Gt
+    m T −1
+    (i)
+    X X
+    ∇θ E[R] ≈ (1/m)                         ∇θ log πθ (at , st )Gt
+    i=1 t=0
+  Monte-Carlo Policy Gradient (REINFORCE)
+    Leverages likelihood ratio / score function and temporal structure
+    ∆θt = α∇θ log πθ (st , at )Gt
+    REINFORCE:
+    Initialize policy parameters θ arbitrarily
+    for each episode {s1 , a1 , r2 , · · · , sT −1 , aT −1 , rT } ∼ πθ do
+    for t = 1 to T − 1 do
+    θ ← θ + α∇θ log πθ (st , at )Gt
+    endfor
+    endfor
+    return θ
+  Likelihood Ratio / Score Function Policy Gradient
+    m                       T −1
+    (i)   (i)
+    X                       X
+    (i)
+    ∇θ V (θ) ≈ (1/m)                      R(τ          )          ∇θ log πθ (at |st )
+    i=1                    t=0
+    Unbiased but very noisy
+    Fixes that can make it practical
+    Temporal structure
+    Baseline
+    Alternatives to using Monte Carlo returns R(τ (i) ) as targets
+  Desired Properties of a Policy Gradient RL Algorithm
+    Goal: Converge as quickly as possible to a local optima
+    Incurring reward / cost as execute policy, so want to minimize number
+    of iterations / time steps until reach a good policy
+  Table of Contents
+    Differentiable Policies
+    Temporal Structure
+   5    Policy Gradient Algorithms and Reducing Variance
+    Baseline
+    Alternatives to MC Returns
+  Policy Gradient: Introduce Baseline
+    Reduce variance by introducing a baseline b(s)
+    "T −1                      T −1
+    !#
+    X                         X
+    ∇θ Eτ [R] = Eτ        ∇θ log π(at |st ; θ)      rt ′ − b(st )
+    t=0                             t ′ =t
+    For any choice of b, gradient estimator is unbiased.
+    Near optimal choice is the expected return,
+    b(st ) ≈ E[rt + rt+1 + · · · + rT −1 ]
+    Interpretation:Pincrease logprob of action at proportionally to how
+    −1
+    much returns T    t ′ =t rt ′ are better than expected
+  Baseline b(s) Does Not Introduce Bias–Derivation
+    Eτ [∇θ log π(at |st ; θ)b(st )]
+                                                      
+    = Es0:t ,a0:(t−1) Es(t+1):T ,at:(T −1) [∇θ log π(at |st ; θ)b(st )]
+  Baseline b(s) Does Not Introduce Bias–Derivation
+       Eτ [∇θ log π(at |st ; θ)b(st )]
+                                                     
+       = Es0:t ,a0:(t−1) Es(t+1):T ,at:(T −1) [∇θ log π(at |st ; θ)b(st )] (break up expectation)
+                                                     
+       = Es0:t ,a0:(t−1) b(st )Es(t+1):T ,at:(T −1) [∇θ log π(at |st ; θ)] (pull baseline term out)
+    = Es0:t ,a0:(t−1) [b(st )Eat [∇θ log π(at |st ; θ)]] (remove irrelevant variables)
+    "                                          #
+    X                 ∇θ π(at |st ; θ)
+    = Es0:t ,a0:(t−1) b(st )       πθ (at |st )                    (likelihood ratio)
+    a
+    πθ (at |st )
+    "                             #
+    X
+    = Es0:t ,a0:(t−1) b(st )       ∇θ π(at |st ; θ)
+    a
+    "                                  #
+    X
+    = Es0:t ,a0:(t−1) b(st )∇θ              π(at |st ; θ)
+    a
+    = Es0:t ,a0:(t−1) [b(st )∇θ 1]
+    = Es0 :t,a0 :(t−1) [b(st ) · 0] = 0
+  ”Vanilla” Policy Gradient Algorithm
+      Initialize policy parameter θ, baseline b
+      for iteration=1, 2, · · · do
+    Collect a set of trajectories by executing the current policy
+    At each timestep PTt −1in each trajectory τ i , compute
+    i
+    Return Gt = t ′ =t rti ′ , and
+    Advantage estimate Âit = Gti − b(s Pt ).P
+    Re-fit the baseline, by minimizing i t ||b(st ) − Gti ||2 ,
+    Update the policy, using a policy gradient estimate ĝ ,
+    Which is a sum of terms ∇θ log π(at |st , θ)Ât .
+    (Plug ĝ into SGD or ADAM)
+      endfor
+  Other Choices for Baseline?
+      Initialize policy parameter θ, baseline b
+      for iteration=1, 2, · · · do
+    Collect a set of trajectories by executing the current policy
+    At each timestep PTt −1in each trajectory τ i , compute
+    i
+    Return Gt = t ′ =t rti ′ , and
+    Advantage estimate Âit = Gti − b(s Pt ).P
+    Re-fit the baseline, by minimizing i t ||b(st ) − Gti ||2 ,
+    Update the policy, using a policy gradient estimate ĝ ,
+    Which is a sum of terms ∇θ log π(at |st , θ)Ât .
+    (Plug ĝ into SGD or ADAM)
+      endfor
+  Choosing the Baseline: Value Functions
+    Recall Q-function / state-action-value function:
+    Q π (s, a) = Eπ r0 + γr1 + γ 2 r2 · · · |s0 = s, a0 = a
+                                            
+    State-value function can serve as a great baseline
+    V π (s) = Eπ r0 + γr1 + γ 2 r2 · · · |s0 = s
+                                    
+    = Ea∼π [Q π (s, a)]
+  Table of Contents
+    Differentiable Policies
+    Temporal Structure
+    Baseline
+   6    Policy Gradient Algorithms and Reducing Variance
+    Alternatives to MC Returns
+  Likelihood Ratio / Score Function Policy Gradient
+    Policy gradient:
+    m T −1
+    (i)
+    X X
+    ∇θ E[R] ≈ (1/m)                         ∇θ log πθ (at , st )(Gt − b(st ))
+    i=1 t=0
+    Fixes that improve simplest estimator
+    Temporal structure (shown in above equation)
+    Baseline (shown in above equation)
+    Alternatives to using Monte Carlo returns Gti as estimate of
+    expected discounted sum of returns for the policy parameterized
+    by θ?
+  Choosing the Target
+    Gti is an estimation of the value function at st from a single roll out
+    Unbiased but high variance
+    Reduce variance by introducing bias using bootstrapping and function
+    approximation
+    Just like we saw for TD vs MC, and value function approximation
+  Actor-critic Methods
+    Estimate of V /Q is done by a critic
+    Actor-critic methods maintain an explicit representation of policy
+    and the value function, and update both
+    A3C (Mnih et al. ICML 2016) is a very popular actor-critic method
+  Policy Gradient Formulas with Value Functions
+    Recall:
+    "T −1                                 T −1
+    !#
+    X                                    X
+    ∇θ Eτ [R] = Eτ                  ∇θ log π(at |st ; θ)                  rt ′ − b(st )
+    t=0                                t ′ =t
+    "T −1                                                              #
+    X
+    ∇θ Eτ [R] ≈ Eτ                  ∇θ log π(at |st ; θ) (Q(st , at ; w ) − b(st ))
+    t=0
+    Letting the baseline be an estimate of the value V , we can represent
+    the gradient in terms of the state-action advantage function
+    "T −1                                    #
+    X
+    ∇θ Eτ [R] ≈ Eτ       ∇θ log π(at |st ; θ)Âπ (st , at )
+    t=0
+    where the advantage function Aπ (s, a) = Q π (s, a) − V π (s)
+  Choosing the Target: N-step estimators
+    m T −1
+    (i)    (i)
+    X X
+    ∇θ V (θ) ≈ (1/m)                              Rti ∇θ log πθ (at |st )
+    i=1 t=0
+    Note that critic can select any blend between TD and MC estimators
+    for the target to substitute for the true state-action value function.
+  Choosing the Target: N-step estimators
+    m T −1
+    (i)    (i)
+    X X
+    ∇θ V (θ) ≈ (1/m)                               Rti ∇θ log πθ (at |st )
+    i=1 t=0
+    Note that critic can select any blend between TD and MC estimators
+    for the target to substitute for the true state-action value function.
+    (1)
+    R̂t      = rt + γV (st+1 )
+    (2)
+    R̂t = rt + γrt+1 + γ 2 V (st+2 )                                ···
+    (inf)
+    R̂t      = rt + γrt+1 + γ 2 rt+2 + · · ·
+    If subtract baselines from the above, get advantage estimators
+    (1)
+    Ât      = rt + γV (st+1 )−V (st )
+    (inf)
+    Ât     = rt + γrt+1 + γ 2 rt+1 + · · · −V (st )
+  L5N3 Check Your Understanding: Blended Advantage
+  Estimators
+    m T −1
+    (i)    (i)
+    X X
+    ∇θ V (θ) ≈ (1/m)                              Rti ∇θ log πθ (at |st )
+    i=1 t=0
+    If subtract baselines from the above, get advantage estimators
+    (1)
+    Ât     = rt + γV (st+1 )−V (st )
+    (inf)
+    Ât     = rt + γrt+1 + γ 2 rt+1 + · · · −V (st )
+    Select all that are true
+    (1)
+    Ât has low variance & low bias.
+    (1)
+    Ât has high variance & low bias.
+    (∞)
+    Ât low variance and high bias.
+    (∞)
+    Ât high variance and low bias.
+    Not sure
+  LN3 Check Your Understanding: Blended Advantage
+  Estimators Answers
+    m T −1
+    (i)    (i)
+    X X
+    ∇θ V (θ) ≈ (1/m)                               Rti ∇θ log πθ (at |st )
+    i=1 t=0
+    If subtract baselines from the above, get advantage estimators
+    (1)
+    Ât       = rt + γV (st+1 )−V (st )
+    (inf)
+    Ât         = rt + γrt+1 + γ 2 rt+1 + · · · −V (st )
+  ”Vanilla” Policy Gradient Algorithm
+      Initialize policy parameter θ, baseline b
+      for iteration=1, 2, · · · do
+    Collect a set of trajectories by executing the current policy
+    At each timestep t in each trajectory τ i , compute
+    Advantage estimate Ânit
+    Update the policy, using a policy gradient estimate ĝ ,
+    Which is a sum of terms ∇θ log π(at |st , θ)Ânit .
+    (Plug ĝ into SGD or ADAM)
+      endfor
+    Note, we can choose which blended estimator Ân to use
+  Class Structure
+    Last time: Deep Model-free Value Based RL
+    This time: Policy Search
+    Next time: Policy Search Cont.

@@ -1,0 +1,1515 @@
+[00:05] Hey, everybody.
+[00:06] Welcome back.
+[00:06] We're going to be talking more about policy gradient methods
+[00:09] today, and then starting to talk about imitation learning.
+[00:11] But we'll do a quick refresh your understanding to start.
+[01:03] I think everyone agrees that it will not necessarily
+[01:06] converge to a global optima.
+[01:07] So that's great.
+[01:08] There's some differing opinions about some of the other ones.
+[01:11] So maybe turn to a neighbor and talk
+[01:12] about whether a baseline term can help to reduce the variance
+[01:15] and whether or not after one step of policy gradient,
+[01:18] the resulting policy can get worse.
+[01:25] [SIDE CONVERSATIONS]
+[03:19] OK, great.
+[03:21] All right, so I think a lot of people remembered from last time
+[03:24] that, in general, a baseline term
+[03:25] does help with the variance.
+[03:27] And that's one of the reasons we are adding it.
+[03:32] You can initialize it with--
+[03:34] you can't initialize it with a deterministic policy.
+[03:36] Does somebody want to say why?
+[03:39] What's the problem with deterministic policies?
+[03:42] [INAUDIBLE]
+[03:43] Yes.
+[03:43] And remind me of your name.
+[03:44] [MUTED]
+[03:45] Potentially, there's an action that the policy will never take.
+[03:48] So it's not able to reach a local minima or optima.
+[03:52] Yeah, so if you're.
+[03:53] It's like [MUTED] said.
+[03:54] So if you are only taking actions deterministically,
+[03:56] you're never going to know about what other actions are
+[03:58] in that state.
+[03:59] So if your current policy is suboptimal,
+[04:01] you won't get to the optimal state.
+[04:03] And then, the last one is something we're
+[04:04] going to talk more about today.
+[04:06] So in general, it can get worse.
+[04:08] This is true.
+[04:11] In general, we're not guaranteed to have monotonic improvement.
+[04:13] We would like to have monotonic improvement.
+[04:15] But in general, policy gradient doesn't guarantee that.
+[04:18] But last term with PPO, we saw things
+[04:20] that are trying to get more towards that kind
+[04:22] of monotonic improvement.
+[04:25] OK, great.
+[04:26] So what we're going to be doing today
+[04:29] is we're going to talk a little bit more about PPO
+[04:32] and some of the theoretical underpinnings of it,
+[04:34] as well as another feature about it
+[04:36] that we didn't talk about last time.
+[04:37] And then, we're going to start talking
+[04:39] about imitation learning.
+[04:43] So first, and all of you guys are
+[04:46] going to be implementing PPO as part of your homework,
+[04:48] as well as reinforce.
+[04:49] So you'll get a chance to practice with this.
+[04:52] We're first going to talk about Generalized Advantage
+[04:54] Estimation.
+[04:56] So first, let's just refresh our memory of some of the challenges
+[05:00] with policy gradients that motivated
+[05:02] PPO and a whole bunch of other research
+[05:04] on better policy gradient methods beyond reinforce.
+[05:08] So in general, remember, we're using theta
+[05:11] to parameterize the policy space.
+[05:12] And we're just going to do stochastic gradient descent
+[05:14] to try to get to a good value, a policy with a good value.
+[05:20] The challenge is that, in general, when we did reinforce,
+[05:22] the sample efficiency was poor.
+[05:24] We had to run, get data from one policy,
+[05:27] take a single gradient step, and then get
+[05:29] more data from the new policy.
+[05:31] And as we were just discussing, I
+[05:33] think [MUTED] was mentioning this or maybe [MUTED]
+[05:36] that the distance in the parameter space
+[05:37] is generally not equal to the distance in the action space,
+[05:41] so sort of the policy space.
+[05:43] So when you make a small change in the parameters,
+[05:45] it might really change the type of actions you take.
+[05:51] So in proximal policy optimization,
+[05:54] we saw two different ways to try to make it
+[05:56] so that we could essentially take bigger
+[05:59] steps in between each run of when we execute a policy,
+[06:04] but do so in a way that would try to encourage
+[06:07] monotonic improvement.
+[06:08] And so we saw this bound, and we're
+[06:10] going to come back to that very shortly, which
+[06:12] looked at how we could try to approximate the performance
+[06:16] of a new policy under--
+[06:18] only using the data that we have right now.
+[06:20] So that's an instance of off-policy estimation.
+[06:24] And the bound showed that this relates
+[06:26] to the KL divergence between the actual actions taken
+[06:29] under the new policy versus the old policy.
+[06:32] And in PPO, you could either do this adaptive KL penalty, which
+[06:37] says don't go too far from your previous policy in terms
+[06:39] of the actual actions it takes, or a clipped objective, which is
+[06:44] going to do something similar.
+[06:49] All right, so one thing that you probably
+[06:51] noticed, and particular, if you started implementing this
+[06:53] already, is that we talked last time a lot
+[06:55] about using the advantage function.
+[06:57] So we talked about how we are going to be doing
+[06:59] and, in general, for sort of policy gradient,
+[07:01] we're often going to want an advantage function.
+[07:03] And you might wonder what we're going to plug in for that.
+[07:06] There are a lot of different choices for what the advantage
+[07:08] function could be.
+[07:09] So what we're going to talk about today
+[07:11] is a particular choice that was used in PPO
+[07:14] and that can be pretty powerful.
+[07:16] So let's go back to last lecture before we introduce PPO
+[07:19] and talk about the N-step estimators.
+[07:22] So in general, in class, since the first--
+[07:24] probably since the second lecture or so, we've been
+[07:27] talking--
+[07:28] second or third, I guess.
+[07:29] Probably third, lecture 3.
+[07:30] We were talking about this trade-off
+[07:31] between methods that bootstrap and use the Markov property,
+[07:36] such as temporal difference learning, and methods
+[07:38] that don't leverage anything about the Markov property,
+[07:41] like Monte Carlo.
+[07:42] So in particular, we've talked about cases
+[07:45] where this is a temporal difference estimate,
+[07:47] where you just have the immediate reward plus gamma
+[07:49] times the-- you immediately bootstrap,
+[07:52] you plug in your estimate of the value
+[07:53] of the next state versus ones like A infinity
+[07:57] here, where basically we have a Monte Carlo estimate.
+[08:00] Obviously, you can't actually go out to infinity.
+[08:02] You'd have to have episodic cases.
+[08:04] But we, generally, have been focusing on episodic cases
+[08:07] so far in the class.
+[08:09] Minus the value.
+[08:10] So the blue there is just us subtracting off
+[08:13] our current value.
+[08:14] So we have this advantage estimate.
+[08:16] So we talked before about the trade-offs
+[08:19] between these different estimates and how some of them
+[08:22] would have higher bias and some of them
+[08:23] would have higher variance.
+[08:25] And what I'm going to talk about now
+[08:27] is sort of a way to use these to try
+[08:29] to get to a new form of advantage estimation.
+[08:32] And it also involves a technique that
+[08:34] comes up a lot in reinforcement learning.
+[08:36] So it's a useful thing to be aware of.
+[08:37] So what we're going to do is we're
+[08:39] going to define something called delta Vt.
+[08:41] Let me just highlight this.
+[08:44] And what this is is it's just essentially here, the TD backup.
+[08:49] So this is just what we've often seen
+[08:52] where we have our immediate reward plus gamma
+[08:54] times V of the next state.
+[08:56] So notice here that we've got a time step t.
+[08:59] So that's going to be important.
+[09:01] And then, this is just the value, our current estimate
+[09:05] of the value of the state.
+[09:07] So this should look like normal.
+[09:08] This is the same advantage as up here.
+[09:13] But note, I could plug in different ts here.
+[09:18] So we've defined this new thing called delta.
+[09:20] So when we use this new delta, then we
+[09:22] would say that our advantage with--
+[09:26] the advantage function we've seen
+[09:28] before where we use a TD estimate is just
+[09:30] exactly equal to delta Vt.
+[09:32] Why is it V?
+[09:33] Well, V is specifying here what value function
+[09:37] we're going to plug in.
+[09:38] And this is just exactly equal to this.
+[09:40] So same as what we saw before.
+[09:43] Now, the next thing that we can say
+[09:45] is, well, actually, what is the advantage for if we
+[09:48] use this two-step estimate.
+[09:50] That is this.
+[09:52] So we've got this expression.
+[09:55] And that is exactly equal to delta Vt plus delta Vt plus 1.
+[10:02] So I'm just going to write that out,
+[10:03] so we can see it for one second for why that's true.
+[10:06] So we had rt plus gamma V st plus 1 minus V
+[10:13] of st. That's this term.
+[10:17] Plus gamma r of t plus 1.
+[10:21] Because notice here, this is t plus 1.
+[10:27] Plus gamma V of st plus 2 minus V of st plus 1.
+[10:38] So when we do in this way, what will end up canceling here
+[10:43] is the V of st plus 1.
+[10:45] Let me just-- so now, we have a gamma here in the front.
+[10:49] So we have this term cancels with this term.
+[10:51] Oops, sorry.
+[10:53] Let me do that.
+[10:54] This term cancels this term.
+[10:59] Let me just be a little careful here.
+[11:03] We're going to have this term cancels with this term.
+[11:07] Good.
+[11:08] We're going to get the two rewards, rt and rt plus 1.
+[11:12] The second one, so that's here and here.
+[11:14] And then, we have gamma squared times V of st plus 2.
+[11:19] So I just wrote out exactly what the definition was
+[11:22] of delta and delta t plus 1.
+[11:24] And essentially, the important thing to see here
+[11:26] is that one of the terms canceled.
+[11:29] And so that's why we ended up getting
+[11:30] exactly the same expression for a 2 as we had before.
+[11:36] And you can repeat this.
+[11:40] And what will happen is all of those intermediate terms,
+[11:44] these things where you were bootstrapping
+[11:47] will cancel along the way.
+[11:50] So this is why it's called a telescoping sum.
+[11:52] Because here, we're adding something that at the next round
+[11:57] we're going to subtract from this--
+[11:59] the next one.
+[12:00] And so those are going to cancel,
+[12:01] and so you just end up getting all the discounted sum
+[12:04] of rewards plus the last term.
+[12:07] Who's seen telescoping sums before?
+[12:10] OK, so maybe about half of people here.
+[12:13] So for some of you, this is really familiar.
+[12:15] For some of you, this might be new.
+[12:16] It's a useful technique to know about,
+[12:18] because it comes up in a lot of the reinforcement learning
+[12:20] proofs.
+[12:22] Yeah.
+[12:23] Can I ask, just in comparing this to the equation for a hat
+[12:29] sub t 2 above--
+[12:30] Yeah.
+[12:31] --are we basically saying that gamma squared V st plus 2
+[12:35] is equal to gamma.
+[12:36] V st plus 1?
+[12:38] No, we're just saying-- we're just actually literally
+[12:40] canceling it.
+[12:41] Good question.
+[12:41] So when we write out this expression,
+[12:44] there's a gamma in front.
+[12:46] And because there's a t plus 1 here,
+[12:48] this will become s of t plus 2.
+[12:50] This will become s of t plus 1.
+[12:52] And there's a gamma.
+[12:53] So this will be a gamma, gamma times a minus V of st plus 1.
+[12:57] And that will cancel with the V of st plus 1
+[13:00] in the previous one.
+[13:01] OK, got it.
+[13:04] Yeah.
+[13:05] Yeah.
+[13:05] So they had 2t on top and on the bottom.
+[13:09] Are they equivalent, though?
+[13:11] They're identical.
+[13:12] Identical?
+[13:12] OK.
+[13:12] Yeah.
+[13:13] Yeah, that was a good question.
+[13:14] So yeah, I've written in this notation
+[13:16] now with the delta notation, but this
+[13:19] is exactly equal to this, which is the same.
+[13:21] So these are identical.
+[13:24] Ooh!
+[13:26] Yeah, so thanks.
+[13:27] So there's a typo there.
+[13:28] That might be the question, yeah.
+[13:30] Let me just highlight that.
+[13:31] So this should be t.
+[13:41] Yeah, in general, we're always bootstrapping
+[13:43] with the final time step.
+[13:44] Thanks for catching that.
+[13:47] Yeah, so these all end up being exactly equivalent.
+[13:49] And we've just rewritten it in terms of this delta notation
+[13:52] using a telescoping sum.
+[13:54] So these are just different end step estimators.
+[13:56] We haven't done anything new yet in terms--
+[13:59] I mean, we've rewritten things, but we haven't introduced
+[14:00] any new type of estimator.
+[14:02] These are just different advantage functions.
+[14:03] And as you might imagine, the first one
+[14:05] is going to be low variance, high bias.
+[14:09] The last one is going to be low bias, high variance.
+[14:14] So Generalized Advantage Estimation
+[14:16] involves taking a weighted combination
+[14:19] of k-step estimators.
+[14:22] So we had here, this was just lots of different estimators.
+[14:27] And you might say, well, how do I pick among them?
+[14:29] I'm not sure how I'm going to pick among them.
+[14:31] I'm just going to take a weighted combination of all
+[14:33] of them.
+[14:35] And in particular, you could just
+[14:36] take an average weighted combination.
+[14:39] So let's just step through this a little bit,
+[14:41] just to see how we do this.
+[14:43] So what this is saying here is I'm going to take the 1-step
+[14:49] advantage estimator plus lambda--
+[14:51] I've introduced a new parameter here, lambda.
+[14:53] Times the 2-step 1 times lambda squared plus the 3-step 1.
+[14:56] I'm just saying like, OK, well, why don't you
+[14:58] use all of my estimators?
+[14:59] And I'm going to weigh my different estimators.
+[15:02] So now, what I'm going to do is I'm going to--
+[15:04] I've next just written this in the delta notation
+[15:07] that we saw on the previous slide.
+[15:10] And now, what I'm going to see is that some of these terms
+[15:13] appear a lot of times.
+[15:14] So there's this.
+[15:15] This term appears in all of the terms, in all of the advantages.
+[15:21] The second one only appears in the second to the last one, et
+[15:25] cetera.
+[15:26] So I'm going to collect terms.
+[15:29] So I'm going to write this as follows.
+[15:35] And this was introduced in a previous paper to PPO,
+[15:39] and then PPO builds on it.
+[15:47] And just notice what I've done there.
+[15:49] I've noticed that I had this term.
+[15:59] So I'm just taking all of those terms,
+[16:01] and I'm noticing how many lambdas I had in front of them.
+[16:06] And then, I'm going to have delta t plus 1 V
+[16:11] times lambda times 1 plus--
+[16:18] squared.
+[16:19] Or I'll write it differently.
+[16:25] So this term is going to start with lambda plus lambda squared,
+[16:31] because it's in the second through all
+[16:34] the rest of the terms.
+[16:35] Plus-- OK.
+[16:45] All right, so I'm just rearranging the sums.
+[16:47] And now, when I look at this, I realize that I've
+[16:49] got a geometric series.
+[16:51] So this is just going to be equal to 1
+[16:53] minus lambda times lambda t V divided by 1 minus lambda plus--
+[17:01] let me just make sure I've got it.
+[17:03] There was-- I'll put it on the next page just
+[17:08] to make sure I made a-- there should have been a gamma here.
+[17:11] Let me just put gamma.
+[17:21] I'll write out cleanly in the next slide,
+[17:23] so this will be clear.
+[17:25] So we also had a gamma here from before.
+[17:30] So gamma squared.
+[17:31] And then what you do is you realize
+[17:33] this is a geometric series that goes to 1 over 1 minus lambda.
+[17:38] And then, this is gamma times lambda 1 over 1 minus lambda.
+[17:41] And this is gamma squared times lambda squared.
+[17:44] I'm just using the fact that this is a geometric series.
+[17:46] It's fine if you haven't seen this.
+[17:48] If you've done real analysis, you've seen this before.
+[17:52] And that means that the term below just
+[17:54] looks like the following.
+[17:57] And this was introduced by a previous paper.
+[17:59] And the idea there is to say, well,
+[18:01] why don't we just take kind of a weighted average of all
+[18:03] these different terms that have different biases and variances,
+[18:06] and then we can re-express it compactly.
+[18:09] We don't actually have to compute all of the advantages
+[18:11] separately and track them.
+[18:13] We just are going to keep track of these deltas.
+[18:15] And these deltas are pretty easy to keep track of, because those
+[18:18] are just like these one-step differences between--
+[18:21] so just remind ourselves what the deltas look like.
+[18:24] The deltas are pretty easy to keep track of,
+[18:26] because they're just the difference
+[18:27] between your previous estimate and your new reward
+[18:30] plus gamma V of st plus 1.
+[18:33] So you can just keep track of those over time,
+[18:36] and then you're just weighing them.
+[18:39] And our derivation just followed it.
+[18:41] And so then you just sum these up,
+[18:42] and you essentially have different weights.
+[18:46] All right, so let's think about what
+[18:48] this means in terms of bias and variance,
+[18:51] as we often like to in terms of the estimators we're using.
+[18:54] So this is trying to be an estimate of the advantage.
+[18:56] And we'll do a trickier understanding now about
+[18:59] how different choices--
+[19:01] so this is a discount vector.
+[19:05] So this is the discount factor, comma, your choice of lambda,
+[19:09] which is how much you're weighting
+[19:10] earlier ones versus later ones.
+[19:12] So GAE is generally a function of these two hyperparameters.
+[19:17] And let's think for a second about what
+[19:19] this does for bias and variance and how it relates to t.
+[20:20] Can you select multiple or no?
+[20:24] You can?
+[20:25] OK, good.
+[20:26] I was going to say, otherwise, TA that's helping make these,
+[20:28] I can just check with them.
+[20:41] And feel free to go to the previous slide
+[20:43] to look at the definitions.
+[20:53] And the reason these all are really important
+[20:55] is because if you get better estimates of the advantage,
+[20:57] you're going to get better estimates of the gradient.
+[20:59] If you get better estimates of the gradient,
+[21:00] you can hopefully use less data to get
+[21:02] to that really good policy.
+[21:05] So that's why people spend quite a lot of effort thinking about--
+[21:08] with using deep neural networks, both either for the advantage
+[21:11] or for the policy, how can we really
+[21:13] quickly get good estimates?
+[21:16] Is [INAUDIBLE] comma 0 even defined?
+[21:19] [INAUDIBLE] 0 to 0.
+[21:22] There's a 0-- is this defined?
+[21:25] Yeah, because in the first term, there
+[21:27] will be 0 to 0 for the x term.
+[21:29] 0 to 0.
+[21:30] There shouldn't be to the x--
+[21:32] oh, you mean here?
+[21:37] In that case, you would just plug 0 in
+[21:40] up here, and then that would disappear.
+[21:43] And you would just get this number.
+[21:56] All right, why don't you turn to your neighbor
+[21:58] and see if you got the same answer?
+[22:03] Because the definition of 0 to 0 is 1.
+[22:07] Yeah, it's easier just to look at this one.
+[22:11] [SIDE CONVERSATIONS]
+[24:13] OK, so thanks for the good question.
+[24:16] I'll make sure to clarify the notation.
+[24:19] If lambda is equal to--
+[24:21] whoopsie.
+[24:23] I'll make sure to clarify that--
+[24:26] let's just say if lambda is equal to 0, look at first line.
+[24:36] OK.
+[24:39] And I'll make sure to clarify that in next year's slides.
+[24:42] So in that case, everything drops off.
+[24:46] So if lambda is equal to 0, all the other estimators go away.
+[24:49] Basically, you have no weight on all of the advantage estimators
+[24:54] that are 2 or more.
+[24:56] And so it just becomes the first term.
+[24:58] And the first term is the TD estimator.
+[25:00] Yes?
+[25:01] When lambda is equal to 1, shouldn't the entire thing
+[25:04] becomes 0?
+[25:06] If what?
+[25:07] If lambda is 1.
+[25:09] If lambda is 1.
+[25:10] Yeah, so if the lambda is 1, well, then you're also--
+[25:13] you're summing from an infinite number of terms, too.
+[25:16] But yes-- well, so this is true.
+[25:21] So b is true.
+[25:22] And the second one, we'll see on the next slide.
+[25:25] It's a little weird to write down in this fractional infinite
+[25:29] horizon, because you can't ever do Monte Carlo
+[25:32] returns with infinite horizon.
+[25:33] But it's a good-- you guys have good questions.
+[25:36] I'll make sure to clarify why what happens in the age
+[25:40] equals infinity [INAUDIBLE] and lambda equals 0 cases.
+[25:44] Just so that the infinities are clear.
+[25:48] But this is certainly false, because this is not TD 0,
+[25:50] because we'd have a whole bunch of terms here.
+[25:52] And there'd be this weird waiting in that case.
+[25:55] And then, this-- because then you have to weigh how much
+[25:59] is this term versus the infinity of the other-- like,
+[26:02] the 0 versus the infinity of the other term.
+[26:04] So I'll make sure to clarify that.
+[26:06] D is also true, because once this is a TD estimate,
+[26:09] then we generally know TD estimates have
+[26:12] higher bias and lower variance.
+[26:15] So sort of true.
+[26:19] Now, note in general, you would think,
+[26:21] therefore, you want to put lambda somewhere in the middle.
+[26:25] Because it will be balancing between bias and variance.
+[26:29] But what they do in PPO is a little bit different,
+[26:31] but it's related to this.
+[26:32] So this is what the Generalized Advantage Estimation is.
+[26:36] You do this like exponential weighting
+[26:38] over lots of different advantage estimators,
+[26:40] but without actually having to have
+[26:42] separate copies and memory of all the advantage estimators.
+[26:45] So that's why this is nice.
+[26:48] So what we're going to do now is see what we actually-- what
+[26:52] they actually did in PPO.
+[26:53] Which is instead of doing all of these,
+[26:57] we're just going to do a finite number.
+[26:59] So what they're going to do is a truncated version,
+[27:04] where they use this, but they only go up to a certain point.
+[27:10] So they're not going to go out for to forever.
+[27:13] There's multiple benefits to this,
+[27:14] including the fact that they're going to be in episodic domains.
+[27:17] And what this means is that, let's say,
+[27:19] your horizon is very long, but not infinity.
+[27:22] So your horizon might be something like 2,000 steps
+[27:24] for your Mont Car or something like that.
+[27:27] You might pick t equal to be 200.
+[27:29] And what that would mean is-- so remember the benefit--
+[27:32] one of the benefits of temporal difference learning compared
+[27:34] to Monte Carlo is that you can update
+[27:35] your estimate after every step.
+[27:38] The problem with the advantage estimator that is defined here
+[27:41] is you still have to wait till the very end to update
+[27:46] your estimator, because you need your advantage near infinity,
+[27:50] and then you're going to weigh all of them.
+[27:51] So you don't actually want to do that in practice.
+[27:53] So one thing that PPO proposes is to say, well,
+[27:56] why don't we just do a truncated version?
+[27:58] And that means every T-steps, like big T-steps.
+[28:01] So let's say t is 200.
+[28:02] Every 200 time steps, you can compute this.
+[28:06] You compute your new sort of weighted average--
+[28:11] advantage estimator, and then update.
+[28:15] So you can think of the big T here is
+[28:18] determining how long you have to go
+[28:20] before you can make an update.
+[28:23] So that's what they do in PPO.
+[28:25] They use this truncated Generalized Advantage
+[28:28] Estimation in order to get better estimators.
+[28:33] OK.
+[28:34] Anybody have any questions about that before we move on to--
+[28:37] going back to this question of monotonic improvement?
+[28:45] OK, so now, let's go on to another important feature
+[28:47] of PPO, which is it's really sort of in some ways
+[28:50] going backwards.
+[28:51] But I wanted to make sure to go through the algorithm
+[28:53] for a last time, so that you guys could start
+[28:55] working on implementation.
+[28:57] But I think, and as in many papers,
+[29:00] the theory is a little bit decoupled
+[29:01] from what's actually done, but it sort of serves as motivation.
+[29:06] So I think it's useful to go back
+[29:08] to the bound that was proposed there
+[29:09] that helped inspire their algorithm
+[29:11] and think about what it actually implies about what
+[29:14] happens when we do updates.
+[29:16] So remember that-- and as you are proving right now
+[29:20] for Homework 2, remember that what we do in--
+[29:24] what they were thinking of doing in PPO
+[29:27] was to say we want to be able to use our old data from a policy
+[29:30] pi to estimate the performance of policy pi prime.
+[29:34] But the problem is that in general,
+[29:36] that's going to induce a different state distribution.
+[29:38] And so we played this approximation and said,
+[29:41] let's just ignore the difference in the state distributions.
+[29:45] And that's great, because now we can use our old data to estimate
+[29:49] the value of our new policy.
+[29:51] Only our old data.
+[29:52] Because we always know what the actual policy parameter is,
+[29:55] but we don't actually have to gather new data from it.
+[29:57] And we called this sort of L pi pi
+[29:59] prime, because pi prime is here, but everything else
+[30:03] is being used by pi.
+[30:05] And what was proven was that if your two policies have
+[30:10] a close KL-divergence in terms of the actual actions
+[30:12] they take, then you get this bound on performance.
+[30:17] OK, so it said this approximation is not too bad.
+[30:21] And in particular, we get this thing
+[30:25] of this monotonic improvement theory,
+[30:27] saying that the value here-- so I'll
+[30:29] just write down that J of pi is equal to V of pi.
+[30:35] Some people use J. Some people use V.
+[30:37] We mostly use V in the class.
+[30:39] OK, so the value of your new policy pi
+[30:41] prime minus the value of the old policy
+[30:43] is greater than or equal to this term
+[30:47] that we had on the previous slide, so
+[30:49] this L term, this whole thing.
+[30:54] I'll just draw [INAUDIBLE].
+[30:58] Minus this sort of error that we get from the fact
+[31:03] that we are approximating the state distribution by something
+[31:06] that's not true.
+[31:07] So we have this nice bound.
+[31:11] And now, what we're going to go through now
+[31:13] is to show why if we maximize with respect to the right hand
+[31:17] side, that we are guaranteed to improve over pi.
+[31:23] That shouldn't necessarily-- well, I'll ask first.
+[31:25] So who has seen this sort of majorize,
+[31:27] maximize algorithm before?
+[31:29] I wouldn't expect you to.
+[31:31] [INAUDIBLE]
+[31:33] So this kind of goes back--
+[31:36] I think we've seen ideas related to this in policy improvement
+[31:41] from the very beginning.
+[31:43] But this is different, because we've got these bound sets.
+[31:46] So what this is saying is this is a lower bound.
+[31:48] This says that the difference between these two policies
+[31:51] is at least as big as this term minus this term.
+[31:55] But it shouldn't-- and what we're actually going to propose
+[31:59] to do is to say, all right, well,
+[32:00] if we try to pick a pi prime that maximizes this lower bound,
+[32:05] does that actually mean that we're going to be guaranteed
+[32:07] to improve over pi?
+[32:10] And it shouldn't necessarily be immediately
+[32:11] obvious that would be true.
+[32:13] But it's going to turn out that that's the case.
+[32:16] So let's just go through the proof
+[32:17] for that, which is pretty cool.
+[32:19] All right, so we're going to prove that if you do this,
+[32:22] if what you try to do is pick a policy, pi k
+[32:25] plus 1, which is the argmax of this lower bound,
+[32:30] that you will, in fact, get a new policy that's either
+[32:33] at a local optima or is actually better
+[32:36] than your previous policy.
+[32:38] So that's the idea of what we're trying to do.
+[32:41] So note a few things.
+[32:44] So pi-- so we're going to assume that we have some pi
+[32:48] K. That's our previous policy.
+[32:50] And that it was feasible.
+[32:56] So it's a well-defined policy.
+[32:59] Sums to 1.
+[33:01] It satisfies all of those constraints.
+[33:03] OK, so now, let's just write it in terms of--
+[33:15] OK, so now, recall that--
+[33:20] let's just do something a little silly,
+[33:21] but it's going to be useful.
+[33:23] OK, so we're going to look at what L pi of pi k of pi k is.
+[33:29] That's this term.
+[33:30] Let's just see what that is if we just plug in,
+[33:32] if we try to evaluate what that term-- what
+[33:34] that sort of expression is when we plug
+[33:36] in the same policy as what we actually
+[33:38] used to gather our data.
+[33:40] All right, so remember that would just be equal to 1 over 1
+[33:43] minus gamma, expected value over s according to d pi k.
+[33:48] Just writing down the definition of what L is.
+[33:55] And this is going to be pi k of a given s divided by pi
+[34:00] k of a given s times A of pi k.
+[34:08] All right, well, this is just one.
+[34:10] So this cancels.
+[34:14] But the important thing to remember here
+[34:16] is that the advantage function of a policy with respect
+[34:21] to itself is 0.
+[34:25] So if I take actions according to the current policy
+[34:29] and compare what the value is to taking actions according
+[34:33] to that current policy, and then acting according
+[34:36] to the current policy, minus f first taking actions
+[34:39] according to the current policy, that difference is 0.
+[34:43] So that's the--
+[34:45] I can just write that out, too, in case.
+[34:48] So just remember, what we have here is
+[34:50] we're going to have Q pi k of s, a minus V pi k of s.
+[35:02] But notice what we have here is that what are we taking--
+[35:05] what's the distribution?
+[35:06] We're taking these actions.
+[35:07] It's exactly pi k.
+[35:10] So Q pi k, if you first follow--
+[35:14] like, I can just write that out just in case it's helpful.
+[35:18] So this is like sum over A pi k of a given s, Q pi k s, a,
+[35:27] which is just equal to V pi k.
+[35:30] It's like if you start taking this action
+[35:32] and you follow the policy, and then
+[35:34] you follow the policy from all future time steps versus if you
+[35:36] just follow the policy from now till forever,
+[35:39] that's exactly the same.
+[35:40] So that means that this is 0.
+[35:44] And that's good.
+[35:45] And that means that because--
+[35:46] if we think back to what this looks like,
+[35:49] that says that the difference between the value of the policy
+[35:52] and the policy itself is 0.
+[35:54] So this bound is tight if you are evaluating it
+[35:57] with respect to itself.
+[35:58] There is no difference between the value
+[36:00] of the policy and the policy itself, because the--
+[36:03] oh, I'll say the next thing.
+[36:04] So then, because also D KL of pi k over pi k is equal to 0.
+[36:15] There is no KL.
+[36:16] The KL-divergence between a distribution and itself is 0.
+[36:23] All right, so now, let me just label these two.
+[36:26] So let's call this term 1 and this term 2.
+[36:33] So what we have here is we have that term 1 is 0 for pi k
+[36:39] and term 2 is 0 for pi k.
+[36:42] All right, so that means 1 minus 2
+[36:47] has to be at least as great as 0.
+[36:51] Does somebody want to say why that is?
+[36:54] I made it-- that's not immediately
+[36:55] obvious from these steps yet.
+[36:57] You have to make one more step.
+[36:58] And it has to do with the argmax.
+[37:00] Anybody see why that is and want to share?
+[37:05] Why is 1 minus 2 always have to be greater than or equal to 0?
+[37:14] Given the argmax.
+[37:16] [INAUDIBLE] because we know of the policy that's going to be 0.
+[37:22] Achieve 0 for [INAUDIBLE]
+[37:23] Exactly.
+[37:24] Exactly what [MUTED] said.
+[37:25] Yeah.
+[37:25] So pi k is an existence proof, that there
+[37:28] exists at least one policy for which the right hand side is 0.
+[37:31] We're taking an argmax over the whole policy space.
+[37:34] That means the argmax has to have value at least 0,
+[37:37] hopefully better than.
+[37:39] And so that is exactly why.
+[37:41] So because argmax is at least as good as pi k
+[37:56] because we're trying to maximize that.
+[37:57] OK, so what that means then is that-- so remember,
+[38:01] all of this term here on the right hand side
+[38:04] was what we had here.
+[38:07] So this whole-- so we had J pi k plus 1 minus J of pi k
+[38:16] is greater than or equal to term 1 minus term 2, which we just
+[38:23] showed is greater than or equal to 0.
+[38:25] So what we just proved is that by maximizing with respect
+[38:28] to our lower bound, we got a new policy that was at least as
+[38:31] good as the old policy.
+[38:34] Which is really cool.
+[38:35] So that means that using a lower bound
+[38:38] on the gap between the performance of the policies
+[38:43] is sufficient to allow us to make monotonic improvement.
+[38:46] So that's super elegant.
+[38:47] So now we could have something if we actually did this--
+[38:50] most policies do not do this, and we'll
+[38:51] talk about that in a second.
+[38:52] But if you actually did this, you
+[38:54] would get monotonic improvement.
+[38:56] And there's certainly a number of domains
+[38:58] where it'd be really cool to get monotonic improvement.
+[39:00] So I think I've mentioned education before,
+[39:02] but you could imagine health care as well,
+[39:04] like there are a lot of cases if you're doing stuff
+[39:06] in the intensive care unit, et cetera,
+[39:08] you people might be kind of worried about doing
+[39:10] random exploration or epsilon-greedy.
+[39:12] But if you could, say, we're, only
+[39:14] going to improve when we know that the new policy is
+[39:17] at least as good as the old policy, that's
+[39:19] likely to be a scenario that's much more palatable.
+[39:25] All right, so I wrote this out a little bit more here.
+[39:28] And one of the elegant things about this
+[39:30] is that we can restrict ourselves
+[39:33] to parameterize policies.
+[39:35] This doesn't mean we have to have completely-- we can think
+[39:39] about any sort of policy class.
+[39:41] And as long as we initialize-- so our initial policy
+[39:44] is in that class.
+[39:45] It could be a Gaussian.
+[39:47] It could be a deep neural network.
+[39:49] Then, you will-- and then, you keep doing argmax
+[39:53] over your policy class.
+[39:54] You'll get this monotonic improvement.
+[39:56] So it's really nice.
+[39:58] It's really elegant that you could do it in this case.
+[40:02] But unfortunately, like many beautiful theory things,
+[40:05] it has some limitations.
+[40:06] So if you look at the actual-- so C is a constant.
+[40:09] And we haven't went through what the constant is in class,
+[40:11] but you're welcome to look it up in the paper.
+[40:14] When gamma is near 1, and what gamma near 1 means
+[40:17] is that we care almost as much about long horizon rewards
+[40:20] as we do about immediate rewards.
+[40:22] When it is close to 1, gamma is pretty large.
+[40:26] And so what that means is that, in general, that second term can
+[40:30] make you be very conservative.
+[40:32] So why is that?
+[40:33] Well, that means you've got-- if C is really large, that means
+[40:37] that if your new policy takes actions that are quite
+[40:40] different than your old policy, you're going
+[40:42] to have a really big penalty.
+[40:44] So what that basically does is it shrinks your step size.
+[40:47] It says this is going to be a term that is weighed a lot.
+[40:52] And unless you only make very small changes,
+[40:55] you could get a big penalty.
+[40:56] Essentially, because you're saying, I'm really not sure.
+[40:58] It might be that when I change my policy,
+[41:00] I end up with very different state distributions.
+[41:03] And I don't know what the rewards would be there.
+[41:05] So what that means is that in practice, if you actually
+[41:07] try to use this equation directly,
+[41:09] just straight from the theory, the step sizes are too small.
+[41:13] Now, when people say they're too small,
+[41:14] that doesn't mean that there's anything wrong with them.
+[41:17] It just means it's going to take way too long.
+[41:19] It just means that people are impatient,
+[41:22] but they're impatient or were being very sample inefficient.
+[41:26] So it means that this is reasonable.
+[41:28] It will hold.
+[41:29] You will get monotonic improvement.
+[41:31] It's just going to take a really, really long time.
+[41:33] And it's not going to be feasible for a lot of things,
+[41:35] or it's not going to be practical.
+[41:36] And so that is what sort of helped
+[41:38] motivate why you might want to tune
+[41:40] the KL penalty, which we saw last time,
+[41:42] where you sort increase or decrease how much you care
+[41:44] about this penalty, or use a trust region,
+[41:48] or use the clipping.
+[41:50] And so that's why we see a difference between what's
+[41:52] formally guaranteed by if you were to just directly use
+[41:55] this lower bound versus what's actually done in practice.
+[41:59] But I think in terms of the take-homes
+[42:02] from this part on policy gradient
+[42:04] and PPO is that it's really useful
+[42:07] to know that you don't just have to take one gradient step.
+[42:10] You can be much more data efficient.
+[42:12] You can play this trick of pretending
+[42:14] there's no change in the state distribution
+[42:17] in order to take several gradient steps
+[42:19] and that you can do that while still trying
+[42:22] to maybe approximately get monotonic improvement--
+[42:26] PPO does not guarantee monotonic improvement,
+[42:28] but it can be pretty close--
+[42:30] by thinking explicitly about these lower bounds,
+[42:33] and how much your performance might change,
+[42:35] and how much essentially your state distribution might
+[42:38] change, so that when you're not confident
+[42:40] in these approximations.
+[42:42] It also uses generalized advantage estimation,
+[42:45] which can be helpful.
+[42:46] And as I mentioned before, it's extremely popular.
+[42:49] You can use it in many, many places,
+[42:51] in part, because also you don't need your reward
+[42:53] function to be differentiable.
+[42:55] So people have used it in lots of domains.
+[43:01] And the other thing that I think is just
+[43:03] useful to remember when we think about policy gradients is
+[43:05] that you can also use them with actor-critic methods.
+[43:08] So you can have deep neural networks
+[43:12] to approximate your value function,
+[43:13] and then use that for your advantage estimation
+[43:16] and combine them.
+[43:17] And so that's what most people do,
+[43:18] is that they have some sort of critic, a.k.a., your value
+[43:21] function estimate, and a policy.
+[43:24] And these are only to--
+[43:26] reinforce and PPO are, of course, not the only policy
+[43:29] gradient algorithms, but they are the backbone to-- well,
+[43:32] they're still used empirically a lot.
+[43:34] And then also they're the backbone
+[43:36] to many of the other ones.
+[43:37] So if you read other papers, they'll
+[43:38] be really useful baselines that you often see
+[43:40] or that people are building on.
+[43:43] All right, we're now going to go into imitation learning.
+[43:46] But does anybody have any questions before we start there?
+[43:54] Yeah.
+[43:55] On slide 22, just a general question-- or, I guess,
+[44:00] sorry, the one before this.
+[44:03] Yeah, so this-- does that mean when the policy is more myopic
+[44:08] and gamma near 0, then your step size will be like--
+[44:15] you'll be able to improve more to a greater extent?
+[44:21] Yeah, that's a great question.
+[44:22] So like, is the converse good?
+[44:25] So if gamma is near 0, is this practical?
+[44:29] I don't actually know off the top of my head
+[44:31] what C looks like for gamma equals 0 or not 0, but near 0.
+[44:36] So I don't think anybody uses this in practice.
+[44:40] I think they always use the clipping or the KL trust region.
+[44:43] So my guess is that it's still not practical.
+[44:46] Oftentimes, the C constants will often be a function of V max,
+[44:50] like your maximum value, often scaled by 1 over 1 minus gamma.
+[44:56] So it can really be quite enormous in many cases.
+[45:01] So it might be that here it was particularly--
+[45:03] they might be interested in cases where your horizon is
+[45:06] pretty large or where you--
+[45:07] I think one thing here, too, is that if we're
+[45:09] in the episodic case, there's not really a good reason
+[45:11] to think that the discount factor shouldn't
+[45:13] be near 1, because you probably actually do just care about all
+[45:16] the rewards.
+[45:16] So they're probably mostly interested in domains,
+[45:18] where they didn't think it was reasonable.
+[45:20] But yeah, that's a good question.
+[45:26] All right, let's talk about imitation learning.
+[45:30] So as we've said before, in general, in computer science,
+[45:34] we like to try to reduce things if we can.
+[45:36] We like to reduce them to other problems
+[45:37] that we know how to solve.
+[45:38] And so imitation learning is going
+[45:40] to be our attempt to try to do that, at least in certain ways,
+[45:43] for all of reinforcement learning.
+[45:47] And some of these slides come from some of my colleagues
+[45:49] at Berkeley and at CMU.
+[45:52] So in general, we're going to now be thinking about the case
+[45:55] where we're not going to be gathering data online.
+[45:57] So we saw in PPO that we tried to reuse our data little bit
+[46:01] more to take bigger steps.
+[46:02] But one thing you might wonder is, well,
+[46:04] why do I need any more data at all?
+[46:05] Couldn't I just gather some data, and then just use that?
+[46:08] And maybe I don't need to gather any new online data.
+[46:11] And we'll see more ideas about that shortly.
+[46:15] But one case where you might think that would be reasonable
+[46:18] is, what if you have great demonstrations?
+[46:21] So you have instances of doctors making really good decisions
+[46:24] in the intensive care unit, or you have people flying planes,
+[46:27] or you have people driving cars.
+[46:29] Why couldn't we just use those examples to directly learn
+[46:33] decision policies?
+[46:36] And so the hope would be there is if we just
+[46:38] have those recordings, any time someone's driving like a Tesla
+[46:41] or someone's driving an airplane,
+[46:44] could we just get those sort of state action pairs and tuples
+[46:49] and use that information to try to learn a policy directly?
+[46:53] Now, one thing you could do instead
+[46:56] is to say like, well, you'd have a human in the loop,
+[46:58] but that's going to be pretty expensive.
+[47:00] And so the hope would be that instead we could just
+[47:02] use the demonstrations people are already doing
+[47:05] and that might be much more reasonable, too,
+[47:07] in terms of people's time.
+[47:11] So one thing in this case would be,
+[47:15] all right, now, maybe we're going
+[47:16] to try to just look directly at demonstrations,
+[47:18] and that means we're not going to need to have anybody
+[47:20] to label things.
+[47:21] This is an example from trying to understand what the reward
+[47:25] function might be for driving.
+[47:28] So I guess, I should say, in addition to the fact
+[47:30] that we often have data about people doing
+[47:32] these sorts of complex tasks that we'd like to imitate,
+[47:35] it also might be in those tasks that it's
+[47:36] really hard for someone to write down a reward function.
+[47:39] Like, maybe in this sorts of setting,
+[47:41] you want to avoid the water unless it's really,
+[47:44] really steep or really gravelly, in which case
+[47:46] maybe your truck or a train can go into the water.
+[47:48] Or maybe like in general, you want to avoid trees.
+[47:51] But again, if it's really slippy and muddy, it's actually better.
+[47:54] And so it might just be that it's really hard for people
+[47:56] to write down a reward function in this case.
+[47:58] But they could drive it and indicate that implicit reward
+[48:01] function.
+[48:02] And so again, that might be easier to gather.
+[48:06] This comes up in a lot of different cases.
+[48:08] And people have thought about it certainly a lot
+[48:10] for manipulating heavy machinery or manipulating cars or things
+[48:15] like that.
+[48:16] But for things like driving and parking and stuff,
+[48:20] those are a lot of cases where people provide
+[48:22] those sorts of demonstrations where
+[48:24] it might be hard to specify that reward function.
+[48:29] So the idea from learning from demonstrations
+[48:32] is that you're going to get a number of expert demonstrations.
+[48:36] So experts will demonstrate things,
+[48:38] whether they're flying a helicopter
+[48:40] or manipulating something with a robotic arm or stuff
+[48:43] like through teleoperation.
+[48:45] Dorsa Sadigh's group does a lot of this.
+[48:47] And it will give you a sequence of states and actions--
+[48:49] not rewards.
+[48:51] So you just are going to have trajectories of state action
+[48:57] s-prime.
+[49:00] So we're not going to have any rewards anymore.
+[49:02] Everything's just going to be implicit in this case.
+[49:06] And now, we're going to assume that it's easier for people
+[49:10] to do this.
+[49:11] So they're just going to, hopefully,
+[49:12] be able to provide these demonstrations
+[49:14] or they maybe already have.
+[49:17] So what's the setup for the rest of today?
+[49:20] The setup is that we still have a state space and an action
+[49:22] space.
+[49:23] We're going to assume there's some transition model.
+[49:25] And there's a reward function, but we don't know it.
+[49:29] So there might be a reward function, but we don't know.
+[49:32] So there's nothing explicit here.
+[49:34] There's no explicit rewards.
+[49:36] And that we have these set of demonstrations.
+[49:39] In behavior cloning, what we're going to do
+[49:41] is just reduce this to supervised learning
+[49:43] and try to learn a mapping from states to actions.
+[49:47] I'm just going to try to clone the behavior.
+[49:50] And then, we're going to also see some about, can we actually
+[49:53] recover the reward function that people might be using
+[49:56] to generate their behavior?
+[49:58] And then if we have that, can we actually
+[50:00] try to get a new good decision policy?
+[50:03] But the first one is just to try to directly learn a policy.
+[50:07] So this is called behavior cloning.
+[50:10] And essentially, once you decide to do this,
+[50:13] this is just off-the-shelf supervised learning.
+[50:15] So now, you treat it as you have a sequence of states and actions
+[50:21] from your expert trajectories.
+[50:25] And you can use whatever tools and supervised
+[50:27] learning you want.
+[50:29] So just anything can be done there.
+[50:32] It's just to reduce.
+[50:33] This is strictly now made into a supervised learning problem.
+[50:37] And there were some really early successes.
+[50:40] So like ALVINN from a very long time ago, and then in 1993,
+[50:43] learning to fly in a flight simulator,
+[50:45] really early on in the history of reinforcement learning
+[50:48] or the modern history of reinforcement learning,
+[50:50] people thought like, could we just reduce this problem?
+[50:52] And we'll see in a second what's one of the challenges that
+[50:55] comes up when we do this.
+[50:57] But it certainly can be really helpful.
+[50:58] So it's kind of fun to look at ALVINN.
+[51:00] This was-- yeah, late '80s.
+[51:03] But I think this must have been kind of amazing.
+[51:05] They were already thinking about cars then.
+[51:07] They're already thinking about not-so-deep neural networks,
+[51:09] but they were thinking about neural networks.
+[51:11] I think this came out of CMU, if I remember right.
+[51:13] And they had this tiny 30-by-32 video input.
+[51:17] And they used this rangefinder.
+[51:19] And so they were trying to use not-so-deep neural networks
+[51:23] to do behavior cloning for driving in the late '80s, which
+[51:26] is pretty awesome.
+[51:29] So it can be done pretty well.
+[51:34] In reality, this is something that still people try a lot.
+[51:36] It's a really good baseline to try if you have good data.
+[51:39] And I'll talk about some of the challenges
+[51:41] with doing behavior cloning.
+[51:43] But I think one thing now is like if you have a lot of data,
+[51:45] like a lot, a lot, a lot of demonstrations--
+[51:47] like imagine you have all the data from all the pilots,
+[51:50] like you have their actual what they're doing,
+[51:52] all of the different sort of input actions they're doing,
+[51:54] and you have that for, I don't know, all of United
+[51:56] or something like that.
+[51:57] So if you have an enormous amount of data
+[52:00] and you have a pretty sophisticated
+[52:03] supervised learning technique, it
+[52:05] can work really well, particularly
+[52:07] if you use behavioral cloning with an RNN or something that
+[52:10] takes a track of the history.
+[52:12] So while what I wrote here involved just states, and then
+[52:17] like the last state, like a Markov assumption,
+[52:19] like the state and the action, you don't have to do that.
+[52:21] You could also say I could have my state, action, state,
+[52:26] and then go from there to a1, or state, action, state, action,
+[52:32] state.
+[52:37] So you, in general, could use something
+[52:39] that is like a recurrent neural network or anything that keeps
+[52:42] track of long term histories.
+[52:44] It does not have to be a Markov representation.
+[52:46] And that often can work very well.
+[52:50] Again, it depends a lot on your domain.
+[52:51] I think that there's a nice paper a few years ago in CORL,
+[52:55] which is one of the robotics learning conferences, where they
+[52:58] looked at what were some of the important factors when you're
+[53:00] doing offline learning and for robot applications.
+[53:06] So it doesn't always work well, but it can work really well,
+[53:09] particularly if you use the history.
+[53:12] What domains might have a history [INAUDIBLE]?
+[53:16] Because imagine if you're flying or driving, really what matters
+[53:20] is just the current moment.
+[53:21] So when is actually helpful?
+[53:22] I actually would debate that.
+[53:23] So I think even-- it's a great question.
+[53:25] I think maybe it partly depends on
+[53:26] how you're thinking of the state space.
+[53:28] But I think if your state, say, for-- let's say I'm driving.
+[53:31] If my state is just my immediate position,
+[53:35] that's probably not enough.
+[53:36] I probably need at least my last few
+[53:37] to get to velocity and acceleration.
+[53:39] So you might already be thinking, oh, in my state,
+[53:41] they already have those.
+[53:42] If that's the case, if your state already
+[53:44] incorporates like something about the first or second order
+[53:47] derivatives, that's probably OK in some cases.
+[53:50] But in other cases, if it's just your immediate sensors,
+[53:54] then you want the longer history to capture that.
+[53:57] And same for planes and stuff.
+[54:00] Yeah, it's a good question.
+[54:01] So this is always just a really good thing to try.
+[54:04] It's a really natural baseline.
+[54:05] It's generally really easy to do.
+[54:06] People often report it in offline [INAUDIBLE].
+[54:09] It's extensively used.
+[54:11] It does not always work.
+[54:12] Let's see why it might not work.
+[54:15] And I think one of the themes that you're seeing now
+[54:17] with the policy gradient work right now
+[54:20] is this challenge of what are the states you reach
+[54:22] and how, when you use different policies,
+[54:25] you're going to end up at different states.
+[54:27] In general, that's the definition.
+[54:29] If your policies don't ever reach any different states
+[54:32] and they never take different actions,
+[54:33] they're the same policy.
+[54:34] They generate the same trajectories.
+[54:37] So DAGGER was a paper in 2008.
+[54:40] I'm trying to remember.
+[54:42] It came out in the first decade of the 2000s to try to address
+[54:48] some of the challenges with behavioral cloning.
+[54:52] And I think what they were noticing is
+[54:54] this challenge of if you do behavior cloning,
+[54:57] sometimes things go badly.
+[54:59] And essentially, that's because the decisions
+[55:02] that you make over time can have cascading effects.
+[55:07] So let's see what that might look like.
+[55:09] So if you do something like supervised learning, you--
+[55:16] and this is what we do when we would be reducing
+[55:18] our problem to imitation.
+[55:20] In behavior cloning, we just reduce it
+[55:22] to supervised learning.
+[55:22] In general, we assume that our pairs, our data points, our x,
+[55:27] y pairs in supervised learning are IID.
+[55:29] So they're are Independent and Identically Distributed.
+[55:32] And they're ignoring temporal structure,
+[55:34] because they just assume they're totally independent.
+[55:36] But in our case, they're absolutely related.
+[55:40] In fact, if you assume a Markov structure, then what happens
+[55:43] is you have s0, a0, s1.
+[55:46] And so whatever you did here exactly
+[55:48] helps determine what is the next state you do.
+[55:50] So they're not-- the states are definitely
+[55:52] not independent at all of your different time points.
+[55:56] So one of the challenges with that
+[55:58] is that if you have independent and time errors--
+[56:01] and generally, that's not too bad.
+[56:03] And that's what most of our supervised learning guarantees
+[56:05] are for, is that you assume your data is all IID,
+[56:08] and then you can think about how much sort
+[56:11] of error in your estimates, what sort of error you get.
+[56:15] So in general, if you have an error at time
+[56:18] t with probability less than or equal to epsilon
+[56:20] and you have T decisions-- so let's
+[56:23] assume we have T decisions, then your expected
+[56:26] number of total errors, if all your decisions are independent,
+[56:30] is just epsilon times T because they're all IID.
+[56:35] And that's not too terrible.
+[56:37] But that's not what we normally have in-- oh,
+[56:41] I see what happened there.
+[56:42] OK.
+[56:45] OK, let's think about something else.
+[56:47] I'll add a different picture later.
+[56:49] Let's think of a racetrack.
+[56:52] All right, so in this case, you have a racetrack.
+[56:55] And your car is driving, except for your supervised learning
+[57:00] thing isn't perfect and so it makes a small error.
+[57:02] So what you actually do-- you should maybe-- maybe
+[57:04] you actually should have went this way,
+[57:07] but you went to the black part.
+[57:10] And now, you, again, make a little bit of an error.
+[57:13] And now, you're off the track.
+[57:17] And now, this is really tricky, because you
+[57:19] may have almost no data in the part
+[57:21] of-- because your humans never decided to drive off the track.
+[57:24] And so now, you're in part of the region
+[57:26] where you have very little data and very little coverage,
+[57:28] and you're even more likely to make mistakes.
+[57:30] And so what you can see in this case
+[57:32] is that if you make small mistakes early on,
+[57:34] those can compound and get you into parts of the state space
+[57:37] where you have even less coverage
+[57:39] and you generally have even less accuracy.
+[57:41] And so in general, you can actually do much worse.
+[57:45] And this is because you have a data distribution mismatch.
+[57:47] If the policy that you compute gives you
+[57:51] a different distribution between train and test,
+[57:54] then you don't necessarily have the same guarantees.
+[57:57] And we're going to get a different distribution here,
+[57:59] because the policy we were using to gather the data
+[58:03] is not exactly the same as the policy we get now.
+[58:06] And we saw that in PPO, too-- that when the policy changed,
+[58:08] we're going to get to different states and actions.
+[58:10] What's causing our policy to change here
+[58:12] is the fact that we can't perfectly imitate the expert.
+[58:16] OK, so let's just see what that looks like.
+[58:17] So in this case, we had--
+[58:21] in our training set, we had pi star, which
+[58:24] we assume to be our expert.
+[58:26] And we were generating states from pi star.
+[58:28] In our test set, we have learned a policy
+[58:32] by trying to match the state action pairs we
+[58:35] saw in our training set and we're
+[58:36] getting a different distribution of states.
+[58:41] In general, this is going to be different.
+[58:43] And we're going to get worse errors in this case.
+[58:48] Sorry about the-- I see what happened in this case.
+[58:51] So I'll just draw it.
+[58:52] So what can happen in this case is let's
+[58:54] say this is the error you make now,
+[58:56] and then you can make another error.
+[59:00] And it keeps compounding.
+[59:02] So if you make an error at time step t with probability E,
+[59:07] essentially what can happen there
+[59:09] is that you may then make errors on the remaining time steps.
+[59:14] So could cause you to get into parts of the state action
+[59:17] space for which you make lots of errors,
+[59:21] and then you incur lots of regret or costs through the end.
+[59:26] So in general, and I'm not going to step through all of the proof
+[59:28] today, the error can actually compound instead of linearly
+[59:32] with the number of time steps.
+[59:33] It can compound quadratically, which
+[59:35] means that essentially your performance is
+[59:37] much worse than supervised learning would predict.
+[59:40] Supervised learning said, oh, I've
+[59:41] got an epsilon optimal or epsilon accurate policy.
+[59:46] Great.
+[59:46] And what this says is because all of those decisions
+[59:49] are being made across an entire trajectory,
+[59:52] you can actually end up with epsilon times
+[59:53] T squared errors instead of epsilon times T.
+[59:57] So this is what motivated DAGGER.
+[60:01] DAGGER said, OK, what's the problem?
+[60:02] The problem that's happening here that we'd like to address
+[60:05] is whenever we make mistakes, we go into a different part
+[60:08] of the state space.
+[60:09] Once we're there, we maybe have very little guarantees
+[60:11] that we're going to do anything reasonable.
+[60:13] So essentially, what we want to try to do
+[60:15] is figure out how we might correct or adjust
+[60:18] to those states that we reach that weren't
+[60:20] in our original training set.
+[60:23] So the idea in this case is that your-- this
+[60:25] is going to be an iterative approach.
+[60:27] So you get a data set where you take a current policy
+[60:32] and you execute it in the environment.
+[60:34] So it's like you drive your race car around a track.
+[60:37] And hopefully, it's similar to what the expert would have
+[60:41] done, but probably not perfect.
+[60:42] And then what you do is you go to your expert,
+[60:44] and you say, OK, this is what I did
+[60:46] when I went around that track.
+[60:47] What should I have done there?
+[60:48] They're like a coach.
+[60:49] And so then what the coach does or the expert does,
+[60:51] they say, ah, in each of those states,
+[60:53] this is what you should have done.
+[60:55] So it would say, hey, if you went like this,
+[61:00] and then you did this and did all these other crazy things
+[61:03] after that, it would have said, OK, no, first of all, here,
+[61:07] you should have gone here.
+[61:08] And then once you reached here, you
+[61:10] should have went down to try to get back onto the road.
+[61:16] So essentially, what you're having a human do is
+[61:18] you're having them label at every time point,
+[61:20] at every state in that trajectory what
+[61:21] they would have done.
+[61:23] And when you do that, that gives you a new set of data
+[61:27] to learn from.
+[61:28] So it's like your expert pilot gives you
+[61:30] feedback on every place you made a mistake
+[61:32] when you just did your last flight run,
+[61:34] and then you integrate that.
+[61:36] You're like, oh, OK, when I'm feeling this form of lift,
+[61:39] next time, I got to do this.
+[61:40] So it gives you a whole bunch more data,
+[61:42] and then we aggregate that data, that's why it's called DAGGER.
+[61:45] So we're aggregating the data sets of the old data we had
+[61:49] and the new data that we just got from our expert.
+[61:53] We then do behavior cloning again
+[61:55] on our new data set, which now includes
+[61:58] more of the states in the environment.
+[62:01] And then we repeat.
+[62:03] And I think part of the motivation for this.
+[62:05] And this is why I said behavior cloning can work really
+[62:07] well when you have enough data, is that the problem that's
+[62:10] happening here is that we're assuming we don't kind of have
+[62:13] full coverage over the whole domain
+[62:15] of what the expert would do at any place inside of the,
+[62:17] say, race car track.
+[62:19] And what this is allowing us to do
+[62:21] is to better figure out over the whole space what
+[62:25] the expert would do, and make better decisions,
+[62:27] and correct, in case, we end up in those.
+[62:31] So in DAGGER, we do this over and over and over again.
+[62:33] And there's some nice theoretical guarantees
+[62:35] of what you'll converge to when you do this.
+[62:37] And what they did is to show this for things
+[62:39] like driving, driving in a simulated domain,
+[62:42] like a Mario Kart or a video game,
+[62:44] and show that they could learn quickly how to get
+[62:47] a very good policy that didn't suffer
+[62:48] from these kind of compounding errors.
+[62:52] Can anybody think of what a limitation
+[62:54] might be of doing this over behavior cloning?
+[62:57] Yeah.
+[62:58] [INAUDIBLE]
+[62:59] Exactly.
+[63:00] It's super expensive.
+[63:01] Yeah.
+[63:02] So you have to--
+[63:04] basically, it's like you have to have
+[63:06] that coach, or your teacher, or your expert with you
+[63:08] the whole learning.
+[63:09] So the nice thing about behavior cloning is you get data once,
+[63:11] the data might already be available,
+[63:13] and then you can just learn from it.
+[63:15] Here you have to have constant supervision.
+[63:18] Now, in some cases, that might be reasonable.
+[63:20] But in most settings, that's going to be really useful.
+[63:24] So this is very human in the loop.
+[63:27] Human has to supervise.
+[63:33] And so I think for those reasons,
+[63:34] that's one of the reasons that in robotics
+[63:38] and some other areas, people certainly
+[63:39] have built a lot on DAGGER.
+[63:41] But I don't think it's as popular as behavior cloning,
+[63:44] because it really does require a lot more work of the human.
+[63:48] All right, so a second thing you might want to do
+[63:50] is learn a reward.
+[63:53] So you might say, all right, there's--
+[63:55] I'd to actually figure out what the reward is.
+[63:57] You might want this for several reasons.
+[63:59] You might want to learn the reward,
+[64:00] because you want to understand something
+[64:03] about human decision-making.
+[64:04] Like, you might say, all right, I
+[64:05] want to understand how surgeons are making trade-offs
+[64:08] when they're dealing with really complicated situations of like,
+[64:11] how do I trade off time or risk or things like that.
+[64:13] And maybe it's really hard, or just their time
+[64:16] is really valuable to ask them lots of questions.
+[64:19] But you really would like to understand that preference
+[64:21] structure.
+[64:22] So that's one goal.
+[64:23] And another is that you might want to use
+[64:25] that then to learn a policy.
+[64:27] You might say like, if I can extract that from the data,
+[64:29] then I can learn a policy from that.
+[64:31] And you'll see that in Homework 3,
+[64:32] because we're going to be doing RLHF as part of that.
+[64:35] We're going to try to learn from preferences.
+[64:37] So there's lots of reasons you might
+[64:39] want to be able to learn a reward function.
+[64:41] So in this case, we're going to be in a similar setting.
+[64:43] We're going to still have a state space, and action space,
+[64:45] and a transition model, but still no reward function.
+[64:48] It's still going to have some expert demonstrations.
+[64:50] And what we want to do is infer the reward function
+[64:53] the expert was using implicitly to make their decisions.
+[65:01] And what we're going to assume for now
+[65:03] is that the teacher's policy is optimal.
+[65:05] So you can call it expert--
+[65:08] the teacher, the expert's policy is optimal.
+[65:12] So let's think about what we can infer from that.
+[65:16] So if you see someone's demonstrations,
+[65:19] and you know that their optimal--
+[65:22] so teacher, I'll use teacher, equals to expert for this thing.
+[65:28] If you see these, and you know it's optimal,
+[65:31] is there a single unique R that makes teacher's policy optimal?
+[65:34] Are there many?
+[65:36] Does it depend on the Markov decision process?
+[65:38] Are you not sure?
+[65:41] Now, remember, we know that the actual policy is optimal.
+[66:22] If you think there are many, I'd like you to give me an example.
+[66:25] A simple one, which would make things optimal.
+[66:29] I mean, not in the thing, but I'll ask in a second.
+[66:43] All right, why don't we just do a quick check.
+[66:46] And talk to a neighbor, and see what you find.
+[66:52] [SIDE CONVERSATIONS]
+[68:58] OK, good.
+[68:59] So almost everybody said the answer is B, which is true.
+[69:02] There is many.
+[69:03] Does anybody want to tell me kind of a silly one
+[69:06] that any policy is optimal under?
+[69:09] Yeah.
+[69:14] To scale by a constant factor.
+[69:15] Yeah, that's great.
+[69:16] And I was hearing that, too, over there.
+[69:18] So if you scale--
+[69:19] if you take a reward function and you multiply it
+[69:21] by a positive constant, then that can't change the policy.
+[69:24] 0 works, too.
+[69:26] So you can just use 0, and any policy is optimal
+[69:30] if you never get reward.
+[69:32] So I bring this up not to trivialize it,
+[69:35] but just to highlight that this is a huge identifiability
+[69:39] problem.
+[69:40] There is not a single R. Even if you
+[69:42] know that the demonstrations are expert,
+[69:44] there's not a single reward function
+[69:46] that's compatible with them.
+[69:47] So that's a problem.
+[69:48] And that's something to keep in mind when
+[69:50] we start getting into RLHF and DPO
+[69:53] shortly, that this is either you need
+[69:57] to be making other sorts of assumptions
+[69:58] to constrain your reward function or, in general,
+[70:01] we're going to have to make additional choices
+[70:03] or constraints, because otherwise this
+[70:05] is not identifiable problem.
+[70:07] OK, great.
+[70:11] So one thing some people do to try
+[70:13] to think about how we might do this is to think about--
+[70:18] [INAUDIBLE]
+[70:19] What happened?
+[70:21] I was editing two sets of slides.
+[70:23] And I think the other one is now well updated.
+[70:25] But this one was not, unfortunately.
+[70:26] In any case, we talked briefly about value function
+[70:30] approximation through deep Q-learning.
+[70:32] Deep Q-learning naturally implies
+[70:34] that we would use a deep neural network,
+[70:36] but you could use a linear value function just
+[70:38] like a very shallow network.
+[70:41] The idea here-- and this is all--
+[70:43] this work predated deep Q-learning--
+[70:45] is to think about, generally, where your reward is
+[70:47] linear over the features.
+[70:48] So your reward of s.
+[70:50] So here, we're just doing reward respect to states is w.
+[70:54] W is just going to be a feature vector.
+[70:56] W is just going to be a vector.
+[70:57] X of s.
+[70:58] And x of s here is just a feature representation.
+[71:02] So this is just features are xs.
+[71:08] So that, for example, could be like
+[71:09] if I'm a robot, if this is my current location, what's
+[71:12] the distance to that wall?
+[71:13] What's the distance to that wall, that wall, and this wall?
+[71:16] That would be a set of features.
+[71:17] And then, I could have a weighted combination of those
+[71:19] to give me the reward of me standing here.
+[71:22] And the goal is to identify the weight vector w given
+[71:25] a set of demonstrations.
+[71:29] So in that case, you can also express the resulting value
+[71:32] function for a policy as a combination
+[71:35] of these weighted features.
+[71:39] And let me just write it out.
+[71:40] So let me just write it out, particularly,
+[71:42] because we didn't do it in class very much.
+[71:45] I'm going to write out what that looks like.
+[71:47] So it's the states we reach under this policy.
+[71:50] This time step t equals 0 to infinity gamma T of our weight
+[71:56] vector, it's unknown, times our feature representation
+[72:00] for that time step given we start at s0.
+[72:02] But note here, that w is always the same,
+[72:06] so we can just take this out.
+[72:09] So we have wT, the expected value of s pi.
+[72:13] And this should start to look somewhat familiar, because it's
+[72:16] going to look like these weird discounted features
+[72:19] that we've seen sort of before.
+[72:23] So we can also call this wT mu of pi
+[72:28] where this is the state distribution under discounted
+[72:37] state distribution under pi.
+[72:41] OK, we've seen this before where we go sort of back and forth
+[72:43] between thinking of there being time steps
+[72:45] and thinking of us as sort of saying, well,
+[72:47] over all time, how much time do we spend in each
+[72:49] of the different states?
+[72:51] So in particular here, I've defined mu
+[72:56] to just be the discounted weighted frequency of state
+[72:58] features starting in a particular state.
+[73:02] So why have I done this?
+[73:03] Well, I've done this to say we can relate what the value is
+[73:06] to just a linear combination under this linear reward
+[73:09] function, a linear combination of my weight feature, which
+[73:13] I don't know, times my feature distribution.
+[73:16] And that's good, because I have access to features.
+[73:20] I have access to trajectories that were
+[73:23] demonstrated by my experts.
+[73:24] And I can use that to extract the features of those states
+[73:27] and compute something like mu.
+[73:32] But we don't know what w is yet, so let's think
+[73:35] of what we could do.
+[73:38] So the goal here is that we want to identify the weight vector w
+[73:42] given a set of demonstrations.
+[73:44] We've just seen that we can rewrite the value of a policy pi
+[73:48] if these rewards are linear as wT mu of pi, where it's
+[73:54] the discounted state frequency.
+[73:58] All right, so what we know is that V star
+[74:02] for the optimal policy is greater than or equal to V
+[74:05] pi for any other policy.
+[74:08] And that means that w pi of mu pi star
+[74:17] has to be greater than or equal to w pi of mu pi for all pi
+[74:26] where this is observed.
+[74:31] So [INAUDIBLE] experts.
+[74:35] So what it means is that if I pick any other policy
+[74:40] and I generate what are the state features
+[74:42] you'd get under running that policy in the world,
+[74:45] that distribution of features has
+[74:48] to have lower reward than the features I've actually
+[74:51] observed in my data, because I've
+[74:53] assumed my expert is optimal.
+[74:55] So my experts demonstrated things.
+[74:57] It's optimal.
+[74:58] And when they demonstrated things,
+[74:59] like let's say they're controlling a robot
+[75:02] and the robot spends all this time over
+[75:04] in this part of the room.
+[75:05] And if they spend time over this part of the room,
+[75:07] then all my features are going to come from over here.
+[75:10] And that means that any other policy that I use,
+[75:16] its features have to have a lower
+[75:18] weight if they don't match what the features are of the expert.
+[75:25] Regardless of what w is, right?
+[75:27] Because this has to hold.
+[75:29] So this-- for the w that we pick, this has to be true.
+[75:34] So you can rewrite that as saying that the value of V star
+[75:41] has to be greater than or equal to V, which means that
+[75:43] the value under--
+[75:47] yeah, we can just write it down in terms of this
+[75:51] and the resulting frequency.
+[75:52] So therefore, the expert's demonstrations
+[75:54] are from the optimal policy to identify sufficient to find a w
+[75:57] star such that this holds.
+[75:59] So we know this has to be true under the true expert that--
+[76:03] under the true w, it has to be that features
+[76:07] we get under the expert policy have
+[76:09] to have a higher reward than the features we
+[76:12] get under any other policy.
+[76:13] So this gives us a constraint.
+[76:17] It says when we are searching for what w is, because remember,
+[76:21] w determines our reward function, this has to hold.
+[76:25] [INAUDIBLE]
+[76:30] And then what we can do is--
+[76:33] so it's sufficient to say, well, what
+[76:36] would be one thing we could do to be optimal if we
+[76:38] wanted to get to a policy?
+[76:39] Well, we just need to match the features of the expert.
+[76:43] We need a policy that induces a same distribution of states
+[76:47] as the expert.
+[76:49] So in general, if you have a policy such that the features
+[76:53] you generate under that policy are really close to the features
+[76:57] you get under pi star, then for all w with w infinity
+[77:02] less equal to 1-- this is using Holder's inequality.
+[77:05] You're guaranteed that the reward of this policy
+[77:08] is very close to the reward of the optimal policy
+[77:12] or your expert policy.
+[77:15] And all of this is just to say you
+[77:17] can reduce the problem of reward learning and policy
+[77:21] learning, in this case, to feature matching.
+[77:24] That's kind of the high level idea, is to say,
+[77:26] in the case where you don't observe the reward directly,
+[77:29] but you have access to optimal demonstrations by an expert,
+[77:32] all you need to do is to find a policy and a reward
+[77:36] function that allows you to match those features.
+[77:40] Because those are the features that we know have high reward.
+[77:47] Now, as we've already talked about,
+[77:49] there is still an infinite number of reward functions
+[77:51] with the same optimal policy.
+[77:53] So even when we think about this mapping to features,
+[77:55] it doesn't solve the issue we just identified.
+[77:59] And there are many stochastic policies that
+[78:01] can match the feature counts.
+[78:03] So I haven't told you anything yet to solve that big problem.
+[78:06] I've just told you sort of another way to think about it.
+[78:09] And so there's this question of how
+[78:10] do we pick among all these different options.
+[78:13] So there's a number of different ways to do this.
+[78:16] Some of the largest and most influential ideas are these two.
+[78:20] Maximum entropy inverse reinforcement learning and GAIL.
+[78:25] And what we'll do next time is to talk
+[78:28] about maximum entropy inverse reinforcement
+[78:30] learning, which has been very, very influential.
+[78:32] So this is in 2008.
+[78:34] So we'll pick up on that on Thursday-- on Wednesday.
+[78:36] Thanks.

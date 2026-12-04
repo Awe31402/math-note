@@ -1,0 +1,1044 @@
+    Lecture 6: Policy Gradient II. Advanced policy gradient section slides
+    from Joshua Achiam (OpenAI)’s slides, with minor modifications
+    Emma Brunskill
+    CS234 Reinforcement Learning.
+    Spring 2024
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    1 / 74 sli
+   Refresh Your Knowledge L6N1
+    Select all that are true about policy gradients:
+    1   ∇θ V (θ) = Eπθ [∇θ log πθ (s, a)Q πθ (s, a)]
+    2   θ is always increased in the direction of ∇θ ln(π(St , At , θ).
+    3   State-action pairs with higher estimated Q values will increase in probability on average
+    4   Are guaranteed to converge to the global optima of the policy class
+    5   Not sure
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    2 / 74 sli
+   Refresh Your Knowledge L6N1 Solutions
+    Select all that are true about policy gradients:
+    1   ∇θ V (θ) = Eπθ [∇θ log πθ (s, a)Q πθ (s, a)]
+    2   θ is always increased in the direction of ∇θ ln(π(St , At , θ).
+    3   State-action pairs with higher estimated Q values will increase in probability on average
+    4   Are guaranteed to converge to the global optima of the policy class
+    5   Not sure
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    3 / 74 sli
+   Class Structure
+    Last time: Policy Search
+    This time: Policy search continued.
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    4 / 74 sli
+   Today
+    Likelihood ratio / score function policy gradient
+    Baseline
+    Alternative targets
+    Advanced policy gradient methods
+    Proximal policy optimization (PPO) (will implement in homework)
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    5 / 74 sli
+   Likelihood Ratio / Score Function Policy Gradient
+    m
+    X                 T
+    X −1
+    (i)   (i)
+    ∇θ V (θ)         ≈      (1/m)            R(τ (i) )          ∇θ log πθ (at |st )
+    i=1               t=0
+    Unbiased but very noisy
+    Fixes that can make it practical
+    Temporal structure
+    Baseline
+    Alternatives to using Monte Carlo returns R(τ (i) ) as targets
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    6 / 74 sli
+   Desired Properties of a Policy Gradient RL Algorithm
+    Goal: Converge as quickly as possible to a local optima
+    To obtain data that use to learn, have to make actual decisions which may be
+    suboptimal
+    Aim: minimize number of iterations / time steps until reach a good policy
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    7 / 74 sli
+                           Policy Gradient Algorithms and Reducing Variance
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    8 / 74 sli
+   Table of Contents
+   1   Policy Gradient Algorithms and Reducing Variance
+    Baseline
+    Alternatives to MC Returns
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    9 / 74 sli
+   Policy Gradient: Introduce Baseline
+    Reduce variance by introducing a baseline b(s)
+    "T −1                                                     T −1
+    !#
+    X                                                        X
+    ∇θ Eτ [R] = Eτ       ∇θ log π(at |st ; θ)                                         rt ′ − b(st )
+    t=0                                  t ′ =t
+    For any choice of b, gradient estimator is unbiased.
+    Near optimal choice is the expected return,
+    b(st ) ≈ E[rt + rt+1 + · · · + rT −1 ]
+    Interpretation: increase logprob of action at proportionally to how much returns
+    P  T −1
+    t ′ =t rt are better than expected
+    ′
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    10 / 74 sli
+   Baseline b(s) Does Not Introduce Bias–Derivation
+    Eτ [∇θ log π(at |st ; θ)b(st )]
+    h                                                  i
+    = Es0:t ,a0:(t−1) Es(t+1):T ,at:(T −1) [∇θ log π(at |st ; θ)b(st )]
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    11 / 74 sli
+   Baseline b(s) Does Not Introduce Bias–Derivation
+    Eτ [∇θ log π(at |st ; θ)b(st )]
+    h                                                 i
+    = Es0:t ,a0:(t−1) Es(t+1):T ,at:(T −1) [∇θ log π(at |st ; θ)b(st )] (break up expectation)
+    h                                                 i
+    = Es0:t ,a0:(t−1) b(st )Es(t+1):T ,at:(T −1) [∇θ log π(at |st ; θ)] (pull baseline term out)
+    = Es0:t ,a0:(t−1) [b(st )Eat [∇θ log π(at |st ; θ)]] (remove irrelevant variables)
+    "                                         #
+    X                ∇θ π(at |st ; θ)
+    = Es0:t ,a0:(t−1) b(st )      πθ (at |st )                    (likelihood ratio)
+    a
+    πθ (at |st )
+    "                            #
+    X
+    = Es0:t ,a0:(t−1) b(st )      ∇θ π(at |st ; θ)
+    a
+    "                                  #
+    X
+    = Es0:t ,a0:(t−1) b(st )∇θ                π(at |st ; θ)
+    a
+    = Es0:t ,a0:(t−1) [b(st )∇θ 1]
+    = Es0 :t,a0 :(t−1) [b(st ) · 0] = 0
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    12 / 74 sli
+   ”Vanilla” Policy Gradient Algorithm
+       Initialize policy parameter θ, baseline b
+       for iteration=1, 2, · · · do
+    Collect a set of trajectories by executing the current policy
+    At each timestep PTt −1in each trajectory τ i , compute
+    Return Gt = t ′ =t rti′ , and
+    i
+    Advantage estimate Âit = Gti − b(s    i
+    Pt ).P
+    Re-fit the baseline, by minimizing i t |b(sti ) − Gti |2 ,
+    Update the policy, using a policy gradient estimate ĝ ,
+    Which is a sum of terms ∇θ log π(at |st , θ)Ât .
+    (Plug ĝ into SGD or ADAM)
+       endfor
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    13 / 74 sli
+   Other Choices for Baseline?
+       Initialize policy parameter θ, baseline b
+       for iteration=1, 2, · · · do
+    Collect a set of trajectories by executing the current policy
+    At each timestep PTt −1in each trajectory τ i , compute
+    Return Gt = t ′ =t rti′ , and
+    i
+    Advantage estimate Âit = Gti − b(s    i
+    Pt ).P
+    Re-fit the baseline, by minimizing i t |b(sti ) − Gti |2 ,
+    Update the policy, using a policy gradient estimate ĝ ,
+    Which is a sum of terms ∇θ log π(at |st , θ)Ât .
+    (Plug ĝ into SGD or ADAM)
+       endfor
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    14 / 74 sli
+   Choosing the Baseline: Value Functions
+    Recall Q-function / state-action-value function:
+    h                                        i
+    Q π (s, a) = Eπ r0 + γr1 + γ 2 r2 · · · |s0 = s, a0 = a
+    State-value function can serve as a great baseline
+    h                               i
+    V π (s) = Eπ r0 + γr1 + γ 2 r2 · · · |s0 = s
+    = Ea∼π [Q π (s, a)]
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    15 / 74 sli
+                           Policy Gradient Algorithms and Reducing Variance
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    16 / 74 sli
+   Table of Contents
+    Baseline
+   2   Policy Gradient Algorithms and Reducing Variance
+    Alternatives to MC Returns
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    17 / 74 sli
+   Likelihood Ratio / Score Function Policy Gradient
+    Policy gradient:
+    m T
+    X X −1
+    (i)
+    ∇θ E[R] ≈ (1/m)                          ∇θ log πθ (at , st )(Gt − b(st ))
+    i=1 t=0
+    Fixes that improve simplest estimator
+    Temporal structure (shown in above equation)
+    Baseline (shown in above equation)
+    Alternatives to using Monte Carlo returns Gti as estimate of expected discounted
+    sum of returns for the policy parameterized by θ?
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    18 / 74 sli
+   Choosing the Target
+    Gti is an estimation of the value function at st from a single roll out
+    Unbiased but high variance
+    Reduce variance by introducing bias using bootstrapping and function approximation
+    Just like we saw for TD vs MC, and value function approximation
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    19 / 74 sli
+   Actor-critic Methods
+    Estimate of V /Q is done by a critic
+    Actor-critic methods maintain an explicit representation of policy and the value
+    function, and update both
+    A3C (Mnih et al. ICML 2016) is a very popular actor-critic method
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    20 / 74 sli
+   Policy Gradient Formulas with Value Functions
+    Recall:                                     "T −1                                    −1
+    T
+    !#
+    X                                     X
+    ∇θ Eτ [R] = Eτ                    ∇θ log π(at |st ; θ)                    rt ′ − b(st )
+    t=0                                  t ′ =t
+    "T −1                                                                  #
+    X
+    ∇θ Eτ [R] ≈ Eτ                    ∇θ log π(at |st ; θ) (Q(st , at ; w ) − b(st ))
+    t=0
+    Letting the baseline be an estimate of the value V , we can represent the gradient in
+    terms of the state-action advantage function
+    "T −1                                   #
+    X                          π
+    ∇θ Eτ [R] ≈ Eτ       ∇θ log π(at |st ; θ)Â (st , at )
+    t=0
+    where the advantage function Aπ (s, a) = Q π (s, a) − V π (s)
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    21 / 74 sli
+   Choosing the Target: N-step estimators
+    m T
+    X X −1
+    (i)   (i)
+    ∇θ V (θ)         ≈      (1/m)                  Rti ∇θ log πθ (at |st )
+    i=1 t=0
+    Note that critic can select any blend between TD and MC estimators for the target
+    to substitute for the true state-action value function.
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    22 / 74 sli
+   Choosing the Target: N-step estimators
+    m T
+    X X −1
+    (i)   (i)
+    ∇θ V (θ)            ≈      (1/m)               Rti ∇θ log πθ (at |st )
+    i=1 t=0
+    Note that critic can select any blend between TD and MC estimators for the target
+    to substitute for the true state-action value function.
+    (1)
+    R̂t      = rt + γV (st+1 )
+    (2)
+    R̂t = rt + γrt+1 + γ 2 V (st+2 )                                              ···
+    (inf)
+    R̂t     = rt + γrt+1 + γ 2 rt+2 + · · ·
+    If subtract baselines from the above, get advantage estimators
+    (1)
+    Ât = rt + γV (st+1 )−V (st )
+    (inf)
+    Ât         = rt + γrt+1 + γ 2 rt+1 + · · · −V (st )
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    23 / 74 sli
+   L6N2 Check Your Understanding: Blended Advantage Estimators
+    m T
+    X X −1
+    (i)   (i)
+    ∇θ V (θ)          ≈      (1/m)                 Rti ∇θ log πθ (at |st )
+    i=1 t=0
+    If subtract baselines from the above, get advantage estimators
+    (1)
+    Ât = rt + γV (st+1 )−V (st )
+    (inf)
+    Ât         = rt + γrt+1 + γ 2 rt+1 + · · · −V (st )
+    Select all that are true
+    (1)
+    Ât     has low variance & low bias.
+    (1)
+    Ât has high variance & low bias.
+    (∞)
+    Ât   low variance and high bias.
+    (∞)
+    Ât   high variance and low bias.
+    Not sure
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    24 / 74 sli
+   LN6N2 Check Your Understanding: Blended Advantage Estimators Answers
+    m T
+    X X −1
+    (i)   (i)
+    ∇θ V (θ)          ≈      (1/m)                 Rti ∇θ log πθ (at |st )
+    i=1 t=0
+    If subtract baselines from the above, get advantage estimators
+    (1)
+    Ât = rt + γV (st+1 )−V (st )
+    (inf)
+    Ât         = rt + γrt+1 + γ 2 rt+1 + · · · −V (st )
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    25 / 74 sli
+   Choosing the Target
+    Gti is an estimation of the value function at st from a single roll out
+    Unbiased but high variance
+    Reduce variance by introducing bias using bootstrapping and function approximation
+    Just like in we saw for TD vs MC, and value function approximation
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    26 / 74 sli
+   Actor-critic Methods
+    Estimate of V /Q is done by a critic
+    Actor-critic methods maintain an explicit representation of policy and the value
+    function, and update both
+    A3C (Mnih et al. ICML 2016) is a very popular actor-critic method
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    27 / 74 sli
+   Policy Gradient Formulas with Value Functions
+    Recall:                                     "T −1                                    −1
+    T
+    !#
+    X                                     X
+    ∇θ Eτ [R] = Eτ                    ∇θ log π(at |st ; θ)                    rt ′ − b(st )
+    t=0                                  t ′ =t
+    "T −1                                                                  #
+    X
+    ∇θ Eτ [R] ≈ Eτ                    ∇θ log π(at |st ; θ) (Q(st , at ; w ) − b(st ))
+    t=0
+    Letting the baseline be an estimate of the value V , we can represent the gradient in
+    terms of the state-action advantage function
+    "T −1                                   #
+    X                          π
+    ∇θ Eτ [R] ≈ Eτ       ∇θ log π(at |st ; θ)Â (st , at )
+    t=0
+    where the advantage function Aπ (s, a) = Q π (s, a) − V π (s)
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    28 / 74 sli
+                                                  Advanced Policy Gradients
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    29 / 74 sli
+   Outline
+   Theory:
+      1    Problems with Policy Gradient Methods
+      2    Policy Performance Bounds
+      3    Monotonic Improvement Theory
+   Algorithms:
+      1    Proximal Policy Optimization
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    30 / 74 sli
+                                         The Problems with Policy Gradients
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    31 / 74 sli
+   Policy Gradients Review
+   Policy gradient algorithms try to solve the optimization problem
+    "∞         #
+    .       X t
+    max J(πθ ) = E          γ rt
+    θ                  τ ∼πθ
+    t=0
+   by taking stochastic gradient ascent on the policy parameters θ, using the policy gradient
+    "∞                                    #
+    X t                       πθ
+    g = ∇θ J(πθ ) = E           γ ∇θ log πθ (at |st )A (st , at ) .
+    τ ∼πθ
+    t=0
+   Limitations of policy gradients:
+    Sample efficiency is poor
+    Distance in parameter space ̸= distance in policy space!
+    What is policy space? For tabular case, set of matrices
+    (                                         )
+    X
+    |S|×|A|
+    Π= π : π∈R               ,    πsa = 1, πsa ≥ 0
+    a
+    Policy gradients take steps in parameter space
+    Step size is hard to get right as a result
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    32 / 74 sli
+   Sample Efficiency in Policy Gradients
+    Sample efficiency for vanilla policy gradient methods is poor
+    Discard each batch of data immediately after just one gradient step
+    Why? PG is an on-policy expectation.
+    Two main approaches to obtaining an unbiased estimate of the policy gradient
+    Collect sample trajectories from policy, then form sample estimate. (More stable)
+    Use trajectories from other policies (Less stable)
+    Opportunity: use old data to take multiple gradient steps before using the resulting
+    new policy to gather more data
+    Challenge: even if this is possible to use old data to estimate multiple gradients, how
+    many steps should be taken?
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    33 / 74 sli
+   Choosing a Step Size for Policy Gradients
+   Policy gradient algorithms are stochastic gradient ascent:
+    θk+1 = θk + αk ĝk
+   with step ∆k = αk ĝk .
+    If the step is too large, performance collapse is possible (Why?)
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    34 / 74 sli
+   Choosing a Step Size for Policy Gradients
+   Policy gradient algorithms are stochastic gradient ascent:
+    θk+1 = θk + αk ĝk
+   with step ∆k = αk ĝk .
+    If the step is too large, performance collapse is possible (Why?)
+    If the step is too small, progress is unacceptably slow
+    “Right” step size changes based on θ
+   Automatic learning rate adjustment like advantage normalization, or Adam-style
+   optimizers, can help. But does this solve the problem?
+   Figure: Policy parameters on x-axis and performance on y -axis. A bad step can lead to
+   performance collapse, which may be hard to recover from.
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    35 / 74 sli
+   The Problem is More Than Step Size
+   Consider a family of policies with parametrization:
+    
+    σ(θ)                                        a=1
+    πθ (a) =
+    1 − σ(θ)                                    a=2
+   Figure: Small changes in the policy parameters can unexpectedly lead to big changes in the policy.
+       Big question: how do we come up with an update rule that doesn’t ever change the
+       policy more than we meant to?
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    36 / 74 sli
+                                                 Policy Performance Bounds
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    37 / 74 sli
+   Relative Performance of Two Policies
+   In a policy optimization algorithm, we want an update step that
+    uses rollouts collected from the most recent policy as efficiently as possible,
+    and takes steps that respect distance in policy space as opposed to distance in
+    parameter space.
+   To figure out the right update rule, we need to exploit relationships between the
+   performance of two policies.
+   Performance difference lemma: In CS234 HW2 we ask you to prove that for any
+   policies π, π ′
+    J(π ′ ) − J(π)
+    P∞        t π
+    
+    = E′              t=0 γ A (st , at )                                           (1)
+    τ ∼π
+    1
+    = 1−γ E ′ [Aπ (s, a)]                                                     (2)
+    s∼d π
+    a∼π ′
+   where
+    ∞
+    X
+    d π (s) = (1 − γ)                 γ t P(st = s|π)
+    t=0
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    38 / 74 sli
+   What is it good for?
+   Can we use this for policy improvement, where π ′ represents the new policy and π
+   represents the old one?
+    max J(π ′ ) = max J(π ′ ) − J(π)
+    π′            π′
+    "∞                     #
+    X t π
+    = max
+    ′
+    E  ′
+    γ A (s t , a t )
+    π    τ ∼π
+    t=0
+   This is suggestive, but not useful yet.
+   Nice feature of this optimization problem: defines the performance of π ′ in terms of the
+   advantages from π!
+   But, problematic feature: still requires trajectories sampled from π ′ ...
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    39 / 74 sli
+   Looking at it from another angle...
+   In terms of the discounted future state distribution d π , defined by
+    ∞
+    X
+    d π (s) = (1 − γ)                γ t P(st = s|π),
+    t=0
+   we can rewrite the relative policy performance identity:
+    "∞                  #
+    ′
+    X t π
+    J(π ) − J(π) = E ′       γ A (st , at )
+    τ ∼π
+    t=0
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    40 / 74 sli
+   Note: Instance of Importance Sampling
+   In terms of the discounted future state distribution d π , defined by
+    ∞
+    X
+    d π (s) = (1 − γ)                 γ t P(st = s|π),
+    t=0
+   we can rewrite the relative policy performance identity:
+    "∞                 #
+    ′
+    X t π
+    J(π ) − J(π) = E ′        γ A (st , at )
+    τ ∼π
+    t=0
+    1
+    =         E [Aπ (s, a)]
+    1 − γ s∼d π′
+    a∼π ′
+     ′              
+    1          π (a|s) π
+    =         E           A (s, a)
+    1 − γ s∼d π′ π(a|s)
+    a∼π
+   Last step is an instance of importance sampling (more on this next time)
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    41 / 74 sli
+   Problem: State Distribution
+   In terms of the discounted future state distribution d π , defined by
+    ∞
+    X
+    d π (s) = (1 − γ)                 γ t P(st = s|π),
+    t=0
+   we can rewrite the relative policy performance identity:
+    "∞                 #
+    X t π
+    J(π ′ ) − J(π) = E ′      γ A (st , at )
+    τ ∼π
+    t=0
+    1
+    =         E [Aπ (s, a)]
+    1 − γ s∼d π′
+    a∼π ′
+     ′              
+    1          π (a|s) π
+    =           E ′         A (s, a)
+    1 − γ s∼d π π(a|s)
+    a∼π
+    ′
+   ...almost there! Only problem is s ∼ d π .
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    42 / 74 sli
+   A Useful Approximation
+    ′
+   What if we just said d π ≈ d π and didn’t worry about it?
+     ′              
+    1           π (a|s) π
+    J(π ′ ) − J(π) ≈           Eπ         A (s, a)
+    1 − γ s∼d     π(a|s)
+    a∼π
+    .
+    = Lπ (π ′ )
+   Turns out: this approximation is pretty good when π ′ and π are close! But why, and how
+   close do they have to be?
+   Relative policy performance bounds: 1
+    J(π ′ ) − J(π) + Lπ (π ′ ) ≤ C
+        q
+    E π [DKL (π ′ ||π)[s]]                                                      (3)
+    s∼d
+   If policies are close in KL-divergence—the approximation is good!
+       1
+    Achiam, Held, Tamar, Abbeel, 2017
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    43 / 74 sli
+   What is KL-divergence?
+   For probability distributions P and Q over a discrete random variable,
+    X                   P(x)
+    DKL (P||Q) =                 P(x) log
+    x
+    Q(x)
+   Properties:
+    DKL (P||P) = 0
+    DKL (P||Q) ≥ 0
+    DKL (P||Q) ̸= DKL (Q||P) — Non-symmetric!
+   What is KL-divergence between policies?
+    X                        π ′ (a|s)
+    DKL (π ′ ||π)[s] =                π ′ (a|s) log
+    a∈A
+    π(a|s)
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    44 / 74 sli
+   A Useful Approximation
+   What did we gain from making that approximation?
+    J(π ′ ) − J(π) ≈ Lπ (π ′ )
+     ′                  
+    1          π (a|s) π
+    Lπ (π ′ ) =           Eπ             A (s, a)
+    1 − γ s∼d    π(a|s)
+    a∼π
+    "∞                               #
+    X t π ′ (at |st ) π
+    = E         γ             A (st , at )
+    τ ∼π
+    t=0
+    π(at |st )
+    This is something we can optimize using trajectories sampled from the old policy π!
+    Similar to using importance sampling, but because weights only depend on current
+    timestep (and not preceding history), they don’t vanish or explode.
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    45 / 74 sli
+   Recommended Reading
+    “Approximately Optimal Approximate Reinforcement Learning,” Kakade and
+    Langford, 2002 2
+    “Trust Region Policy Optimization,” Schulman et al. 2015 3
+    “Constrained Policy Optimization,” Achiam et al. 2017 4
+       2
+    https://people.eecs.berkeley.edu/ pabbeel/cs287-fa09/readings/KakadeLangford-icml2002.pdf
+       3
+    https://arxiv.org/pdf/1502.05477.pdf
+       4
+    https://arxiv.org/pdf/1705.10528.pdf
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    46 / 74 sli
+                                                                 Algorithms
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    47 / 74 sli
+   Proximal Policy Optimization
+   Proximal Policy Optimization (PPO) is a family of methods that approximately penalize
+   policies from changing too much between steps. Two variants:
+    Adaptive KL Penalty
+    Policy update solves unconstrained optimization problem
+    θk+1       =      arg max Lθk (θ) − βk D̄KL (θ||θk )                                    (4)
+    θ
+    D̄KL (θ||θk )       =      Es∼d πk DKL (θk (·|s), πθ (·|s))                                      (5)
+    Penalty coefficient βk changes between iterations to approximately enforce
+    KL-divergence constraint
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    48 / 74 sli
+   Proximal Policy Optimization with Adaptive KL Penalty
+   Algorithm PPO with Adaptive KL Penalty
+       Input: initial policy parameters θ0 , initial KL penalty β0 , target KL-divergence δ
+       for k = 0, 1, 2, ... do
+    Collect set of partial trajectories Dk on policy πk = π(θk )
+    π
+    Estimate advantages Ât k using any advantage estimation algorithm
+    Compute policy update
+    θk+1 = arg max Lθk (θ) − βk D̄KL (θ||θk )
+    θ
+    by taking K steps of minibatch SGD (via Adam)
+    if D̄KL (θk+1 ||θk ) ≥ 1.5δ then
+    βk+1 = 2βk
+    else if D̄KL (θk+1 ||θk ) ≤ δ/1.5 then
+    βk+1 = βk /2
+    end if
+       end for
+    Initial KL penalty not that important—it adapts quickly
+    Some iterations may violate KL constraint, but most don’t
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    49 / 74 sli
+   PPO with Adaptive KL Penalty: Multiple Gradient Steps
+   Algorithm PPO with Adaptive KL Penalty
+       Input: initial policy parameters θ0 , initial KL penalty β0 , target KL-divergence δ
+       for k = 0, 1, 2, ... do
+    Collect set of partial trajectories Dk on policy πk = π(θk )
+    π
+    Estimate advantages Ât k using any advantage estimation algorithm
+    Compute policy update
+    θk+1 = arg max Lθk (θ) − βk D̄KL (θ||θk )
+    θ
+    by taking K steps of minibatch SGD (via Adam)
+    if D̄KL (θk+1 ||θk ) ≥ 1.5δ then
+    βk+1 = 2βk
+    else if D̄KL (θk+1 ||θk ) ≤ δ/1.5 then
+    βk+1 = βk /2
+    end if
+       end for
+    Initial KL penalty not that important—it adapts quickly
+    Some iterations may violate KL constraint, but most don’t
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    50 / 74 sli
+   Proximal Policy Optimization
+   Proximal Policy Optimization (PPO) is a family of methods that approximately enforce
+   KL constraint without computing natural gradients. Two variants:
+       Adaptive KL Penalty
+    Policy update solves unconstrained optimization problem
+    θk+1 = arg max Lθk (θ) − βk D̄KL (θ||θk )
+    θ
+    Penalty coefficient βk changes between iterations to approximately enforce
+    KL-divergence constraint
+    Clipped Objective
+    New objective function: let rt (θ) = πθ (at |st )/πθk (at |st ). Then
+    " T                                                            #
+    Xh                  π                                 π
+    i
+    LCLIP
+    θk (θ) = τ ∼πE           min(rt (θ)Ât k , clip (rt (θ), 1 − ϵ, 1 + ϵ) Ât k )
+    k
+    t=0
+    where ϵ is a hyperparameter (maybe ϵ = 0.2)
+    Policy update is θk+1 = arg maxθ LCLIP
+    θ    (θ)
+    k
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    51 / 74 sli
+   L6N3 Check Your Understanding: Proximal Policy Optimization
+    Clipped Objective function: let rt (θ) = πθ (at |st )/πθk (at |st ). Then
+    " T                                                        #
+    CLIP
+    Xh                 πk                               πk
+    i
+    Lθk (θ) = E             min(rt (θ)Ât , clip (rt (θ), 1 − ϵ, 1 + ϵ) Ât )
+    τ ∼πk
+    t=0
+       where ϵ is a hyperparameter (maybe ϵ = 0.2)
+       Policy update is θk+1 = arg maxθ LCLIP θk (θ).
+   Consider the figure5 . Select all that are true. ϵ ∈ (0, 1).
+     1 The left graph shows the LCLIP objective when the advantage function A > 0 and
+       the right graph shows when A < 0
+     2 The right graph shows the LCLIP objective when the advantage function A > 0 and
+       the left graph shows when A < 0
+     3 It depends on the value of ϵ
+     4 Not sure
+       5
+    Schulman, Wolski, Dhariwal, Radford, Klimov, 2017
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    52 / 74 sli
+   L6N3: Check Your Understanding L6N2 Proximal Policy Optimization
+   Solutions
+    Clipped Objective function: let rt (θ) = πθ (at |st )/πθk (at |st ). Then
+    " T                                                        #
+    CLIP
+    Xh                 πk                               πk
+    i
+    Lθk (θ) = E             min(rt (θ)Ât , clip (rt (θ), 1 − ϵ, 1 + ϵ) Ât )
+    τ ∼πk
+    t=0
+    where ϵ is a hyperparameter (maybe ϵ = 0.2)
+    Policy update is θk+1 = arg maxθ LCLIP
+    θk (θ).
+   Consider the figure6 . Select all that are true. ϵ ∈ (0, 1).
+       6
+    Schulman, Wolski, Dhariwal, Radford, Klimov, 2017
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    53 / 74 sli
+   Proximal Policy Optimization with Clipped Objective
+   But how does clipping keep policy close? By making objective as pessimistic as possible
+   about performance far away from θk :
+   Figure: Various objectives as a function of interpolation factor α between θk+1 and θk after one
+   update of PPO-Clip 7
+       7
+    Schulman, Wolski, Dhariwal, Radford, Klimov, 2017
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    54 / 74 sli
+   Proximal Policy Optimization with Clipped Objective
+   Algorithm PPO with Clipped Objective
+       Input: initial policy parameters θ0 , clipping threshold ϵ
+       for k = 0, 1, 2, ... do
+    Collect set of partial trajectories Dk on policy πk = π(θk )
+    π
+    Estimate advantages Ât k using any advantage estimation algorithm
+    Compute policy update
+    θk+1 = arg max LCLIP
+    θk (θ)
+    θ
+    by taking K steps of minibatch SGD (via Adam), where
+    " T                                                        #
+    CLIP
+    Xh               πk                                πk
+    i
+    Lθk (θ) = E            min(rt (θ)Ât , clip (rt (θ), 1 − ϵ, 1 + ϵ) Ât )
+    τ ∼πk
+    t=0
+       end for
+    Clipping prevents policy from having incentive to go far away from θk+1
+    Clipping seems to work at least as well as PPO with KL penalty, but is simpler to
+    implement
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    55 / 74 sli
+   Empirical Performance of PPO
+   Figure: Performance comparison between PPO with clipped objective and various other deep RL
+   methods on a slate of MuJoCo tasks. 8
+    Wildly popular, and key component of ChatGPT
+       8
+    Schulman, Wolski, Dhariwal, Radford, Klimov, 2017
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    56 / 74 sli
+   Recommended Reading
+   PPO
+    “Proximal Policy Optimization Algorithms,” Schulman et al. 2017 9
+    OpenAI blog post on PPO, 2017 10
+       9
+    https://arxiv.org/pdf/1707.06347.pdf
+      10
+    https://blog.openai.com/openai-baselines-ppo/
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    57 / 74 sli
+   PPO: Algorithm and Code Implementation Details
+    Logan Engstrom, Andrew Ilyas, Shibani Santurkar, Dimitris Tsipras, Firdaus Janoos,
+    Larry Rudolph, and Aleksander Madry. Implementation Matters in Deep RL: A Case
+    Study on PPO and TRPO. ICLR 2020
+    https://openreview.net/forum?id=r1etN1rtPB
+    Reward scaling, learning rate annealing, etc. can make a significant difference
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    58 / 74 sli
+   Today
+    Likelihood ratio / score function policy gradient
+    Baseline
+    Alternative targets
+    Advanced policy gradient methods
+    Proximal policy optimization (PPO) algorithm (will implement in homework)
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    59 / 74 sli
+   Class Structure
+    Last time: Policy Search
+    This time: Policy search continued.
+    Next time: Proximal Policy Optimization (PPO) cont (theory and additional
+    discussion)
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    60 / 74 sli
+   Class Structure
+    SLIDES FOR NEXT CLASS (LIKELY)
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    61 / 74 sli
+                                            Monotonic Improvement Theory
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    62 / 74 sli
+   Monotonic Improvement Theory
+   From the bound on the previous slide, we get
+    J(π ′ ) − J(π) ≥ Lπ (π ′ ) − C
+    q
+    E [DKL (π ′ ||π)[s]].
+    s∼d π
+    If we maximize the RHS with respect to π ′ , we are guaranteed to improve over π .
+    This is a majorize-maximize algorithm w.r.t. the true objective, the LHS.
+    And Lπ (π ′ ) and the KL-divergence term can both be estimated with samples from
+    π!
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    63 / 74 sli
+   Monotonic Improvement Theory
+   Proof of improvement guarantee: Suppose πk+1 and πk are related by
+    Lπk (π ′ ) − C
+    q
+    πk+1 = arg max
+    ′
+    Eπ [DKL (π ′ ||πk )[s]].
+    π                            s∼d k
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    64 / 74 sli
+   Monotonic Improvement Theory
+   Proof of improvement guarantee: Suppose πk+1 and πk are related by
+    Lπk (π ′ ) − C
+    q
+    πk+1 = arg max
+    ′
+    Eπ [DKL (π ′ ||πk )[s]].
+    π                            s∼d k
+    πk is a feasible point, and the objective at πk is equal to 0.
+    Lπk (πk ) ∝             E        [Aπk (s, a)] = 0
+    s,a∼d πk ,πk
+    DKL (πk ||πk )[s] = 0
+    =⇒ optimal value ≥ 0
+    =⇒ by the performance bound, J(πk+1 ) − J(πk ) ≥ 0
+   This proof works even if we restrict the domain of optimization to an arbitrary class of
+   parametrized policies Πθ , as long as πk ∈ Πθ .
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    65 / 74 sli
+   Approximate Monotonic Improvement
+    Lπk (π ′ ) − C
+    q
+    πk+1 = arg max                                       E [DKL (π ′ ||πk )[s]].                                  (6)
+    ′        π                            s∼d πk
+   Problem:
+    C provided by theory is quite high when γ is near 1
+    =⇒ steps from (6) are too small.
+   Potential Solution:
+    Tune the KL penalty
+    Use KL constraint (called trust region).
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    66 / 74 sli
+                         Importance Sampling for Off Policy, Policy Gradient
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    67 / 74 sli
+   Importance Sampling
+   Importance sampling is a technique for estimating expectations using samples drawn from
+   a different distribution.
+    E [f (x)] =
+   x∼P
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    68 / 74 sli
+   Importance Sampling
+   Importance sampling is a technique for estimating expectations using samples drawn from
+   a different distribution.
+               
+    P(x)            1 X P(x)
+    E [f (x)] = E        f (x) ≈                f (x), D ∼ Q
+    x∼P         x∼Q Q(x)           |D|     Q(x)
+    x∈D
+   The ratio P(x)/Q(x) is the importance sampling weight for x.
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    69 / 74 sli
+   Importance Sampling
+   Importance sampling is a technique for estimating expectations using samples drawn from
+   a different distribution.
+               
+    P(x)            1 X P(x)
+    E [f (x)] = E        f (x) ≈                f (x), D ∼ Q
+    x∼P         x∼Q Q(x)           |D|     Q(x)
+    x∈D
+   The ratio P(x)/Q(x) is the importance sampling weight for x.
+   What is the variance of an importance sampling estimator?
+                
+    1      P(x)
+    var(µ̂Q ) = var         f (x)
+    N      Q(x)
+    "              2 #                 2 !
+    1          P(x)                     P(x)
+    =      E            f (x)      − E         f (x)
+    N x∼Q      Q(x)                x∼Q Q(x)
+                                   
+    1        P(x)
+    =     E          f (x)2 − E [f (x)]2
+    N x∼P Q(x)                 x∼P
+   The term in red is problematic—if P(x)/Q(x) is large in the wrong places, the variance
+   of the estimator explodes.
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    70 / 74 sli
+   Importance Sampling for Policy Gradients
+   Here, we compress the notation πθ down to θ in some places for compactness.
+    "∞                                     #
+    X t                       θ
+    g = ∇θ J(θ) = E         γ ∇θ log πθ (at |st )A (st , at )
+    τ ∼θ
+    t=0
+    ∞
+    XX
+    =                γ t P(τt |θ)∇θ log πθ (at |st )Aθ (st , at )
+    τ    t=0
+    "∞                                                                #
+    X P(τt |θ)
+    = E′                      ′
+    γ t ∇θ log πθ (at |st )Aθ (st , at )
+    τ ∼θ           P(τt |θ )
+    t=0
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    71 / 74 sli
+   Importance Sampling for Policy Gradients
+   Here, we compress the notation πθ down to θ in some places for compactness.
+    "∞                                     #
+    X t                       θ
+    g = ∇θ J(θ) = E         γ ∇θ log πθ (at |st )A (st , at )
+    τ ∼θ
+    t=0
+    ∞
+    XX
+    =                γ t P(τt |θ)∇θ log πθ (at |st )Aθ (st , at )
+    τ    t=0
+    "∞                                                                #
+    X P(τt |θ)              t                            θ
+    = E′                              γ ∇θ log πθ (at |st )A (st , at )
+    τ ∼θ
+    t=0
+    P(τt |θ′ )
+   P(τt |θ)
+   P(τt |θ ′ )
+    =
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    72 / 74 sli
+   Importance Sampling for Policy Gradients
+   Here, we compress the notation πθ down to θ in some places for compactness.
+    "∞                                     #
+    X t                       θ
+    g = ∇θ J(θ) = E         γ ∇θ log πθ (at |st )A (st , at )
+    τ ∼θ
+    t=0
+    ∞
+    XX
+    =                γ t P(τt |θ)∇θ log πθ (at |st )Aθ (st , at )
+    τ    t=0
+    "∞                                                                #
+    X P(τt |θ)              t                            θ
+    = E′                              γ ∇θ log πθ (at |st )A (st , at )
+    τ ∼θ
+    t=0
+    P(τt |θ′ )
+   Challenge? Exploding or vanishing importance sampling weights.
+    t
+    µ(s0 ) tt ′ =0 P(st ′ +1 |st ′ , at ′ )πθ (at ′ |st ′ )
+    Q
+    P(τt |θ)                                                              Y   πθ (at ′ |st ′ )
+    ′
+    =         t                                               =
+    P(τt |θ )                                                                 πθ′ (at ′ |st ′ )
+    Q
+    µ(s0 ) t ′ =0 P(st ′ +1 |st ′ , at ′ )πθ′ (at ′ |st ′ )   ′                      t =0
+   Even for policies only slightly different from each other, many small differences multiply
+   to become a big difference.
+       Big question: how can we make efficient use of the data we already have from the
+       old policy, while avoiding the challenges posed by importance sampling?
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    73 / 74 sli
+   Advanced Policy Gradients
+   Theory:
+      1    Problems with Policy Gradient Methods
+      2    Policy Performance Bounds
+      3    Monotonic Improvement Theory
+   Proximal Policy Optimization:
+      1    Approximately constraints policy steps
+      2    Relatively simple to implement
+      3    Good empirical success and very widely used
+    from Joshua
+    2024 Achiam (OpenAI)’s
+    74 / 74 sli
