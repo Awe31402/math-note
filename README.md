@@ -29,6 +29,9 @@ graph LR
   OC --> RA[機器人自主]
   MSR --> RA
 
+  SP --> RL[強化學習]
+  OC -.-> RL
+
   EL[電子學 一～四]
 ```
 
@@ -38,7 +41,7 @@ graph LR
 
 - 微積分（極限、多變數微分、積分）
 - 線性代數（矩陣、特徵值、內積）
-- 一點程式（密碼學、壓縮、機器人那幾門會用到）
+- 一點程式（密碼學、壓縮、機器人、強化學習那幾門會用到）
 
 ## 第 1 層：地基（先讀）
 
@@ -50,7 +53,7 @@ graph LR
 | 1b | [抽象代數 I](abstract-algebra/) | 群、子群、循環群、同態。後面密碼學和李群都靠它 |
 | 2a | [統計學](statistic/)（basic） | 隨機變數、分配、估計。所有機率類課的底 |
 
-## 第 2 層：四條主線（挑一條走到底）
+## 第 2 層：五條主線（挑一條走到底）
 
 ### 主線 A：代數 → 密碼學
 
@@ -85,6 +88,14 @@ graph LR
 3. [行動感測與機器人（Bonn 1、2）](mobile-sensing-robotics/)：貝氏濾波、Kalman、SLAM、ICP。需要統計學
 4. [機器人自主 AA274A](robot-autonomy/)：軌跡最佳化、路徑規劃、ROS。讀過主線 C 的最佳控制會更順
 
+### 主線 E：機率 → 強化學習
+
+1. [統計學](statistic/)（basic）
+2. [隨機過程](stochastic-process/)：Markov 鏈是 MDP 的底
+3. [強化學習 CS234](reinforcement-learning/)：MDP 規劃、TD／Q-learning、策略梯度與 PPO、模仿學習、RLHF／DPO、離線 RL、bandit 與探索、MCTS／AlphaZero，最後談價值對齊。集數與待確認項目看 `reinforcement-learning/PROGRESS.md`
+
+> 讀過主線 C 的最佳控制會更順：動態規劃和 Bellman 方程兩邊都有。CS234 的 bandit 理論那幾集（第 11–13 集）會用到集中不等式。
+
 ## 獨立一條：電子學
 
 [電子學（一）～（四）](electronics/) 跟上面都不太相依，任何時候都能讀。
@@ -100,3 +111,4 @@ graph LR
 | 想做機器人 / SLAM | 統計學 → 李群（前半） → 行動感測與機器人 |
 | 想做資料 / 通訊 | 統計學 → 隨機過程 → 消息理論 |
 | 想做最佳化 / 控制 | 凸最佳化 → 最佳控制 |
+| 想做強化學習 | 統計學 → 隨機過程（Markov 部分） → 強化學習 CS234 |
