@@ -4,7 +4,7 @@ episode: 3
 lecture: Lec03
 date: 待補
 video: https://youtu.be/8t1pG53FGr0
-notes: 講義 `3.pdf`（Section 9: Large Deviations and The Law of The Iterated Logarithm）`9-45` ～ `9-78`
+notes: '講義 `3.pdf`（Section 9: Large Deviations and The Law of The Iterated Logarithm）`9-45` ～ `9-78`'
 ---
 
 # 第 3 集 · Lec03：Chernoff 定理、Cramér 定理與重對數律完整證明 [▶ 影片](https://youtu.be/8t1pG53FGr0)

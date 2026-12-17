@@ -4,7 +4,7 @@ episode: 6
 lecture: Lec06
 date: 待補
 video: https://youtu.be/XLM-K3vNnsA
-notes: 講義 `4.pdf`（Section 20）`20-64` ～ `20-71`；`5.pdf`（Section 21: Expected Values）`21-1` ～ `21-35`；`6.pdf`（Section 22）開場預告
+notes: '講義 `4.pdf`（Section 20）`20-64` ～ `20-71`；`5.pdf`（Section 21: Expected Values）`21-1` ～ `21-35`；`6.pdf`（Section 22）開場預告'
 ---
 
 # 第 6 集 · Lec06：Glivenko-Cantelli 定理、期望值積分、動差不等式與常見重尾分布 [▶ 影片](https://youtu.be/XLM-K3vNnsA)

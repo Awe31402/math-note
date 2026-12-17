@@ -4,7 +4,7 @@ episode: 7
 lecture: Lec07
 date: 待補
 video: https://youtu.be/fkButJ8DG64
-notes: 講義 `6.pdf`（Section 22: Sums of Independent Random Variables）`22-1` ～ `22-37`；`7.pdf`（Section 25: Convergence of Distributions）`25-1` ～ `25-7`
+notes: '講義 `6.pdf`（Section 22: Sums of Independent Random Variables）`22-1` ～ `22-37`；`7.pdf`（Section 25: Convergence of Distributions）`25-1` ～ `25-7`'
 ---
 
 # 第 7 集 · Lec07：Etemadi 強大數法則、極大不等式、隨機級數與依分布收斂 [▶ 影片](https://youtu.be/fkButJ8DG64)

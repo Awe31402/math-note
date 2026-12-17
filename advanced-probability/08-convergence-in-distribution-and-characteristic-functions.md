@@ -4,7 +4,7 @@ episode: 8
 lecture: Lec08
 date: 待補
 video: https://youtu.be/Y95vJYZvvig
-notes: 講義 `7.pdf`（Section 25: Convergence of Distributions）`25-7` ～ `25-44`；`8.pdf`（Section 26: Characteristic Functions）`26-1` ～ `26-3`
+notes: '講義 `7.pdf`（Section 25: Convergence of Distributions）`25-7` ～ `25-44`；`8.pdf`（Section 26: Characteristic Functions）`26-1` ～ `26-3`'
 ---
 
 # 第 8 集 · Lec08：依分布收斂的性質、Helly 定理、一致可積與特徵函數入門 [▶ 影片](https://youtu.be/Y95vJYZvvig)

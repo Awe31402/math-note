@@ -4,7 +4,7 @@ episode: 12
 lecture: Lec12
 date: 待補
 video: https://youtu.be/qBecd6V5lUw
-notes: 講義 `10.pdf`（Section 28）`28-20` ～ `28-25`；`11.pdf`（Ninness's SLLN）`N-1` ～ `N-12`；`12.pdf`（Section 37: Brownian Motion）`37-1` ～ `37-29`；`13.pdf`（Berry-Esseen Theorem）`BE-2` ～ `BE-8`
+notes: '講義 `10.pdf`（Section 28）`28-20` ～ `28-25`；`11.pdf`（Ninness''s SLLN）`N-1` ～ `N-12`；`12.pdf`（Section 37: Brownian Motion）`37-1` ～ `37-29`；`13.pdf`（Berry-Esseen Theorem）`BE-2` ～ `BE-8`'
 ---
 
 # 第 12 集 · Lec12：無窮可分分布收尾、Ninness 強大數法則、布朗運動、Berry-Esseen 定理 [▶ 影片](https://youtu.be/qBecd6V5lUw)

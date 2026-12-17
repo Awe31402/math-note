@@ -4,7 +4,7 @@ episode: 2
 lecture: Lec02
 date: 待補
 video: https://youtu.be/PJgMha2D30c
-notes: 講義 `3.pdf`（Section 9: Large Deviations and The Law of The Iterated Logarithm）`9-1` ～ `9-44`
+notes: '講義 `3.pdf`（Section 9: Large Deviations and The Law of The Iterated Logarithm）`9-1` ～ `9-44`'
 ---
 
 # 第 2 集 · Lec02：動差／累積量生成函數、大偏差理論與 Chernoff 上下界 [▶ 影片](https://youtu.be/PJgMha2D30c)

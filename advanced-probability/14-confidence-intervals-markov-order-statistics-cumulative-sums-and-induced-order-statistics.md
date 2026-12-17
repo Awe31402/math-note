@@ -4,7 +4,7 @@ episode: 14
 lecture: Lec14
 date: 待補
 video: https://youtu.be/GmkGIYnqIJs
-notes: 講義 `15.pdf`（Basic Theories On Order Statistics）`OR2-24` ～ `OR2-54`；`16.pdf`（Order Statistics of Cumulative Sums）`OR3-2` ～ `OR3-17`；`17.pdf`（Induced Order Statistics）`OR4-2` ～ `OR4-13`
+notes: '講義 `15.pdf`（Basic Theories On Order Statistics）`OR2-24` ～ `OR2-54`；`16.pdf`（Order Statistics of Cumulative Sums）`OR3-2` ～ `OR3-17`；`17.pdf`（Induced Order Statistics）`OR4-2` ～ `OR4-13`'
 ---
 
 # 第 14 集 · Lec14：與分布無關的信賴區間、順序統計量的 Markov 性、累加和與誘導順序統計量 [▶ 影片](https://youtu.be/GmkGIYnqIJs)

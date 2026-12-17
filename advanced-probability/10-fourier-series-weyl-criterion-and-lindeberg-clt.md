@@ -4,7 +4,7 @@ episode: 10
 lecture: Lec10
 date: 待補
 video: https://youtu.be/Z01lemAdDlE
-notes: 講義 `8.pdf`（Section 26: Characteristic Functions）`26-55` ～ `26-66`；`9.pdf`（Section 27: The Central Limit Theorem）`27-1` ～ `27-22`
+notes: '講義 `8.pdf`（Section 26: Characteristic Functions）`26-55` ～ `26-66`；`9.pdf`（Section 27: The Central Limit Theorem）`27-1` ～ `27-22`'
 ---
 
 # 第 10 集 · Lec10：傅立葉級數與 Weyl 準則、中央極限定理與 Lindeberg 定理 [▶ 影片](https://youtu.be/Z01lemAdDlE)

@@ -4,7 +4,7 @@ episode: 1
 lecture: Lec01
 date: 待補
 video: https://youtu.be/4ek1XlEBids
-notes: 講義 `1-syllabus20.pdf` pp. 1–3；`2.pdf`（Section 6: The Law of Large Numbers）`6-1` ～ `6-36`
+notes: '講義 `1-syllabus20.pdf` pp. 1–3；`2.pdf`（Section 6: The Law of Large Numbers）`6-1` ～ `6-36`'
 ---
 
 # 第 1 集 · Lec01：大數法則與 Borel-Cantelli 引理 [▶ 影片](https://youtu.be/4ek1XlEBids)

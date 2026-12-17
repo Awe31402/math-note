@@ -4,7 +4,7 @@ episode: 9
 lecture: Lec09
 date: 待補
 video: https://youtu.be/sI4o8zs-Esc
-notes: 講義 `8.pdf`（Section 26: Characteristic Functions）`26-4` ～ `26-57`
+notes: '講義 `8.pdf`（Section 26: Characteristic Functions）`26-4` ～ `26-57`'
 ---
 
 # 第 9 集 · Lec09：特徵函數的 Taylor 展開、唯一性定理與連續性定理 [▶ 影片](https://youtu.be/sI4o8zs-Esc)

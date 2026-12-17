@@ -4,7 +4,7 @@ episode: 5
 lecture: Lec05
 date: 待補
 video: https://youtu.be/22HG7chZwQo
-notes: 講義 `4.pdf`（Section 20: Random Variables and Distributions）`20-27` ～ `20-63`（另引 `20-69` 範例）
+notes: '講義 `4.pdf`（Section 20: Random Variables and Distributions）`20-27` ～ `20-63`（另引 `20-69` 範例）'
 ---
 
 # 第 5 集 · Lec05：$\sigma(X)$、分布與奇異 CDF、高維密度、獨立卷積與依機率收斂 [▶ 影片](https://youtu.be/22HG7chZwQo)

@@ -4,7 +4,7 @@ episode: 13
 lecture: Lec13
 date: 待補
 video: https://youtu.be/7Wl0kz2txrw
-notes: 講義 `13.pdf`（Berry-Esseen Theorem）`BE-7` ～ `BE-29`；`14.pdf`（Basic Order Statistics）`OR1-2` ～ `OR1-3`；`15.pdf`（Basic Theories On Order Statistics）`OR2-2` ～ `OR2-24`
+notes: '講義 `13.pdf`（Berry-Esseen Theorem）`BE-7` ～ `BE-29`；`14.pdf`（Basic Order Statistics）`OR1-2` ～ `OR1-3`；`15.pdf`（Basic Theories On Order Statistics）`OR2-2` ～ `OR2-24`'
 ---
 
 # 第 13 集 · Lec13：Berry-Esseen 定理的濾波器證明、順序統計量入門 [▶ 影片](https://youtu.be/7Wl0kz2txrw)

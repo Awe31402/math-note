@@ -4,7 +4,7 @@ episode: 4
 lecture: Lec04
 date: 待補
 video: https://youtu.be/szdB35XU79A
-notes: 講義 `4.pdf`（Section 20: Random Variables and Distributions）`20-1` ～ `20-26`（含 `20-27` 預告）
+notes: '講義 `4.pdf`（Section 20: Random Variables and Distributions）`20-1` ～ `20-26`（含 `20-27` 預告）'
 ---
 
 # 第 4 集 · Lec04：機率空間、隨機變數、Lebesgue 積分、Borel 集與隨機過程 [▶ 影片](https://youtu.be/szdB35XU79A)

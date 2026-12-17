@@ -4,7 +4,7 @@ episode: 11
 lecture: Lec11
 date: 待補
 video: https://youtu.be/9zqCvYZxm_Q
-notes: 講義 `9.pdf`（Section 27: The Central Limit Theorem）`27-23` ～ `27-40`；`10.pdf`（Section 28: Infinitely Divisible Distributions）`28-1` ～ `28-19`
+notes: '講義 `9.pdf`（Section 27: The Central Limit Theorem）`27-23` ～ `27-40`；`10.pdf`（Section 28: Infinitely Divisible Distributions）`28-1` ～ `28-19`'
 ---
 
 # 第 11 集 · Lec11：Lyapunov 條件、相依序列的中央極限定理與無窮可分分布 [▶ 影片](https://youtu.be/9zqCvYZxm_Q)
