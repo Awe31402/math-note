@@ -9,7 +9,7 @@ notes: 無指定課本；章節依影片說明欄（§4.2 弦の振動、§4.3 �
 
 # 第 10 集 · 第 10 回：弦的振動、各種連續體的波動方程式、用初始條件決定振幅 [▶ 影片](https://youtu.be/RTuN8ctXTHE)
 
-← 上一集：[09](09-longitudinal-vibration-of-elastic-rod.md)（待轉錄） ｜ [總目錄](README.md) ｜ 下一集：[11](11-fourier-series-and-fourier-integral.md) →
+← 上一集：[09](09-longitudinal-vibration-of-elastic-rod.md) ｜ [總目錄](README.md) ｜ 下一集：[11](11-fourier-series-and-fourier-integral.md) →
 
 > **課程**：振動・波動論（Vibration and Wave Theory），京都大學全學共通科目，2012 年度前期 — 第 10 集
 > **講者**：前川覺（人間・環境學研究科 教授）

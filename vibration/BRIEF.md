@@ -44,7 +44,7 @@
 
 - **授課語言**：日語。筆記一律用**繁體中文**；術語第一次出現附**日文原文與英文**，例如「單振動（単振動，simple harmonic oscillation）」。
 - **逐字稿**：YouTube 日語自動字幕（`ja-orig`），`_work/subs/NN-<id>.ja-orig.vtt` → 每 30 秒一段的 `_work/txt/NN.txt`。自動字幕錯字極多（例：安定点→「安定店」、振動→「新郎」、変位→「偏印」、k→「刑」、ω²→「オメガの事情」、任意定数→「兄定数」），依物理脈絡還原，系統性誤聽集中寫在筆記開頭的 `⚠️ 逐字稿缺字` 一段。筆記「來源」寫「YouTube 日語自動字幕」。
-- **第 9 回沒有任何字幕**：音訊已下載到 `_work/audio/09-aU9IokKA4Go.m4a`，需要另行用 whisper 轉錄（本機 pip 安裝失敗，待處理）。轉錄前不寫第 9 回。
+- **第 9 回沒有任何字幕**：已用本機 whisper（large-v3-turbo，GPU）轉錄 `_work/audio/09-aU9IokKA4Go.m4a` → `_work/subs/09-aU9IokKA4Go.whisper.vtt`、`_work/txt/09.txt`。
 - **板書核對**：逐字稿常只說「こういう形」而不念出式子；遇到這種地方擷取影格核對板書，存 `_work/img/NN/<秒>.jpg`，不憑空猜公式。本機沒有 ffmpeg、YouTube 直接下載會 403，所以用 `yt-dlp -g -f "bv*[vcodec^=avc1][protocol^=m3u8][height<=720]"` 取 HLS 串流網址，再用 OpenCV（`cv2.VideoCapture(url)` + `CAP_PROP_POS_MSEC`）直接跳到指定秒數抓圖，不必下載整部影片。
 - **讀者**：學過微積分、高中物理（力學、電磁學基礎），**沒學過振動波動論**。
 

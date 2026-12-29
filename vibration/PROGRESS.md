@@ -12,7 +12,7 @@
 | 06 | 強制振動のエネルギー、共鳴（微波爐、NMR） | [06-energy-of-forced-oscillation-and-resonance-examples.md](06-energy-of-forced-oscillation-and-resonance-examples.md) | ✅ | 0 |
 | 07 | 二粒子連成振動、基準座標、多粒子系の一般論 | [07-coupled-oscillation-and-normal-modes.md](07-coupled-oscillation-and-normal-modes.md) | ✅ | 0 |
 | 08 | 一次元多粒子バネ系の基準振動 | [08-one-dimensional-spring-chain.md](08-one-dimensional-spring-chain.md) | ✅ | 0 |
-| 09 | 一次元弾性体（棒）の縦振動 | — | ⬜ 無字幕，待 whisper | — |
+| 09 | 一次元弾性体（棒）の縦振動 | [09-longitudinal-vibration-of-elastic-rod.md](09-longitudinal-vibration-of-elastic-rod.md) | ✅ whisper 轉錄 | 0 |
 | 10 | 弦の振動、初期条件 | [10-string-vibration-and-initial-conditions.md](10-string-vibration-and-initial-conditions.md) | ✅ | 0 |
 | 11 | フーリエ級数、フーリエ積分 | [11-fourier-series-and-fourier-integral.md](11-fourier-series-and-fourier-integral.md) | ✅ | 0 |
 | 12 | 波動方程式、ダランベール解、正弦波、反射 | [12-wave-equation-dalembert-sine-wave-reflection.md](12-wave-equation-dalembert-sine-wave-reflection.md) | ✅ | 0 |

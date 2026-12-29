@@ -14,7 +14,7 @@
 | 06 | 強制振動のエネルギー、共鳴 | [06-energy-of-forced-oscillation-and-resonance-examples](06-energy-of-forced-oscillation-and-resonance-examples.md) |
 | 07 | 連成振動、基準座標 | [07-coupled-oscillation-and-normal-modes](07-coupled-oscillation-and-normal-modes.md) |
 | 08 | 一次元多粒子バネ系 | [08-one-dimensional-spring-chain](08-one-dimensional-spring-chain.md) |
-| 09 | 一次元弾性体の振動 | — |
+| 09 | 一次元弾性体の振動 | [09-longitudinal-vibration-of-elastic-rod](09-longitudinal-vibration-of-elastic-rod.md) |
 | 10 | 弦の振動、初期条件 | [10-string-vibration-and-initial-conditions](10-string-vibration-and-initial-conditions.md) |
 | 11 | フーリエ級数・積分 | [11-fourier-series-and-fourier-integral](11-fourier-series-and-fourier-integral.md) |
 | 12 | 波動方程式、正弦波、反射 | [12-wave-equation-dalembert-sine-wave-reflection](12-wave-equation-dalembert-sine-wave-reflection.md) |

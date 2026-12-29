@@ -9,7 +9,7 @@ notes: 無指定課本；章節依影片說明欄（§3.3 一次元多粒子バ�
 
 # 第 8 集 · 第 8 回：一維 $N$ 粒子彈簧系的基準振動 [▶ 影片](https://youtu.be/HE_REfJXhYQ)
 
-← 上一集：[07](07-coupled-oscillation-and-normal-modes.md) ｜ [總目錄](README.md) ｜ 下一集：09（第 9 回無字幕，待轉錄）→
+← 上一集：[07](07-coupled-oscillation-and-normal-modes.md) ｜ [總目錄](README.md) ｜ 下一集：[09](09-longitudinal-vibration-of-elastic-rod.md) →
 
 > **課程**：振動・波動論（Vibration and Wave Theory），京都大學全學共通科目，2012 年度前期 — 第 8 集
 > **講者**：前川覺（人間・環境學研究科 教授）
